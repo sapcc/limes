@@ -36,5 +36,11 @@ type CategoryAvailabilityReport struct {
 // ResourceAvailabilityReport contains details about a resource.
 // It appears in [CategoryAvailabilityReport].
 type ResourceAvailabilityReport struct {
-	AvailabilityZones map[limes.AvailabilityZone]uint64 `json:"availability_zones"`
+	AvailabilityZones map[limes.AvailabilityZone]AZResourceAvailabilityReport `json:"availability_zones"`
+}
+
+// AZResourceAvailabilityReport contains details about a single availability zone.
+// It appears in [ResourceAvailabilityReport].
+type AZResourceAvailabilityReport struct {
+	AvailableCapacity uint64 `json:"available"`
 }

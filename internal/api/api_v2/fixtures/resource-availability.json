@@ -8,7 +8,7 @@
               "resources": {
                 "things": {
                   "availability_zones": {
-                    "any": 0
+                    "any": {"available": 0}
                   }
                 }
               }
@@ -17,8 +17,8 @@
               "resources": {
                 "capacity": {
                   "availability_zones": {
-                    "az-one": 1880,
-                    "az-two": 1970
+                    "az-one": {"available": 1880},
+                    "az-two": {"available": 1970}
                   }
                 }
               }
@@ -35,7 +35,7 @@
               "resources": {
                 "things": {
                   "availability_zones": {
-                    "any": 0
+                    "any": {"available": 0}
                   }
                 }
               }
@@ -44,8 +44,8 @@
               "resources": {
                 "capacity": {
                   "availability_zones": {
-                    "az-one": 470,
-                    "az-two": 470
+                    "az-one": {"available": 470},
+                    "az-two": {"available": 470}
                   }
                 }
               }

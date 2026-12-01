@@ -34,16 +34,18 @@ var availabilityReportQuery = sqlext.SimplifyWhitespace(db.ExpandEnumPlaceholder
 	WITH
 	allowed_resources AS (` + findAllowedResourcesQuery + `),
 	project_commitment_sums AS (
-		SELECT pc.az_resource_id, pc.project_id, COALESCE(SUM(pc.amount), 0) AS committed
+		SELECT pc.az_resource_id, pc.project_id, SUM(pc.amount) AS committed
 		FROM project_commitments pc
 		JOIN az_resources azr ON azr.id = pc.az_resource_id
+		-- note: the following is a left join with special condition so that cloud admins
+		-- can see resources that have all projects on forbidden=true
 		LEFT JOIN allowed_resources ar ON ar.resource_id = azr.resource_id
 		WHERE ($1 = TRUE OR ar.resource_id IS NOT NULL)
 		AND pc.status = {{liquid.CommitmentStatusConfirmed}}
 		GROUP BY pc.az_resource_id, pc.project_id
 	),
 	allocation_per_az_resource AS (
-		SELECT pazr.az_resource_id,
+		SELECT azr.id AS az_resource_id,
 		SUM(GREATEST(COALESCE(pcs.committed, 0), pazr.usage)) AS allocation
 		FROM project_az_resources pazr
 		JOIN az_resources azr ON azr.id = pazr.az_resource_id
@@ -51,7 +53,7 @@ var availabilityReportQuery = sqlext.SimplifyWhitespace(db.ExpandEnumPlaceholder
 		LEFT JOIN project_commitment_sums pcs
 		ON pcs.project_id = pazr.project_id AND pcs.az_resource_id = pazr.az_resource_id
 		WHERE ($1 = TRUE OR ar.resource_id IS NOT NULL)
-		GROUP BY pazr.az_resource_id
+		GROUP BY azr.id
 	)
 	SELECT azr.id, azr.raw_capacity, COALESCE(alloc.allocation, 0) AS allocation
 	FROM az_resources azr
@@ -125,9 +127,11 @@ func setInAvailabilityReport(sis core.ServiceInfoReader, cluster *core.Cluster, 
 	categoryReport := serviceReport.Categories[categoryName]
 
 	if _, exists := categoryReport.Resources[resource.Name]; !exists {
-		categoryReport.Resources[resource.Name] = resourcesv2.ResourceAvailabilityReport{AvailabilityZones: make(map[limes.AvailabilityZone]uint64)}
+		categoryReport.Resources[resource.Name] = resourcesv2.ResourceAvailabilityReport{AvailabilityZones: make(map[limes.AvailabilityZone]resourcesv2.AZResourceAvailabilityReport)}
 	}
 	resReport := categoryReport.Resources[resource.Name]
 
-	resReport.AvailabilityZones[azResource.AvailabilityZone] = available
+	resReport.AvailabilityZones[azResource.AvailabilityZone] = resourcesv2.AZResourceAvailabilityReport{
+		AvailableCapacity: available,
+	}
 }
