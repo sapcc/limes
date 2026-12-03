@@ -358,8 +358,8 @@ func TestV2ProjectRateReport(t *testing.T) {
 	s.MustDBExec(`UPDATE project_rates SET rate_limit = 10, window_ns = 5000000000 WHERE rate_id IN ($1, $2)`, objectsDeleteRateID, objectsUpdateRateID)
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects?with=info").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "with limits").
-			Modify(`.domains[].projects[].service_areas.first.services.first.categories.first.rates["objects:delete"]={"usage_as_bigint":"5", "project_limit":10, "project_window":"5s"}`).
-			Modify(`.domains[].projects[].service_areas.first.services.first.categories.first.rates["objects:update"]={"project_limit":10, "project_window":"5s"}`))
+			Modify(`.domains[].projects[].service_areas.first.services.first.categories.first.rates["objects:delete"]={"availability_zones":{"any":{"usage_as_bigint":"5","project_limit":10,"project_window":"5s"}}}`).
+			Modify(`.domains[].projects[].service_areas.first.services.first.categories.first.rates["objects:update"]={"availability_zones":{"any":{"project_limit":10,"project_window":"5s"}}}`))
 
 	// cannot set both at the same time
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects/uuid-for-paris?domain_uuid=uuid-for-france").ExpectText(t, http.StatusBadRequest, "query domain_uuid cannot be set, when URL project_uuid is set\n")
