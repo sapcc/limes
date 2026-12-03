@@ -4,6 +4,7 @@
 package ratesv2
 
 import (
+	"github.com/sapcc/go-api-declarations/limes"
 	"github.com/sapcc/go-api-declarations/liquid"
 	. "go.xyrillian.de/gg/option"
 
@@ -48,6 +49,13 @@ type ClusterCategoryReport struct {
 // ClusterRateReport contains data for one rate.
 // It appears in [ClusterCategoryReport].
 type ClusterRateReport struct {
+	// TODO: note which AZs can surface here, depending on topology and various scenarios.
+	AvailabilityZones map[limes.AvailabilityZone]ClusterAvailabilityZoneReport `json:"availability_zones"`
+}
+
+// ClusterAvailabilityZoneReport contains data for one availability zone.
+// It appears in [ClusterRateReport].
+type ClusterAvailabilityZoneReport struct {
 	// UsageAsBigint is a big.Int that has to be serialized as string.
 	// If the rate does not report usage, the rate is omitted from the ClusterCategoryReport.Rates map.
 	UsageAsBigint string `json:"usage_as_bigint"`

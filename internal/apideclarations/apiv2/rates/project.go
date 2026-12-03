@@ -4,6 +4,7 @@
 package ratesv2
 
 import (
+	"github.com/sapcc/go-api-declarations/limes"
 	limesrates "github.com/sapcc/go-api-declarations/limes/rates"
 	"github.com/sapcc/go-api-declarations/liquid"
 
@@ -62,6 +63,13 @@ type ProjectCategoryReport struct {
 // ProjectRateReport contains data for one rate.
 // It appears in [ProjectCategoryReport].
 type ProjectRateReport struct {
+	// TODO: note which AZs can surface here, depending on topology and various scenarios.
+	AvailabilityZones map[limes.AvailabilityZone]ProjectAvailabilityZoneReport `json:"availability_zones"`
+}
+
+// ProjectAvailabilityZoneReport contains data for one availability zone.
+// It appears in [ProjectRateReport].
+type ProjectAvailabilityZoneReport struct {
 	// UsageAsBigint is a big.Int that has to be serialized as string.
 	// If the rate does not report usage and has no ProjectLimit, the rate is omitted from the ProjectCategoryReport.Rates map.
 	// If the rate does not report usage and has a ProjectLimit, this will be None.
