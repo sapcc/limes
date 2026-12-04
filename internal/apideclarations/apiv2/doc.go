@@ -203,6 +203,13 @@
 //   - The request body payload must be of type [ratesv2.ProjectRatePatchRequest].
 //   - On success, status code 204 (No Content) will be returned.
 //
+// # Endpoint: GET /v2/scrape-errors
+//
+// Returns a list of scrape errors.
+// If the multiple projects errors are similar, they will be grouped on the first project.
+// This API is only available to cloud-admin tokens.
+//   - On success, the response body payload will be of type [common.ScrapeErrorsResponse].
+//
 // [Keystone token]: https://docs.openstack.org/api-ref/identity/v3/index.html#password-authentication-with-scoped-authorization
 // [Limes]: https://github.com/sapcc/limes
 package apiv2
