@@ -86,6 +86,10 @@ func (p *v2Provider) AddTo(c *httpapi.Composer) {
 	// TODO: when migrating to pathrouter, add a check to ensure that this cannot match endpoints of other options (i.e. service_type != ANY("info", "domains", "projects"))
 	r.Methods("PATCH").Path("/rates/{service_type}/{rate_name}/projects/{project_uuid}").HandlerFunc(handlerFunc(http.StatusNoContent, tv, p.handlePatchRatesProject))
 
+	r.Methods("GET").Path("/liquid/service-capacity-request").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetServiceCapacityRequest))
+	r.Methods("GET").Path("/liquid/service-usage-request").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetServiceUsageRequest))
+
+	r.Methods("GET").Path("/admin/mail/render").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetMailRender))
 	r.Methods("GET").Path("/admin/scrape-errors").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetScrapeErrors))
 }
 

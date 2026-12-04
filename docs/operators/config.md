@@ -68,7 +68,7 @@ The v2 API uses the policy rules listed below.
 | `v2:project:report_availability` | `domain_uuid`, `project_uuid` | `GET /v2/resources/availability` (project scope) |
 | `v2:domain:report_multiple` | none | `GET /v2/{rates,resources}/domains` |
 | `v2:project:report_multiple` | `domain_uuid` | `GET /v2/{rates,resources}/projects` |
-| `v2:cluster:report_single` | none | `GET /v2/{rates,resources}/cluster` |
+| `v2:cluster:report_single` | none | `GET /v2/{rates,resources}/cluster`, `GET /v2/liquid/service-capacity-request`, `GET /v2/liquid/service-usage-request` |
 | `v2:domain:report_single` | `domain_uuid` | `GET /v2/{rates,resources}/domains/:domain_uuid` |
 | `v2:project:report_single` | `domain_uuid`, `project_uuid` | `GET /v2/{rates,resources}/projects/:project_uuid` |
 | `v2:cluster:scrape_errors` | none | `GET /v2/admin/scrape-errors` (cloud-admin scope)|
@@ -82,7 +82,7 @@ The v2 API uses the policy rules listed below.
 | `v2:project:rate_update` | `project_uuid` | `PATCH /v2/rates/:service_type/:rate_name/projects/:project_uuid` |
 | `v2:project:resource_update` | `project_uuid` | `PATCH /v2/resources/:service_type/:resource_name/projects/:project_uuid` excluding `max_quota`|
 | `v2:project:resource_update_admin` | `project_uuid` | `PATCH /v2/resources/:service_type/:resource_name/projects/:project_uuid` just for `max_quota`|
-| `v2:cluster:validation` | none | `GET /admin/mail/render` |
+| `v2:cluster:validation` | none | `GET /v2/admin/mail/render` |
 | `v2:project:with_historical_usage` | none | `?with=historical_usage` in resource reports |
 | `v2:project:with_obsolete` | none | `?with=obsolete` in commitment APIs |
 | `v2:project:with_subresources` | none | `?with=subresources` in resource reports |
@@ -190,7 +190,7 @@ If the section is given, it contains the following fields:
 | --- | --- | --- |
 | `endpoint` | yes | A REST-like API endpoint for delivering mail to. Must have a trailing slash (`/`). |
 | `templates.confirmed_commitments.subject` | yes | The subject line for mail notifications regarding commitments moving into state `confirmed`. |
-| `templates.confirmed_commitments.body` | yes | The HTML body for those mail notifications. Templating is supported through [the Go `text/template` syntax](https://pkg.go.dev/text/template). |
+| `templates.confirmed_commitments.body` | yes | The HTML body (XML-compliant!) for those mail notifications. Templating is supported through [the Go `text/template` syntax](https://pkg.go.dev/text/template). |
 | `templates.expiring_commitments.subject`<br>`templates.expiring_commitments.body` | yes | The same, but for mail notifications regarding active commitments that will soon reach their expiration date. |
 
 Mail notifications will be delivered through the provided endpoint, specifically through `POST ${ENDPOINT}/v1/send-email`.
@@ -370,7 +370,6 @@ For example, the following configuration can be used with [swift-health-exporter
 ```
 
 [json]:   https://www.json.org/
-[pq-uri]: https://www.postgresql.org/docs/9.6/static/libpq-connect.html#LIBPQ-CONNSTRING
 [prom]:   https://prometheus.io
 [she]:    https://github.com/sapcc/swift-health-exporter
 
@@ -651,7 +650,7 @@ When this method is configured, Limes will not talk to Keystone and instead just
 ## Rate Limits
 
 Rate limits can be configured per service on 2 levels: `global` and `project_default` as outlined below.
-For further details see the [rate limits API specification](../users/api-v1-specification.md#rate-limits).
+For further details see the [rate limits API specification](../users/api-spec-rates.md).
 
 | Attribute | Type | Comment |
 | --- | --- | --- |
