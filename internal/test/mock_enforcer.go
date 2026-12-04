@@ -34,6 +34,7 @@ type PolicyEnforcer struct {
 	AllowResourceUpdate        bool
 	AllowResourceUpdateAdmin   bool
 	AllowRateUpdate            bool
+	AllowScrapeErrors          bool
 	// flags for v2 project-level ?with= permissions (default: true via fallthrough)
 	ForbidWithHistoricalUsage bool
 	ForbidWithObsolete        bool

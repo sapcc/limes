@@ -1,0 +1,33 @@
+{
+  "scrape_errors": [
+    {
+      "project": {
+        "uuid": "uuid-for-berlin",
+        "name": "berlin",
+        "parent_uuid": "uuid-for-germany",
+        "domain": {
+          "uuid": "uuid-for-germany",
+          "name": "germany"
+        }
+      },
+      "affected_projects": 2,
+      "service_type": "shared",
+      "checked_at": 11,
+      "message": "could not scrape shared service"
+    },
+    {
+      "project": {
+        "uuid": "uuid-for-berlin",
+        "name": "berlin",
+        "parent_uuid": "uuid-for-germany",
+        "domain": {
+          "uuid": "uuid-for-germany",
+          "name": "germany"
+        }
+      },
+      "service_type": "unshared",
+      "checked_at": 11,
+      "message": "could not scrape this specific unshared service"
+    }
+  ]
+}

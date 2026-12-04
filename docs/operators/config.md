@@ -71,6 +71,7 @@ The v2 API uses the policy rules listed below.
 | `v2:cluster:report_single` | none | `GET /v2/{rates,resources}/cluster` |
 | `v2:domain:report_single` | `domain_uuid` | `GET /v2/{rates,resources}/domains/:domain_uuid` |
 | `v2:project:report_single` | `domain_uuid`, `project_uuid` | `GET /v2/{rates,resources}/projects/:project_uuid` |
+| `v2:cluster:scrape_errors` | none | `GET /v2/admin/scrape-errors` (cloud-admin scope)|
 | `v2:project:commitment_create` | `domain_uuid`, `project_uuid` | `POST /v2/resources/commitments/new` |
 | `v2:project:commitment_delete` | `domain_uuid`, `project_uuid` | `DELETE /v2/resources/commitments/:commitment_uuid` as regular user |
 | `v2:project:commitment_delete_admin` | none | `DELETE /v2/resources/commitments/:commitment_uuid` as admin, who can bypass the 24 hour grace period for deletion |

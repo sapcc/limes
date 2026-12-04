@@ -41,6 +41,7 @@
 
     "v2:cluster:report_availability": "rule:v2_cluster_viewer",
     "v2:cluster:report_single": "rule:v2_cluster_viewer",
+    "v2:cluster:scrape_errors": "rule:v2_cluster_admin",
     "v2:cluster:validation": "project_name:service and project_domain_name:Default and user_name:limes-validation and user_domain_name:Default",
 
     "v2:domain:report_availability": "rule:v2_domain_viewer",
