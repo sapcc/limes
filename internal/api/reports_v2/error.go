@@ -8,7 +8,6 @@ import (
 	"sort"
 	"time"
 
-	"github.com/sapcc/go-api-declarations/limes"
 	"github.com/sapcc/go-bits/sqlext"
 	"go.xyrillian.de/gg/oblast"
 	. "go.xyrillian.de/gg/option"
@@ -26,7 +25,7 @@ type ScrapeErrorsResponse struct {
 type ScrapeError struct {
 	Project          common.ProjectMetadata `json:"project"`
 	AffectedProjects int                    `json:"affected_projects,omitempty"`
-	ServiceType      limes.ServiceType      `json:"service_type"`
+	ServiceType      db.ServiceType         `json:"service_type"`
 	CheckedAt        *int64                 `json:"checked_at"`
 	Message          string                 `json:"message"`
 }
@@ -47,30 +46,17 @@ type scrapeErrorRow struct {
 	ProjectUUID        string            `db:"project_uuid"`
 	ProjectName        string            `db:"project_name"`
 	ProjectParentUUID  string            `db:"project_parent_uuid"`
-	ServiceType        limes.ServiceType `db:"type"`
+	ServiceType        db.ServiceType    `db:"type"`
 	CheckedAt          Option[time.Time] `db:"checked_at"`
 	ScrapeErrorMessage string            `db:"scrape_error_message"`
 }
 
 // GetScrapeErrors retrieves scrape errors from the database.
 func GetScrapeErrors(ctx context.Context, dbi db.Interface) (ScrapeErrorsResponse, error) {
-	var rows []scrapeErrorRow
-	err := oblast.MustNewStore[scrapeErrorRow](oblast.PostgresDialect()).Select(ctx, dbi, scrapeErrorsQuery).Foreach(func(r scrapeErrorRow) error {
-		rows = append(rows, r)
-		return nil
-	})
-	if err != nil {
-		return ScrapeErrorsResponse{}, err
-	}
-
-	if len(rows) == 0 {
-		return ScrapeErrorsResponse{ScrapeErrors: []ScrapeError{}}, nil
-	}
-
 	// To avoid excessively large responses, we group identical scrape errors for multiple
 	// project services of the same type into one item.
-	uniqueErrors := make(map[limes.ServiceType]map[string]ScrapeError) // second key is error message
-	for _, row := range rows {
+	uniqueErrors := make(map[db.ServiceType]map[string]ScrapeError) // second key is error message
+	err := oblast.MustNewStore[scrapeErrorRow](oblast.PostgresDialect()).Select(ctx, dbi, scrapeErrorsQuery).Foreach(func(row scrapeErrorRow) error {
 		entry := ScrapeError{
 			Project: common.ProjectMetadata{
 				UUID:       row.ProjectUUID,
@@ -97,9 +83,13 @@ func GetScrapeErrors(ctx context.Context, dbi db.Interface) (ScrapeErrorsRespons
 		}
 		entry.AffectedProjects++
 		uniqueErrors[row.ServiceType][row.ScrapeErrorMessage] = entry
+		return nil
+	})
+	if err != nil {
+		return ScrapeErrorsResponse{}, err
 	}
 
-	var result []ScrapeError
+	result := make([]ScrapeError, 0, len(uniqueErrors))
 	for _, errMsgs := range uniqueErrors {
 		for _, sErr := range errMsgs {
 			if sErr.AffectedProjects == 1 {

@@ -34,12 +34,12 @@ func TestGetScrapeErrors(t *testing.T) {
 
 	// permission check
 	s.TokenValidator.Enforcer.AllowCluster = false
-	s.Handler.RespondTo(s.Ctx, "GET /v2/admin/scrape-errors").
+	s.Handler.RespondTo(s.Ctx, "GET /admin/scrape-errors").
 		ExpectText(t, http.StatusForbidden, "Forbidden\n")
 	s.TokenValidator.Enforcer.AllowCluster = true
 
 	// by default, there are no scrape errors to report
-	s.Handler.RespondTo(s.Ctx, "GET /v2/admin/scrape-errors").
+	s.Handler.RespondTo(s.Ctx, "GET /admin/scrape-errors").
 		ExpectJSON(t, http.StatusOK, jsonmatch.Object{"scrape_errors": jsonmatch.Array{}})
 
 	// add a scrape error to one specific service with type 'unshared'
@@ -58,6 +58,38 @@ func TestGetScrapeErrors(t *testing.T) {
 	)
 
 	// check scrape errors
-	s.Handler.RespondTo(s.Ctx, "GET /v2/admin/scrape-errors").
-		ExpectJSON(t, http.StatusOK, httptest.NewJQModifiableJSONFixture("./fixtures/scrape-error-list.json", "scrape errors"))
+	s.Handler.RespondTo(s.Ctx, "GET /admin/scrape-errors").
+		ExpectJSON(t, http.StatusOK, jsonmatch.Object{
+			"scrape_errors": jsonmatch.Array{
+				jsonmatch.Object{
+					"project": jsonmatch.Object{
+						"uuid":        "uuid-for-berlin",
+						"name":        "berlin",
+						"parent_uuid": "uuid-for-germany",
+						"domain": jsonmatch.Object{
+							"uuid": "uuid-for-germany",
+							"name": "germany",
+						},
+					},
+					"affected_projects": 2,
+					"service_type":      "shared",
+					"checked_at":        11,
+					"message":           "could not scrape shared service",
+				},
+				jsonmatch.Object{
+					"project": jsonmatch.Object{
+						"uuid":        "uuid-for-berlin",
+						"name":        "berlin",
+						"parent_uuid": "uuid-for-germany",
+						"domain": jsonmatch.Object{
+							"uuid": "uuid-for-germany",
+							"name": "germany",
+						},
+					},
+					"service_type": "unshared",
+					"checked_at":   11,
+					"message":      "could not scrape this specific unshared service",
+				},
+			},
+		})
 }
