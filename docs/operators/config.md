@@ -68,7 +68,7 @@ The v2 API uses the policy rules listed below.
 | `v2:project:report_availability` | `domain_uuid`, `project_uuid` | `GET /v2/resources/availability` (project scope) |
 | `v2:domain:report_multiple` | none | `GET /v2/{rates,resources}/domains` |
 | `v2:project:report_multiple` | `domain_uuid` | `GET /v2/{rates,resources}/projects` |
-| `v2:cluster:report_single` | none | `GET /v2/{rates,resources}/cluster` |
+| `v2:cluster:report_single` | none | `GET /v2/{rates,resources}/cluster`, `GET /v2/scrape-errors`, `GET /v2/liquid/service-capacity-request`, `GET /v2/liquid/service-usage-request` |
 | `v2:domain:report_single` | `domain_uuid` | `GET /v2/{rates,resources}/domains/:domain_uuid` |
 | `v2:project:report_single` | `domain_uuid`, `project_uuid` | `GET /v2/{rates,resources}/projects/:project_uuid` |
 | `v2:project:commitment_create` | `domain_uuid`, `project_uuid` | `POST /v2/resources/commitments/new` |
@@ -81,7 +81,7 @@ The v2 API uses the policy rules listed below.
 | `v2:project:rate_update` | `project_uuid` | `PATCH /v2/rates/:service_type/:rate_name/projects/:project_uuid` |
 | `v2:project:resource_update` | `project_uuid` | `PATCH /v2/resources/:service_type/:resource_name/projects/:project_uuid` excluding `max_quota`|
 | `v2:project:resource_update_admin` | `project_uuid` | `PATCH /v2/resources/:service_type/:resource_name/projects/:project_uuid` just for `max_quota`|
-| `v2:cluster:validation` | none | `GET /admin/mail/render` |
+| `v2:cluster:validation` | none | `GET /v2/mail/render` |
 | `v2:project:with_historical_usage` | none | `?with=historical_usage` in resource reports |
 | `v2:project:with_obsolete` | none | `?with=obsolete` in commitment APIs |
 | `v2:project:with_subresources` | none | `?with=subresources` in resource reports |

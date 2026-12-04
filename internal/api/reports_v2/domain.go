@@ -266,7 +266,7 @@ func GetDomainRates(ctx context.Context, cluster *core.Cluster, filter PathFilte
 		setInDomainRateReport(filter, cluster, &result, r.RateID, common.DomainMetadata{
 			UUID: r.DomainUUID,
 			Name: r.DomainName,
-		}, ratesv2.DomainRateReport{
+		}, ratesv2.DomainAvailabilityZoneReport{
 			UsageAsBigint: r.UsageAsBigint,
 		})
 		return nil
@@ -275,9 +275,9 @@ func GetDomainRates(ctx context.Context, cluster *core.Cluster, filter PathFilte
 }
 
 // setInDomainReport creates or iterates higher level structs on the way to the nested
-// location of the db.RateID in the report and assigns the value for ratesv2.DomainRateReport.
+// location of the db.RateID in the report and assigns the value for ratesv2.DomainAvailabilityZoneReport.
 // If this rate should not get set because it does not have usage, this is a no-op.
-func setInDomainRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.DomainGetResponse, rateID db.RateID, domain common.DomainMetadata, value ratesv2.DomainRateReport) {
+func setInDomainRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.DomainGetResponse, rateID db.RateID, domain common.DomainMetadata, value ratesv2.DomainAvailabilityZoneReport) {
 	rate, rExists := filter.GetRateForID(rateID)
 	if !rExists {
 		// defense in depth: a rate was deleted in between, so we ignore the data
@@ -328,5 +328,9 @@ func setInDomainRateReport(filter PathFilter, cluster *core.Cluster, report *rat
 	categoryReport := serviceReport.Categories[categoryName]
 
 	// check rate level
-	categoryReport.Rates[rate.Name] = value
+	categoryReport.Rates[rate.Name] = ratesv2.DomainRateReport{
+		AvailabilityZones: map[limes.AvailabilityZone]ratesv2.DomainAvailabilityZoneReport{
+			liquid.AvailabilityZoneAny: value,
+		},
+	}
 }

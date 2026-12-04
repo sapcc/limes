@@ -75,17 +75,29 @@
               "first": {
                 "rates": {
                   "objects:delete": {
-                    "usage_as_bigint": "15"
+                    "availability_zones": {
+                      "any": {
+                        "usage_as_bigint": "15"
+                      }
+                    }
                   },
                   "objects:unlimited": {
-                    "usage_as_bigint": "15"
+                    "availability_zones": {
+                      "any": {
+                        "usage_as_bigint": "15"
+                      }
+                    }
                   }
                 }
               },
               "foo_category": {
                 "rates": {
                   "objects:create": {
-                    "usage_as_bigint": "15"
+                    "availability_zones": {
+                      "any": {
+                        "usage_as_bigint": "15"
+                      }
+                    }
                   }
                 }
               }

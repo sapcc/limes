@@ -203,11 +203,43 @@
 //   - The request body payload must be of type [ratesv2.ProjectRatePatchRequest].
 //   - On success, status code 204 (No Content) will be returned.
 //
+// # Endpoint: GET /v2/scrape-errors
+//
+// Returns a list of scrape errors.
+// If the multiple projects errors are similar, they will be grouped on the first project.
+// This API is only available to cloud-admin tokens.
+//   - On success, the response body payload will be of type [common.ScrapeErrorsResponse].
+//
+// # Endpoint: GET /v2/liquid/service-capacity-request
+//
+// Returns the service capacity request that Limes would send to the liquid for the given service type.
+// This is a debug/introspection endpoint useful for verifying the demand data that Limes passes to liquids during capacity scraping.
+// This API is only available to cloud-admin tokens.
+//   - Takes query parameter "service_type" (required).
+//   - On success, the response body payload will be of type [liquid.ServiceCapacityRequest].
+//
+// # Endpoint: GET /v2/liquid/service-usage-request
+//
+// Returns the service usage request that Limes would send to the liquid for the given service type and project.
+// This is a debug/introspection endpoint useful for verifying the request payload that Limes passes to liquids during usage scraping.
+// This API is only available to cloud-admin tokens.
+//   - Takes query parameters "service_type" (required) and "project_id" (required, the project UUID).
+//   - On success, the response body payload will be of type [liquid.ServiceUsageRequest].
+//
+// # Endpoint: GET /v2/mail/render
+//
+// Renders all configured mail templates with dummy data and returns the resulting HTML bodies.
+// This is a validation endpoint useful for verifying that mail templates produce valid HTML without triggering actual mail delivery.
+// This API is only available to the validation service account.
+//
 // [Keystone token]: https://docs.openstack.org/api-ref/identity/v3/index.html#password-authentication-with-scoped-authorization
 // [Limes]: https://github.com/sapcc/limes
 package apiv2
 
 import (
+	"github.com/sapcc/go-api-declarations/liquid"
+
+	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
 	ratesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/rates"
 	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 )
@@ -216,6 +248,8 @@ var (
 	// need to make sure these packages are imported for docstring links to work
 	_ = resourcesv2.InfoReport{}
 	_ = ratesv2.InfoReport{}
+	_ = common.ScrapeErrorsResponse{}
+	_ = liquid.ServiceCapacityRequest{}
 )
 
 // TODO: switch all json:"..." tags from snake_case to camelCase for consistency with LIQUID
