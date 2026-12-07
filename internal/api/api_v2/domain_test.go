@@ -38,7 +38,7 @@ func TestV2DomainResourceReport(t *testing.T) {
 	s.MustDBExec(`UPDATE project_az_resources SET usage = 10 WHERE az_resource_id IN (SELECT id FROM az_resources WHERE path LIKE '%/capacity/%')`)
 	s.MustDBExec(`UPDATE project_az_resources SET usage = 5, physical_usage = 2 WHERE az_resource_id IN (SELECT id FROM az_resources WHERE path LIKE '%/things/%')`)
 
-	// setup commitments for commitment_stats testing
+	// setup commitments for commitmentStats testing
 	berlin := s.GetProjectID("berlin")
 	firstCapacityAZOne := s.GetAZResourceID("first", "capacity", "az-one")
 	firstCapacityAZTwo := s.GetAZResourceID("first", "capacity", "az-two")
@@ -69,7 +69,7 @@ func TestV2DomainResourceReport(t *testing.T) {
 			CreationContextJSON: json.RawMessage(`{}`),
 		})
 	}
-	// create some committed_confirmed_unutilized
+	// create some committedConfirmedUnutilized
 	s.MustDBInsert(&db.ProjectCommitment{
 		UUID:                test.GenerateDummyCommitmentUUID(7),
 		ProjectID:           berlin,
@@ -97,15 +97,15 @@ func TestV2DomainResourceReport(t *testing.T) {
 	s.TokenValidator.Enforcer.AllowReportSingle = true
 
 	// full result with all options
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/domains?with=info&with=commitment_stats").ExpectJSON(t, http.StatusOK,
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/domains?with=info&with=commitmentStats").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "all options"))
 
 	var (
 		withoutInfoMods            = []string{"del(.info)"}
 		withoutCommitmentStatsMods = []string{
 			`walk(if type == "object" then del(.committed) else . end)`,
-			`walk(if type == "object" then del(.committed_confirmed_unutilized) else . end)`,
-			`walk(if type == "object" then del(.usage_uncommitted) else . end)`,
+			`walk(if type == "object" then del(.committedConfirmedUnutilized) else . end)`,
+			`walk(if type == "object" then del(.usageUncommitted) else . end)`,
 		}
 	)
 
@@ -115,49 +115,49 @@ func TestV2DomainResourceReport(t *testing.T) {
 			Modify(withoutInfoMods...).
 			Modify(withoutCommitmentStatsMods...))
 
-	// with=commitment_stats only
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/domains?with=commitment_stats").ExpectJSON(t, http.StatusOK,
-		httptest.NewJQModifiableJSONFixture(fixturePath, "commitment_stats only").
+	// with=commitmentStats only
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/domains?with=commitmentStats").ExpectJSON(t, http.StatusOK,
+		httptest.NewJQModifiableJSONFixture(fixturePath, "commitmentStats only").
 			Modify(withoutInfoMods...))
 
 	// single domain
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/domains/uuid-for-france?with=info&with=commitment_stats").ExpectJSON(t, http.StatusOK,
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/domains/uuid-for-france?with=info&with=commitmentStats").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "domain filter france").
 			Modify(`del(.domains["uuid-for-germany"])`))
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/domains/uuid-for-germany?with=info&with=commitment_stats").ExpectJSON(t, http.StatusOK,
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/domains/uuid-for-germany?with=info&with=commitmentStats").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "domain filter germany").
 			Modify(`del(.domains["uuid-for-france"])`))
 
 	// filter by area
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/domains?with=info&area=second").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "area filter").
-			Modify("del(.info.service_areas.first)").
-			Modify("del(.domains[].service_areas.first)").
+			Modify("del(.info.areas.first)").
+			Modify("del(.domains[].areas.first)").
 			Modify(withoutCommitmentStatsMods...))
 
 	// filter by service
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/domains?with=info&service=first").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "service filter").
-			Modify("del(.info.service_areas.second)").
-			Modify("del(.domains[].service_areas.second)").
+			Modify("del(.info.areas.second)").
+			Modify("del(.domains[].areas.second)").
 			Modify(withoutCommitmentStatsMods...))
 
 	// filter by resource
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/domains?with=info&resource=capacity").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "resource filter").
-			Modify("del(.info.service_areas.first.services.first.categories.first)").
-			Modify("del(.info.service_areas.second.services.second.categories.second)").
-			Modify("del(.domains[].service_areas.first.services.first.categories.first)").
-			Modify("del(.domains[].service_areas.second.services.second.categories.second)").
+			Modify("del(.info.areas.first.services.first.categories.first)").
+			Modify("del(.info.areas.second.services.second.categories.second)").
+			Modify("del(.domains[].areas.first.services.first.categories.first)").
+			Modify("del(.domains[].areas.second.services.second.categories.second)").
 			Modify(withoutCommitmentStatsMods...))
 
 	// filter by category
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/domains?with=info&category=foo_category").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "category filter").
-			Modify("del(.info.service_areas.first.services.first.categories.first)").
-			Modify("del(.info.service_areas.second.services.second.categories.second)").
-			Modify("del(.domains[].service_areas.first.services.first.categories.first)").
-			Modify("del(.domains[].service_areas.second.services.second.categories.second)").
+			Modify("del(.info.areas.first.services.first.categories.first)").
+			Modify("del(.info.areas.second.services.second.categories.second)").
+			Modify("del(.domains[].areas.first.services.first.categories.first)").
+			Modify("del(.domains[].areas.second.services.second.categories.second)").
 			Modify(withoutCommitmentStatsMods...))
 
 	// unknown domain
@@ -219,28 +219,28 @@ func TestV2DomainRateReport(t *testing.T) {
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/domains?with=info&area=second").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "area filter").
 			Modify(".domains=null").
-			Modify("del(.info.service_areas.first)"))
+			Modify("del(.info.areas.first)"))
 	// service: also empty report
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/domains?with=info&service=second").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "service filter").
 			Modify(".domains=null").
-			Modify("del(.info.service_areas.first)"))
+			Modify("del(.info.areas.first)"))
 	// category
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/domains?with=info&category=foo_category").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "category filter").
-			Modify("del(.domains[].service_areas.first.services.first.categories.first)").
-			Modify("del(.info.service_areas.first.services.first.categories.first)"))
+			Modify("del(.domains[].areas.first.services.first.categories.first)").
+			Modify("del(.info.areas.first.services.first.categories.first)"))
 	// category - special case: empty category (category = service type)
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/domains?with=info&category=first").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "category filter - empty category/ equal service type").
-			Modify("del(.domains[].service_areas.first.services.first.categories.foo_category)").
-			Modify("del(.info.service_areas.first.services.first.categories.foo_category)").
-			Modify("del(.info.service_areas.second)"))
+			Modify("del(.domains[].areas.first.services.first.categories.foo_category)").
+			Modify("del(.info.areas.first.services.first.categories.foo_category)").
+			Modify("del(.info.areas.second)"))
 	// rate
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/domains?with=info&rate=objects:create").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "rate filter").
-			Modify("del(.domains[].service_areas.first.services.first.categories.first)").
-			Modify("del(.info.service_areas.first.services.first.categories.first)"))
+			Modify("del(.domains[].areas.first.services.first.categories.first)").
+			Modify("del(.info.areas.first.services.first.categories.first)"))
 
 	// unknown domain
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/domains/does-not-exists").ExpectText(t, http.StatusNotFound, "no such domain (UUID = does-not-exists)\n")

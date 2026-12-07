@@ -7,19 +7,20 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"time"
 
 	"github.com/sapcc/go-api-declarations/limes"
 	limesresources "github.com/sapcc/go-api-declarations/limes/resources"
+	"github.com/sapcc/go-api-declarations/limitas"
+	ratesv2 "github.com/sapcc/go-api-declarations/limitas/rates"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/must"
 	"github.com/sapcc/go-bits/sqlext"
 	"go.xyrillian.de/gg/oblast"
 	. "go.xyrillian.de/gg/option"
 
-	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
-	ratesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/rates"
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 	"github.com/sapcc/limes/internal/core"
 	"github.com/sapcc/limes/internal/db"
 )
@@ -102,7 +103,7 @@ var domainResourceReportQuery = sqlext.SimplifyWhitespace(db.ExpandEnumPlacehold
 `))
 
 // GetDomainResources returns a resourcesv2.DomainGetResponse.
-func GetDomainResources(ctx context.Context, cluster *core.Cluster, filter PathFilter, opts common.DomainResourceReportOpts, scope Scope, timeNow time.Time) (resourcesv2.DomainGetResponse, error) {
+func GetDomainResources(ctx context.Context, cluster *core.Cluster, filter PathFilter, opts resourcesv2.DomainReportOptions, scope Scope, timeNow time.Time) (resourcesv2.DomainGetResponse, error) {
 	var result resourcesv2.DomainGetResponse
 
 	// fill info report
@@ -115,14 +116,14 @@ func GetDomainResources(ctx context.Context, cluster *core.Cluster, filter PathF
 	}
 
 	type record struct {
-		DomainUUID                   string          `db:"domain_uuid"`
-		DomainName                   string          `db:"domain_name"`
-		AZResourceID                 db.AZResourceID `db:"az_resource_id"`
-		Usage                        uint64          `db:"usage"`
-		CommittedJSON                string          `db:"committed"`
-		CommittedConfirmedUnutilized Option[uint64]  `db:"committed_confirmed_unutilized"`
-		UsageUncommitted             Option[uint64]  `db:"usage_uncommitted"`
-		PhysicalUsage                Option[uint64]  `db:"physical_usage"`
+		DomainUUID                   limitas.DomainUUID `db:"domain_uuid"`
+		DomainName                   string             `db:"domain_name"`
+		AZResourceID                 db.AZResourceID    `db:"az_resource_id"`
+		Usage                        uint64             `db:"usage"`
+		CommittedJSON                string             `db:"committed"`
+		CommittedConfirmedUnutilized Option[uint64]     `db:"committed_confirmed_unutilized"`
+		UsageUncommitted             Option[uint64]     `db:"usage_uncommitted"`
+		PhysicalUsage                Option[uint64]     `db:"physical_usage"`
 	}
 	query := EvalDomainResourceExtraProps(domainResourceReportQuery, opts)
 	query, args := filter.ExpandServiceFilters(query)
@@ -151,7 +152,7 @@ func GetDomainResources(ctx context.Context, cluster *core.Cluster, filter PathF
 			}
 		}
 
-		setInDomainResourceReport(filter, cluster, &result, r.AZResourceID, common.DomainMetadata{
+		setInDomainResourceReport(filter, cluster, &result, r.AZResourceID, limitas.DomainMetadata{
 			UUID: r.DomainUUID,
 			Name: r.DomainName,
 		}, resourcesv2.DomainAvailabilityZoneReport{
@@ -168,7 +169,7 @@ func GetDomainResources(ctx context.Context, cluster *core.Cluster, filter PathF
 
 // setInDomainResourceReport creates or iterates higher level structs on the way to the nested
 // location of the db.AZResourceID in the report and assigns the value for resourcesv2.DomainAvailabilityZoneReport.
-func setInDomainResourceReport(filter PathFilter, cluster *core.Cluster, report *resourcesv2.DomainGetResponse, azResourceID db.AZResourceID, domain common.DomainMetadata, value resourcesv2.DomainAvailabilityZoneReport) {
+func setInDomainResourceReport(filter PathFilter, cluster *core.Cluster, report *resourcesv2.DomainGetResponse, azResourceID db.AZResourceID, domain limitas.DomainMetadata, value resourcesv2.DomainAvailabilityZoneReport) {
 	azResource, aExists := filter.GetAZResourceForID(azResourceID)
 	if !aExists {
 		// defense in depth: an az_resource was deleted in between, so we ignore the data
@@ -187,12 +188,12 @@ func setInDomainResourceReport(filter PathFilter, cluster *core.Cluster, report 
 
 	// check domain level (might be uninitialized)
 	if report.DomainReports == nil {
-		report.DomainReports = make(map[string]resourcesv2.DomainReport)
+		report.DomainReports = make(map[limitas.DomainUUID]resourcesv2.DomainReport)
 	}
 	if _, exists := report.DomainReports[domain.UUID]; !exists {
 		report.DomainReports[domain.UUID] = resourcesv2.DomainReport{
 			DomainMetadata: domain,
-			Areas:          make(map[string]resourcesv2.DomainAreaReport),
+			Areas:          make(map[limitas.AreaName]resourcesv2.DomainAreaReport),
 		}
 	}
 	domainReport := report.DomainReports[domain.UUID]
@@ -241,7 +242,7 @@ var domainRateReportQuery = sqlext.SimplifyWhitespace(`
 `)
 
 // GetDomainRates returns a ratesv2.DomainGetResponse.
-func GetDomainRates(ctx context.Context, cluster *core.Cluster, filter PathFilter, opts common.DomainRateReportOpts, scope Scope) (ratesv2.DomainGetResponse, error) {
+func GetDomainRates(ctx context.Context, cluster *core.Cluster, filter PathFilter, opts ratesv2.DomainReportOptions, scope Scope) (ratesv2.DomainGetResponse, error) {
 	var result ratesv2.DomainGetResponse
 
 	// fill info report
@@ -255,20 +256,26 @@ func GetDomainRates(ctx context.Context, cluster *core.Cluster, filter PathFilte
 
 	// the result will have all rates without usage --> we will filter later
 	type record struct {
-		DomainUUID    string    `db:"domain_uuid"`
-		DomainName    string    `db:"domain_name"`
-		RateID        db.RateID `db:"rate_id"`
-		UsageAsBigint string    `db:"usage_as_bigint"`
+		DomainUUID    limitas.DomainUUID `db:"domain_uuid"`
+		DomainName    string             `db:"domain_name"`
+		RateID        db.RateID          `db:"rate_id"`
+		UsageAsBigint string             `db:"usage_as_bigint"`
 	}
 	query, args := filter.ExpandServiceFilters(domainRateReportQuery)
 	query, args = scope.ExpandScopeFilters(query, args...)
 	err := oblast.MustNewStore[record](oblast.PostgresDialect()).Select(ctx, cluster.DB, query, args...).Foreach(func(r record) error {
-		setInDomainRateReport(filter, cluster, &result, r.RateID, common.DomainMetadata{
+		azr := ratesv2.DomainAvailabilityZoneReport{}
+		if r.UsageAsBigint != "" {
+			v, ok := new(big.Int).SetString(r.UsageAsBigint, 10)
+			if !ok {
+				return fmt.Errorf("invalid usage value %q in database for rate_id = %d", r.UsageAsBigint, r.RateID)
+			}
+			azr.Usage = Some(v)
+		}
+		setInDomainRateReport(filter, cluster, &result, r.RateID, limitas.DomainMetadata{
 			UUID: r.DomainUUID,
 			Name: r.DomainName,
-		}, ratesv2.DomainAvailabilityZoneReport{
-			UsageAsBigint: r.UsageAsBigint,
-		})
+		}, azr)
 		return nil
 	})
 	return result, err
@@ -277,7 +284,7 @@ func GetDomainRates(ctx context.Context, cluster *core.Cluster, filter PathFilte
 // setInDomainReport creates or iterates higher level structs on the way to the nested
 // location of the db.RateID in the report and assigns the value for ratesv2.DomainAvailabilityZoneReport.
 // If this rate should not get set because it does not have usage, this is a no-op.
-func setInDomainRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.DomainGetResponse, rateID db.RateID, domain common.DomainMetadata, value ratesv2.DomainAvailabilityZoneReport) {
+func setInDomainRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.DomainGetResponse, rateID db.RateID, domain limitas.DomainMetadata, value ratesv2.DomainAvailabilityZoneReport) {
 	rate, rExists := filter.GetRateForID(rateID)
 	if !rExists {
 		// defense in depth: a rate was deleted in between, so we ignore the data
@@ -298,12 +305,12 @@ func setInDomainRateReport(filter PathFilter, cluster *core.Cluster, report *rat
 
 	// check domain level (might be uninitialized)
 	if report.DomainReports == nil {
-		report.DomainReports = make(map[string]ratesv2.DomainReport)
+		report.DomainReports = make(map[limitas.DomainUUID]ratesv2.DomainReport)
 	}
 	if _, exists := report.DomainReports[domain.UUID]; !exists {
 		report.DomainReports[domain.UUID] = ratesv2.DomainReport{
 			DomainMetadata: domain,
-			Areas:          make(map[string]ratesv2.DomainAreaReport),
+			Areas:          make(map[limitas.AreaName]ratesv2.DomainAreaReport),
 		}
 	}
 	domainReport := report.DomainReports[domain.UUID]

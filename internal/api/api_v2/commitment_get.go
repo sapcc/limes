@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"slices"
 
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-api-declarations/opts"
 	"github.com/sapcc/go-bits/gopherpolicy"
@@ -19,21 +20,19 @@ import (
 	"go.xyrillian.de/gg/oblast"
 
 	"github.com/sapcc/limes/internal/api/reports_v2"
-	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 	"github.com/sapcc/limes/internal/db"
 	"github.com/sapcc/limes/internal/util"
 )
 
 func (p *v2Provider) handleGetCommitmentSingle(r *http.Request, token *gopherpolicy.Token) (resourcesv2.Commitment, error) {
-	httpapi.IdentifyEndpoint(r, "/v2/resources/commitments/:commitment_uuid")
+	httpapi.IdentifyEndpoint(r, "/v2/resources/commitments/:commitmentUUID")
 	var (
 		none resourcesv2.Commitment
 		ctx  = r.Context()
 		sis  = p.Cluster.SIC.GetSnapshot()
 	)
 
-	cUUID := liquid.CommitmentUUID(token.Context.Request["commitment_uuid"])
+	cUUID := liquid.CommitmentUUID(token.Context.Request["commitmentUUID"])
 	c, err := db.ProjectCommitmentStore.SelectOneWhere(ctx, p.DB, `uuid = $1`, cUUID)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
@@ -76,7 +75,7 @@ var findCommitmentsQuery = sqlext.SimplifyWhitespace(db.ExpandEnumPlaceholders(`
 	AND {{d.id = ANY($domain_id)}}
 	AND {{p.id = ANY($project_id)}}
 	$with_public{{AND pc.transfer_status = {{limesresources.CommitmentTransferStatusPublic}}}}
-	AND {{pc.updated_at >= $updated_after}}
+	AND {{pc.updated_at >= $updated_at_or_after}}
 	$without_obsolete{{AND pc.status NOT IN ({{liquid.CommitmentStatusSuperseded}}, {{liquid.CommitmentStatusExpired}}, {{util.CommitmentStatusDeleted}})}}
 	ORDER BY pc.id
 `))
@@ -90,7 +89,7 @@ func (p *v2Provider) handleGetCommitmentMultiple(r *http.Request, token *gopherp
 	)
 
 	// parse string and basic option checks
-	options, err := opts.ParseQueryString[common.CommitmentListOpts](r.URL.Query())
+	options, err := opts.ParseQueryString[resourcesv2.CommitmentListOptions](r.URL.Query())
 	if err != nil {
 		return none, respondwith.CustomStatus(http.StatusBadRequest, err)
 	}
@@ -132,8 +131,8 @@ func (p *v2Provider) handleGetCommitmentMultiple(r *http.Request, token *gopherp
 		// redact project_uuids if the user is not allowed to see them
 		authorized, ok := authByProject[c.ProjectUUID]
 		if !ok {
-			token.Context.Request["domain_uuid"] = c.DomainUUID
-			token.Context.Request["project_uuid"] = string(c.ProjectUUID)
+			token.Context.Request["domainUUID"] = c.DomainUUID
+			token.Context.Request["projectUUID"] = string(c.ProjectUUID)
 			authorized = token.Check("v2:project:commitment_get")
 			authByProject[c.ProjectUUID] = authorized
 		}
@@ -151,9 +150,9 @@ func (p *v2Provider) handleGetCommitmentMultiple(r *http.Request, token *gopherp
 	return result, nil
 }
 
-func (p *v2Provider) checkCommitmentListOpts(token *gopherpolicy.Token, ctx context.Context, options common.CommitmentListOpts) (reports_v2.Scope, error) {
+func (p *v2Provider) checkCommitmentListOpts(token *gopherpolicy.Token, ctx context.Context, options resourcesv2.CommitmentListOptions) (reports_v2.Scope, error) {
 	// check path filter
-	if (options.ResourceName.IsSome() || options.Category.IsSome()) && options.ServiceType.IsNone() {
+	if (options.ResourceName.IsSome() || options.CategoryName.IsSome()) && options.ServiceName.IsNone() {
 		return nil, respondwith.CustomStatus(http.StatusBadRequest, errors.New(`"category" or "resource" require "service" to be set`))
 	}
 
@@ -169,17 +168,17 @@ func (p *v2Provider) checkCommitmentListOpts(token *gopherpolicy.Token, ctx cont
 		cnt++
 	}
 	if cnt > 1 {
-		return nil, respondwith.CustomStatus(http.StatusBadRequest, errors.New(`only one of "public", "project_uuid", "domain_uuid" may be set`))
+		return nil, respondwith.CustomStatus(http.StatusBadRequest, errors.New(`only one of "public", "projectUUID", "domainUUID" may be set`))
 	}
 
 	isAdmin := token.Check(`v2:project:commitment_get_unscoped`)
 	// check too few main filters, admins still require a path-filter
 	if cnt == 0 {
-		if isAdmin && options.ServiceType.IsNone() {
+		if isAdmin && options.ServiceName.IsNone() {
 			return nil, respondwith.CustomStatus(http.StatusBadRequest, errors.New(`one of "category" or "resource" must be set`))
 		}
 		if !isAdmin {
-			return nil, respondwith.CustomStatus(http.StatusBadRequest, errors.New(`one of "public", "project_uuid", "domain_uuid" must be set`))
+			return nil, respondwith.CustomStatus(http.StatusBadRequest, errors.New(`one of "public", "projectUUID", "domainUUID" must be set`))
 		}
 	}
 

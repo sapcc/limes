@@ -173,7 +173,6 @@ func RequireJSON(w http.ResponseWriter, r *http.Request, data any) bool {
 // during this function are deferred until Require() is called.
 func (p *v1Provider) CheckToken(r *http.Request) *gopherpolicy.Token {
 	t := p.tokenValidator.CheckToken(r)
-	t.Context.Request = mux.Vars(r)
 	return t
 }
 

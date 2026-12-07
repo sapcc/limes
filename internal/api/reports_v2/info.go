@@ -10,6 +10,9 @@ import (
 	"slices"
 	"time"
 
+	"github.com/sapcc/go-api-declarations/limitas"
+	ratesv2 "github.com/sapcc/go-api-declarations/limitas/rates"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-bits/must"
 	"go.xyrillian.de/gg/oblast"
 	. "go.xyrillian.de/gg/option"
@@ -17,8 +20,6 @@ import (
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/sqlext"
 
-	ratesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/rates"
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 	"github.com/sapcc/limes/internal/core"
 	"github.com/sapcc/limes/internal/db"
 )
@@ -94,7 +95,7 @@ func GetResourcesInfo(ctx context.Context, cluster *core.Cluster, scope Scope, t
 	// second pass: assemble the report, including conversion targets
 	report := resourcesv2.InfoReport{
 		AllAZs: cluster.Config.AvailabilityZones,
-		Areas:  make(map[string]resourcesv2.AreaInfoReport),
+		Areas:  make(map[limitas.AreaName]resourcesv2.AreaInfoReport),
 	}
 	for _, serviceType := range slices.Sorted(services.Keys()) {
 		service := services.GetOrZero(serviceType)
@@ -124,7 +125,6 @@ func GetResourcesInfo(ctx context.Context, cluster *core.Cluster, scope Scope, t
 			}
 		}
 		report.Areas[area].Services[serviceType] = resourcesv2.ServiceInfoReport{
-			Version:     service.LiquidVersion,
 			DisplayName: service.DisplayName,
 			Categories:  make(map[liquid.CategoryName]resourcesv2.CategoryInfoReport),
 		}
@@ -149,7 +149,6 @@ func GetResourcesInfo(ctx context.Context, cluster *core.Cluster, scope Scope, t
 				DisplayName:      resource.DisplayName,
 				Unit:             resource.Unit,
 				Topology:         resource.Topology,
-				HasCapacity:      resource.HasCapacity,
 				HasQuota:         resource.HasQuota,
 				CommitmentConfig: sourceBehavior.ForV2API(timeNow),
 			}
@@ -168,13 +167,13 @@ func GetResourcesInfo(ctx context.Context, cluster *core.Cluster, scope Scope, t
 				}
 				maybeConversion := sourceBehavior.GetConversionRateTo(targetBehavior, resource.Unit, targetResource.Unit)
 				if conversion, ok := maybeConversion.Unpack(); ok {
-					resourceReport.CommitmentConversionTargets = append(resourceReport.CommitmentConversionTargets, resourcesv2.CommitmentConversionTarget{
-						FromAmount:     conversion.FromAmount,
-						ToAmount:       conversion.ToAmount,
-						TargetService:  targetResource.Path.ServiceType,
-						TargetResource: targetResource.Path.ResourceName,
-						OneWay:         conversion.OneWay,
-						AllowRounding:  conversion.AllowRounding,
+					resourceReport.CommitmentConversionRules = append(resourceReport.CommitmentConversionRules, resourcesv2.CommitmentConversionRule{
+						FromAmount:         conversion.FromAmount,
+						ToAmount:           conversion.ToAmount,
+						TargetServiceName:  targetResource.Path.ServiceType,
+						TargetResourceName: targetResource.Path.ResourceName,
+						OneWay:             conversion.OneWay,
+						AllowRounding:      conversion.AllowRounding,
 					})
 				}
 			}
@@ -191,7 +190,7 @@ func GetRatesInfo(cluster *core.Cluster, scope Scope, sis core.ServiceInfoReader
 	// assemble the report
 	report := ratesv2.InfoReport{
 		AllAZs: cluster.Config.AvailabilityZones,
-		Areas:  make(map[string]ratesv2.AreaInfoReport),
+		Areas:  make(map[limitas.AreaName]ratesv2.AreaInfoReport),
 	}
 	services := sis.GetServices()
 
@@ -218,7 +217,6 @@ func GetRatesInfo(cluster *core.Cluster, scope Scope, sis core.ServiceInfoReader
 			}
 		}
 		report.Areas[area].Services[serviceType] = ratesv2.ServiceInfoReport{
-			Version:     service.LiquidVersion,
 			DisplayName: service.DisplayName,
 			Categories:  make(map[liquid.CategoryName]ratesv2.CategoryInfoReport),
 		}

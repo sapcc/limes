@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"github.com/sapcc/go-api-declarations/cadf"
+	"github.com/sapcc/go-api-declarations/limitas"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/audittools"
 	"github.com/sapcc/go-bits/gopherpolicy"
@@ -23,8 +25,6 @@ import (
 	. "go.xyrillian.de/gg/option"
 	"go.xyrillian.de/gg/options"
 
-	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 	"github.com/sapcc/limes/internal/audit"
 	"github.com/sapcc/limes/internal/core"
 	"github.com/sapcc/limes/internal/datamodel"
@@ -46,13 +46,13 @@ func (p *v2Provider) handlePostNewCommitment(r *http.Request, token *gopherpolic
 		return none, err
 	}
 	path := db.AZResourcePath{
-		ServiceType:      req.ServiceType,
+		ServiceType:      req.ServiceName,
 		ResourceName:     req.ResourceName,
 		AvailabilityZone: req.AvailabilityZone,
 	}
 	attrs := commitmentStatusAttributes{
 		Status:          req.Status,
-		ConfirmBy:       options.Map(req.ConfirmBy, common.FromRFC3339EncodedTime),
+		ConfirmBy:       options.Map(req.ConfirmBy, limitas.FromRFC3339EncodedTime),
 		NotifyOnConfirm: req.NotifyOnConfirm,
 	}
 

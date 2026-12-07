@@ -11,6 +11,7 @@ import (
 
 	"github.com/sapcc/go-api-declarations/cadf"
 	limesresources "github.com/sapcc/go-api-declarations/limes/resources"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/audittools"
 	"github.com/sapcc/go-bits/gopherpolicy"
@@ -20,7 +21,6 @@ import (
 	"go.xyrillian.de/gg/gsql"
 	. "go.xyrillian.de/gg/option"
 
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 	"github.com/sapcc/limes/internal/audit"
 	"github.com/sapcc/limes/internal/datamodel"
 	"github.com/sapcc/limes/internal/db"
@@ -135,8 +135,8 @@ func (p *v2Provider) handleMergeCommitments(r *http.Request, token *gopherpolicy
 						azRes.Path.ResourceName: {
 							TotalConfirmedBefore:  stats.TotalConfirmed,
 							TotalConfirmedAfter:   stats.TotalConfirmed,
-							TotalGuaranteedBefore: stats.TotalGuaranteed,
-							TotalGuaranteedAfter:  stats.TotalGuaranteed,
+							TotalGuaranteedBefore: 0,
+							TotalGuaranteedAfter:  0,
 							Commitments:           commitmentsForCCR,
 						},
 					},

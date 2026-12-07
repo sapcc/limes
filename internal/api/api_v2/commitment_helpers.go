@@ -13,10 +13,12 @@ import (
 	"slices"
 	"time"
 
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	. "go.xyrillian.de/gg/option"
 
 	"github.com/sapcc/go-api-declarations/limes"
 	limesresources "github.com/sapcc/go-api-declarations/limes/resources"
+	"github.com/sapcc/go-api-declarations/limitas"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/gopherpolicy"
 	"github.com/sapcc/go-bits/must"
@@ -26,8 +28,6 @@ import (
 	"go.xyrillian.de/gg/options"
 
 	"github.com/sapcc/limes/internal/api/reports_v2"
-	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 	"github.com/sapcc/limes/internal/core"
 	"github.com/sapcc/limes/internal/datamodel"
 	"github.com/sapcc/limes/internal/db"
@@ -38,15 +38,15 @@ var (
 	errAZMustBeAny                     = errors.New(`resource does not accept AZ-aware commitments, so the AZ must be set to "any"`)
 	errCommitmentsDisabled             = errors.New("commitments are not enabled for this resource")
 	errNotDeletable                    = errors.New("commitment cannot be deleted")
-	errConfirmByInPast                 = errors.New("confirm_by may not be set in the past")
-	errConfirmByMissing                = errors.New("confirm_by must be set for the requested initial commitment status")
-	errConfirmByNotAllowed             = errors.New("confirm_by may not be set for the requested initial commitment status")
+	errConfirmByInPast                 = errors.New("confirmBy may not be set in the past")
+	errConfirmByMissing                = errors.New("confirmBy must be set for the requested initial commitment status")
+	errConfirmByNotAllowed             = errors.New("confirmBy may not be set for the requested initial commitment status")
 	errEmptyAmount                     = errors.New("amount must be greater than zero")
 	errInvalidInitialStatus            = errors.New("initial commitment status value is invalid")
 	errInvalidResourceReference        = errors.New("reference to an unknown az resource (race condition)")
 	errNoSuchAZ                        = errors.New("no such availability zone")
 	errNoSuchCommitment                = errors.New("no such commitment")
-	errNotifyOnConfirmNotAllowed       = errors.New("notify_on_confirm may not be set for commitments with immediate confirmation")
+	errNotifyOnConfirmNotAllowed       = errors.New("notifyOnConfirm may not be set for commitments with immediate confirmation")
 	errOnlyOneCommitmentModification   = errors.New("only one commitment modification may be set")
 	errNoCommitmentModification        = errors.New("one commitment modification has to be set")
 	errNoDurationShortening            = errors.New("commitment duration must not be shortened")
@@ -66,13 +66,13 @@ var (
 	errRenewalMustNotBeEarly           = errors.New("commitment renewal is only possible in a certain timespan before expiry")
 	errRenewalAlreadyDone              = errors.New("commitment was already renewed")
 	errReceiveNotInTransfer            = errors.New("commitment to receive is not in transfer")
-	errReceiveTransferTokenNotMatching = errors.New("transfer_token does not match to commitment to receive")
+	errReceiveTransferTokenNotMatching = errors.New("transferToken does not match to commitment to receive")
 	errReceiveAmountTooHigh            = errors.New("cannot receive more amount than commitment in transfer has")
 	errReceiveAmountTooLow             = errors.New("cannot receive amount of 0")
 	errReceiveSourceTargetEqual        = errors.New("source and target project are equal")
 	errConversionSameResource          = errors.New("commitment conversion is only allowed to a different resource")
 	errNoSuchConversion                = errors.New("no such conversion available")
-	errConversionBeforeMinConfirmedAt  = errors.New("conversion would circumvent the minimum confirmed_at timestamp of the target resource")
+	errConversionBeforeMinConfirmedAt  = errors.New("conversion would circumvent the minimum confirmedAt timestamp of the target resource")
 	errConversionNoRounding            = errors.New("for this conversion, no rounding is allowed and there would be a remainder on the target side")
 	errConversionTargetZero            = errors.New("target amount would be zero")
 	errNoTransferConversion            = errors.New(`commitment in transfer must not be converted`)
@@ -85,21 +85,21 @@ func convertCommitmentToDisplayForm(c db.ProjectCommitment, path db.AZResourcePa
 		Amount:            c.Amount,
 		Duration:          c.Duration,
 		ProjectUUID:       projectUUID,
-		ServiceType:       path.ServiceType,
+		ServiceName:       path.ServiceType,
 		ResourceName:      path.ResourceName,
 		AvailabilityZone:  path.AvailabilityZone,
 		Status:            c.Status,
 		TransferStatus:    c.TransferStatus,
 		TransferToken:     c.TransferToken,
-		TransferStartedAt: options.Map(c.TransferStartedAt, common.IntoRFC3339EncodedTime),
-		CreatedAt:         common.RFC3339EncodedTime{Time: c.CreatedAt},
-		UpdatedAt:         common.RFC3339EncodedTime{Time: c.UpdatedAt},
+		TransferStartedAt: options.Map(c.TransferStartedAt, limitas.IntoRFC3339EncodedTime),
+		CreatedAt:         limitas.RFC3339EncodedTime{Time: c.CreatedAt},
+		UpdatedAt:         limitas.RFC3339EncodedTime{Time: c.UpdatedAt},
 		CreatorUUID:       c.CreatorUUID,
 		CreatorName:       c.CreatorName,
 		CanBeDeleted:      deletable,
-		ConfirmBy:         options.Map(c.ConfirmBy, common.IntoRFC3339EncodedTime),
-		ConfirmedAt:       options.Map(c.ConfirmedAt, common.IntoRFC3339EncodedTime),
-		ExpiresAt:         common.RFC3339EncodedTime{Time: c.ExpiresAt},
+		ConfirmBy:         options.Map(c.ConfirmBy, limitas.IntoRFC3339EncodedTime),
+		ConfirmedAt:       options.Map(c.ConfirmedAt, limitas.IntoRFC3339EncodedTime),
+		ExpiresAt:         limitas.RFC3339EncodedTime{Time: c.ExpiresAt},
 		NotifyOnConfirm:   c.NotifyOnConfirm,
 		WasRenewed:        c.RenewContextJSON.IsSome(),
 	}
@@ -218,13 +218,11 @@ var commitmentTransferStatuses = []limesresources.CommitmentTransferStatus{
 
 // pazrCommitmentStats contains statistics about existing commitments in a specific ProjectAZResource (pazr) scope.
 type pazrCommitmentStats struct {
-	TotalConfirmed  uint64
-	TotalGuaranteed uint64
+	TotalConfirmed uint64
 }
 
 var pazrCommitmentStatsQuery = sqlext.SimplifyWhitespace(db.ExpandEnumPlaceholders(`
-	SELECT COALESCE(SUM(amount) FILTER (WHERE status = {{liquid.CommitmentStatusConfirmed}}), 0) AS total_confirmed,
-	       COALESCE(SUM(amount) FILTER (WHERE status = {{liquid.CommitmentStatusGuaranteed}}), 0) AS total_guaranteed
+	SELECT COALESCE(SUM(amount) FILTER (WHERE status = {{liquid.CommitmentStatusConfirmed}}), 0) AS total_confirmed
 	  FROM project_commitments
 	 WHERE project_id = $1 AND az_resource_id = $2
 `))
@@ -232,7 +230,7 @@ var pazrCommitmentStatsQuery = sqlext.SimplifyWhitespace(db.ExpandEnumPlaceholde
 // getCommitmentStats collects statistics about existing commitments in a specific ProjectAZResource (pazr) scope.
 func getCommitmentStats(dbi db.Interface, projectID db.ProjectID, azResourceID db.AZResourceID) (stats pazrCommitmentStats, err error) {
 	err = dbi.QueryRow(pazrCommitmentStatsQuery, projectID, azResourceID).
-		Scan(&stats.TotalConfirmed, &stats.TotalGuaranteed)
+		Scan(&stats.TotalConfirmed)
 	return
 }
 

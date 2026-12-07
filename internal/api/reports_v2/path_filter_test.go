@@ -6,6 +6,9 @@ package reports_v2_test
 import (
 	"testing"
 
+	"github.com/sapcc/go-api-declarations/limitas"
+	ratesv2 "github.com/sapcc/go-api-declarations/limitas/rates"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/httptest"
 	"github.com/sapcc/go-bits/must"
@@ -14,7 +17,6 @@ import (
 	. "go.xyrillian.de/gg/option"
 
 	"github.com/sapcc/limes/internal/api/reports_v2"
-	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
 	"github.com/sapcc/limes/internal/db"
 	"github.com/sapcc/limes/internal/test"
 	"github.com/sapcc/limes/internal/test/common_fixtures"
@@ -47,7 +49,7 @@ func TestV2FilterCreation(t *testing.T) {
 	assert.Equal(t, sis.GetRatesForType("second").Len(), 0)
 
 	// empty opts yields the same service info
-	resourceOpts := common.ResourceReportOpts{}
+	resourceOpts := resourcesv2.ReportOptions{}
 	resourceFilter := must.ReturnT(reports_v2.FilterFromResourceOpts(s.Cluster, resourceOpts))(t)
 	assert.Equal(t, resourceFilter.GetServices().Len(), 2)
 	assert.Equal(t, resourceFilter.GetResourcesForType("first").Len(), 2)
@@ -55,7 +57,7 @@ func TestV2FilterCreation(t *testing.T) {
 	assert.Equal(t, resourceFilter.GetRatesForType("first").Len(), 2)
 	assert.Equal(t, resourceFilter.GetRatesForType("second").Len(), 0)
 
-	rateOpts := common.RateReportOpts{}
+	rateOpts := ratesv2.ReportOptions{}
 	rateFilter := must.ReturnT(reports_v2.FilterFromRateOpts(s.Cluster, rateOpts))(t)
 	assert.Equal(t, rateFilter.GetServices().Len(), 2)
 	assert.Equal(t, rateFilter.GetResourcesForType("first").Len(), 2)
@@ -64,7 +66,7 @@ func TestV2FilterCreation(t *testing.T) {
 	assert.Equal(t, rateFilter.GetRatesForType("second").Len(), 0)
 
 	// area filter
-	resourceOpts = common.ResourceReportOpts{Area: Some("second")}
+	resourceOpts = resourcesv2.ReportOptions{AreaName: Some(limitas.AreaName("second"))}
 	resourceFilter = must.ReturnT(reports_v2.FilterFromResourceOpts(s.Cluster, resourceOpts))(t)
 	assert.Equal(t, resourceFilter.GetServices().Len(), 1)
 	assert.Equal(t, resourceFilter.GetResourcesForType("first").Len(), 0)
@@ -72,7 +74,7 @@ func TestV2FilterCreation(t *testing.T) {
 	assert.Equal(t, resourceFilter.GetRatesForType("first").Len(), 0)
 	assert.Equal(t, resourceFilter.GetRatesForType("second").Len(), 0)
 
-	rateOpts = common.RateReportOpts{Area: Some("second")}
+	rateOpts = ratesv2.ReportOptions{AreaName: Some(limitas.AreaName("second"))}
 	rateFilter = must.ReturnT(reports_v2.FilterFromRateOpts(s.Cluster, rateOpts))(t)
 	assert.Equal(t, rateFilter.GetServices().Len(), 1)
 	assert.Equal(t, rateFilter.GetResourcesForType("first").Len(), 0)
@@ -81,7 +83,7 @@ func TestV2FilterCreation(t *testing.T) {
 	assert.Equal(t, rateFilter.GetRatesForType("second").Len(), 0)
 
 	// service filter
-	resourceOpts = common.ResourceReportOpts{ServiceType: Some(db.ServiceType("second"))}
+	resourceOpts = resourcesv2.ReportOptions{ServiceName: Some(db.ServiceType("second"))}
 	resourceFilter = must.ReturnT(reports_v2.FilterFromResourceOpts(s.Cluster, resourceOpts))(t)
 	assert.Equal(t, resourceFilter.GetServices().Len(), 1)
 	assert.Equal(t, resourceFilter.GetResourcesForType("first").Len(), 0)
@@ -89,7 +91,7 @@ func TestV2FilterCreation(t *testing.T) {
 	assert.Equal(t, resourceFilter.GetRatesForType("first").Len(), 0)
 	assert.Equal(t, resourceFilter.GetRatesForType("second").Len(), 0)
 
-	rateOpts = common.RateReportOpts{ServiceType: Some(db.ServiceType("second"))}
+	rateOpts = ratesv2.ReportOptions{ServiceName: Some(db.ServiceType("second"))}
 	rateFilter = must.ReturnT(reports_v2.FilterFromRateOpts(s.Cluster, rateOpts))(t)
 	assert.Equal(t, rateFilter.GetServices().Len(), 1)
 	assert.Equal(t, rateFilter.GetResourcesForType("first").Len(), 0)
@@ -98,7 +100,7 @@ func TestV2FilterCreation(t *testing.T) {
 	assert.Equal(t, rateFilter.GetRatesForType("second").Len(), 0)
 
 	// category filter
-	resourceOpts = common.ResourceReportOpts{Category: Some(liquid.CategoryName("foo_category"))}
+	resourceOpts = resourcesv2.ReportOptions{CategoryName: Some(liquid.CategoryName("foo_category"))}
 	resourceFilter = must.ReturnT(reports_v2.FilterFromResourceOpts(s.Cluster, resourceOpts))(t)
 	assert.Equal(t, resourceFilter.GetServices().Len(), 2)
 	assert.Equal(t, resourceFilter.GetResourcesForType("first").Len(), 1)
@@ -106,7 +108,7 @@ func TestV2FilterCreation(t *testing.T) {
 	assert.Equal(t, resourceFilter.GetRatesForType("first").Len(), 1)
 	assert.Equal(t, resourceFilter.GetRatesForType("second").Len(), 0)
 
-	rateOpts = common.RateReportOpts{Category: Some(liquid.CategoryName("foo_category"))}
+	rateOpts = ratesv2.ReportOptions{CategoryName: Some(liquid.CategoryName("foo_category"))}
 	rateFilter = must.ReturnT(reports_v2.FilterFromRateOpts(s.Cluster, rateOpts))(t)
 	assert.Equal(t, rateFilter.GetServices().Len(), 2)
 	assert.Equal(t, rateFilter.GetResourcesForType("first").Len(), 1)
@@ -115,7 +117,7 @@ func TestV2FilterCreation(t *testing.T) {
 	assert.Equal(t, rateFilter.GetRatesForType("second").Len(), 0)
 
 	// category filter: using serviceType value as category to get resources/rates without explicit category
-	resourceOpts = common.ResourceReportOpts{Category: Some(liquid.CategoryName("first"))}
+	resourceOpts = resourcesv2.ReportOptions{CategoryName: Some(liquid.CategoryName("first"))}
 	resourceFilter = must.ReturnT(reports_v2.FilterFromResourceOpts(s.Cluster, resourceOpts))(t)
 	assert.Equal(t, resourceFilter.GetServices().Len(), 1)
 	assert.Equal(t, resourceFilter.GetResourcesForType("first").Len(), 1)
@@ -123,7 +125,7 @@ func TestV2FilterCreation(t *testing.T) {
 	assert.Equal(t, resourceFilter.GetRatesForType("first").Len(), 1)
 	assert.Equal(t, resourceFilter.GetRatesForType("second").Len(), 0)
 
-	rateOpts = common.RateReportOpts{Category: Some(liquid.CategoryName("first"))}
+	rateOpts = ratesv2.ReportOptions{CategoryName: Some(liquid.CategoryName("first"))}
 	rateFilter = must.ReturnT(reports_v2.FilterFromRateOpts(s.Cluster, rateOpts))(t)
 	assert.Equal(t, rateFilter.GetServices().Len(), 1)
 	assert.Equal(t, rateFilter.GetResourcesForType("first").Len(), 1)
@@ -132,7 +134,7 @@ func TestV2FilterCreation(t *testing.T) {
 	assert.Equal(t, rateFilter.GetRatesForType("second").Len(), 0)
 
 	// resource filter
-	resourceOpts = common.ResourceReportOpts{ResourceName: Some(liquid.ResourceName("capacity"))}
+	resourceOpts = resourcesv2.ReportOptions{ResourceName: Some(liquid.ResourceName("capacity"))}
 	resourceFilter = must.ReturnT(reports_v2.FilterFromResourceOpts(s.Cluster, resourceOpts))(t)
 	assert.Equal(t, resourceFilter.GetServices().Len(), 2)
 	assert.Equal(t, resourceFilter.GetResourcesForType("first").Len(), 1)
@@ -141,7 +143,7 @@ func TestV2FilterCreation(t *testing.T) {
 	assert.Equal(t, resourceFilter.GetRatesForType("second").Len(), 0)
 
 	// rate filter
-	rateOpts = common.RateReportOpts{RateName: Some(liquid.RateName("objects:create"))}
+	rateOpts = ratesv2.ReportOptions{RateName: Some(liquid.RateName("objects:create"))}
 	rateFilter = must.ReturnT(reports_v2.FilterFromRateOpts(s.Cluster, rateOpts))(t)
 	assert.Equal(t, rateFilter.GetServices().Len(), 2)
 	assert.Equal(t, rateFilter.GetResourcesForType("first").Len(), 2)
@@ -164,7 +166,7 @@ func TestV2ExpandServiceFilters(t *testing.T) {
 	)
 
 	// unfiltered: all placeholders become TRUE = TRUE
-	unfiltered := must.ReturnT(reports_v2.FilterFromResourceOpts(s.Cluster, common.ResourceReportOpts{}))(t)
+	unfiltered := must.ReturnT(reports_v2.FilterFromResourceOpts(s.Cluster, resourcesv2.ReportOptions{}))(t)
 	query, args := unfiltered.ExpandServiceFilters(
 		`SELECT * FROM t WHERE {{s.id = ANY($service_id)}} AND {{r.id = ANY($resource_id)}} AND {{ra.id = ANY($rate_id)}}`,
 	)
@@ -172,8 +174,8 @@ func TestV2ExpandServiceFilters(t *testing.T) {
 	assert.Equal(t, len(args), 0)
 
 	// filtered by area: all three get replaced with args
-	filtered := must.ReturnT(reports_v2.FilterFromResourceOpts(s.Cluster, common.ResourceReportOpts{
-		Area: Some("first"),
+	filtered := must.ReturnT(reports_v2.FilterFromResourceOpts(s.Cluster, resourcesv2.ReportOptions{
+		AreaName: Some(limitas.AreaName("first")),
 	}))(t)
 	query, args = filtered.ExpandServiceFilters(
 		`SELECT * FROM t WHERE {{s.id = ANY($service_id)}} AND {{r.id = ANY($resource_id)}} AND {{ra.id = ANY($rate_id)}}`,
@@ -182,8 +184,8 @@ func TestV2ExpandServiceFilters(t *testing.T) {
 	assert.Equal(t, len(args), 3)
 
 	// filtered by service type: service_id and resource_id get arg positions
-	filtered = must.ReturnT(reports_v2.FilterFromResourceOpts(s.Cluster, common.ResourceReportOpts{
-		ServiceType: Some(db.ServiceType("first")),
+	filtered = must.ReturnT(reports_v2.FilterFromResourceOpts(s.Cluster, resourcesv2.ReportOptions{
+		ServiceName: Some(db.ServiceType("first")),
 	}))(t)
 	query, args = filtered.ExpandServiceFilters(
 		`SELECT * FROM t WHERE {{s.id = ANY($service_id)}} AND {{r.id = ANY($resource_id)}}`,
@@ -192,7 +194,7 @@ func TestV2ExpandServiceFilters(t *testing.T) {
 	assert.Equal(t, len(args), 2)
 
 	// filtered by resource name only: all placeholders get args (filter is non-empty)
-	filtered = must.ReturnT(reports_v2.FilterFromResourceOpts(s.Cluster, common.ResourceReportOpts{
+	filtered = must.ReturnT(reports_v2.FilterFromResourceOpts(s.Cluster, resourcesv2.ReportOptions{
 		ResourceName: Some(liquid.ResourceName("capacity")),
 	}))(t)
 	query, args = filtered.ExpandServiceFilters(
@@ -202,7 +204,7 @@ func TestV2ExpandServiceFilters(t *testing.T) {
 	assert.Equal(t, len(args), 2)
 
 	// filtered by rate name only: all placeholders get args (filter is non-empty)
-	rateFiltered := must.ReturnT(reports_v2.FilterFromRateOpts(s.Cluster, common.RateReportOpts{
+	rateFiltered := must.ReturnT(reports_v2.FilterFromRateOpts(s.Cluster, ratesv2.ReportOptions{
 		RateName: Some(liquid.RateName("objects:create")),
 	}))(t)
 	query, args = rateFiltered.ExpandServiceFilters(
@@ -212,8 +214,8 @@ func TestV2ExpandServiceFilters(t *testing.T) {
 	assert.Equal(t, len(args), 2)
 
 	// with pre-existing args: arg positions continue from highest existing position
-	filtered = must.ReturnT(reports_v2.FilterFromResourceOpts(s.Cluster, common.ResourceReportOpts{
-		ServiceType: Some(db.ServiceType("first")),
+	filtered = must.ReturnT(reports_v2.FilterFromResourceOpts(s.Cluster, resourcesv2.ReportOptions{
+		ServiceName: Some(db.ServiceType("first")),
 	}))(t)
 	query, args = filtered.ExpandServiceFilters(
 		`SELECT * FROM t WHERE t.name = $14 AND {{s.id = ANY($service_id)}}`,

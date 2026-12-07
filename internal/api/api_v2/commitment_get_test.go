@@ -47,29 +47,29 @@ func TestCommitmentGetSingle(t *testing.T) {
 	createdAt := s.Clock.Now().UTC().Format(time.RFC3339)
 	expiresAt := s.Clock.Now().Add(1 * time.Hour).UTC().Format(time.RFC3339)
 	s.Handler.RespondTo(s.Ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(map[string]any{
-		"amount":            10,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-paris",
-		"service_type":      "first",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "confirmed",
+		"amount":           10,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-paris",
+		"service":          "first",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "confirmed",
 	})).ExpectJSON(t, http.StatusCreated, jsonmatch.Object{
-		"uuid":              jsonmatch.CaptureField(&uuidOne),
-		"amount":            10,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-paris",
-		"service_type":      "first",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "confirmed",
-		"created_at":        createdAt,
-		"creator_uuid":      "uuid-for-alice",
-		"creator_name":      "alice@Default",
-		"can_be_deleted":    true,
-		"confirmed_at":      createdAt,
-		"expires_at":        expiresAt,
-		"updated_at":        createdAt,
+		"uuid":             jsonmatch.CaptureField(&uuidOne),
+		"amount":           10,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-paris",
+		"service":          "first",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "confirmed",
+		"createdAt":        createdAt,
+		"creatorUUID":      "uuid-for-alice",
+		"creatorName":      "alice@Default",
+		"canBeDeleted":     true,
+		"confirmedAt":      createdAt,
+		"expiresAt":        expiresAt,
+		"updatedAt":        createdAt,
 	})
 	s.Clock.StepBy(time.Hour)
 
@@ -103,7 +103,7 @@ func TestCommitmentGetSingle(t *testing.T) {
 			httptest.NewJQModifiableJSONFixture(fixturePath, "success").
 				Modify(fmt.Sprintf(`.uuid = %q`, uuidOne)).
 				Modify(`.status = "deleted"`).
-				Modify(`.updated_at = "1970-01-01T01:00:00Z"`))
+				Modify(`.updatedAt = "1970-01-01T01:00:00Z"`))
 }
 
 func TestCommitmentGetMultiple(t *testing.T) {
@@ -132,29 +132,29 @@ func TestCommitmentGetMultiple(t *testing.T) {
 			"project_domain_id":   domainUUID,
 		})
 		s.Handler.RespondTo(s.Ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(map[string]any{
-			"amount":            amount,
-			"duration":          "1 hour",
-			"project_id":        projectUUID,
-			"service_type":      "first",
-			"resource_name":     "capacity",
-			"availability_zone": "az-one",
-			"status":            "confirmed",
+			"amount":           amount,
+			"duration":         "1 hour",
+			"projectUUID":      projectUUID,
+			"service":          "first",
+			"resource":         "capacity",
+			"availabilityZone": "az-one",
+			"status":           "confirmed",
 		})).ExpectJSON(t, http.StatusCreated, jsonmatch.Object{
-			"uuid":              jsonmatch.CaptureField(uuidTarget),
-			"amount":            amount,
-			"duration":          "1 hour",
-			"project_id":        projectUUID,
-			"service_type":      "first",
-			"resource_name":     "capacity",
-			"availability_zone": "az-one",
-			"status":            "confirmed",
-			"created_at":        s.Clock.Now().UTC().Format(time.RFC3339),
-			"creator_uuid":      "uuid-for-alice",
-			"creator_name":      "alice@Default",
-			"can_be_deleted":    true,
-			"confirmed_at":      s.Clock.Now().UTC().Format(time.RFC3339),
-			"expires_at":        s.Clock.Now().Add(1 * time.Hour).UTC().Format(time.RFC3339),
-			"updated_at":        s.Clock.Now().UTC().Format(time.RFC3339),
+			"uuid":             jsonmatch.CaptureField(uuidTarget),
+			"amount":           amount,
+			"duration":         "1 hour",
+			"projectUUID":      projectUUID,
+			"service":          "first",
+			"resource":         "capacity",
+			"availabilityZone": "az-one",
+			"status":           "confirmed",
+			"createdAt":        s.Clock.Now().UTC().Format(time.RFC3339),
+			"creatorUUID":      "uuid-for-alice",
+			"creatorName":      "alice@Default",
+			"canBeDeleted":     true,
+			"confirmedAt":      s.Clock.Now().UTC().Format(time.RFC3339),
+			"expiresAt":        s.Clock.Now().Add(1 * time.Hour).UTC().Format(time.RFC3339),
+			"updatedAt":        s.Clock.Now().UTC().Format(time.RFC3339),
 		})
 	}
 
@@ -174,26 +174,26 @@ func TestCommitmentGetMultiple(t *testing.T) {
 	// make commitment 3 public via PATCH API
 	var transferToken3 string
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+uuid3, httptest.WithJSONBody(map[string]any{
-		"transfer_status": "public",
+		"transferStatus": "public",
 	})).ExpectJSON(t, http.StatusAccepted, jsonmatch.Object{
-		"uuid":                uuid3,
-		"amount":              5,
-		"duration":            "1 hour",
-		"project_id":          "uuid-for-dresden",
-		"service_type":        "first",
-		"resource_name":       "capacity",
-		"availability_zone":   "az-one",
-		"status":              "confirmed",
-		"transfer_status":     "public",
-		"transfer_token":      jsonmatch.CaptureField(&transferToken3),
-		"transfer_started_at": s.Clock.Now().UTC().Format(time.RFC3339),
-		"created_at":          s.Clock.Now().UTC().Format(time.RFC3339),
-		"creator_uuid":        "uuid-for-alice",
-		"creator_name":        "alice@Default",
-		"can_be_deleted":      true,
-		"confirmed_at":        s.Clock.Now().UTC().Format(time.RFC3339),
-		"expires_at":          s.Clock.Now().Add(1 * time.Hour).UTC().Format(time.RFC3339),
-		"updated_at":          s.Clock.Now().UTC().Format(time.RFC3339),
+		"uuid":              uuid3,
+		"amount":            5,
+		"duration":          "1 hour",
+		"projectUUID":       "uuid-for-dresden",
+		"service":           "first",
+		"resource":          "capacity",
+		"availabilityZone":  "az-one",
+		"status":            "confirmed",
+		"transferStatus":    "public",
+		"transferToken":     jsonmatch.CaptureField(&transferToken3),
+		"transferStartedAt": s.Clock.Now().UTC().Format(time.RFC3339),
+		"createdAt":         s.Clock.Now().UTC().Format(time.RFC3339),
+		"creatorUUID":       "uuid-for-alice",
+		"creatorName":       "alice@Default",
+		"canBeDeleted":      true,
+		"confirmedAt":       s.Clock.Now().UTC().Format(time.RFC3339),
+		"expiresAt":         s.Clock.Now().Add(1 * time.Hour).UTC().Format(time.RFC3339),
+		"updatedAt":         s.Clock.Now().UTC().Format(time.RFC3339),
 	})
 
 	// commitment 4: dresden, amount 5 (will be deleted)
@@ -219,7 +219,7 @@ func TestCommitmentGetMultiple(t *testing.T) {
 			Modify(fmt.Sprintf(`.commitments[0].uuid = %q`, uuid1)).
 			Modify(fmt.Sprintf(`.commitments[1].uuid = %q`, uuid2)).
 			Modify(fmt.Sprintf(`.commitments[2].uuid = %q`, uuid3)).
-			Modify(fmt.Sprintf(`.commitments[2].transfer_token = %q`, transferToken3)).
+			Modify(fmt.Sprintf(`.commitments[2].transferToken = %q`, transferToken3)).
 			Modify(fmt.Sprintf(`.commitments[3].uuid = %q`, uuid4))
 	}
 
@@ -231,30 +231,30 @@ func TestCommitmentGetMultiple(t *testing.T) {
 	// error: no main filter set (non-admin)
 	s.TokenValidator.Enforcer.AllowCommitmentGetUnscoped = false
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments").
-		ExpectText(t, http.StatusBadRequest, "one of \"public\", \"project_uuid\", \"domain_uuid\" must be set\n")
+		ExpectText(t, http.StatusBadRequest, "one of \"public\", \"projectUUID\", \"domainUUID\" must be set\n")
 	s.TokenValidator.Enforcer.AllowCommitmentGetUnscoped = true
 
 	// error: multiple main filters set
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?public=true&project_uuid=uuid-for-paris").
-		ExpectText(t, http.StatusBadRequest, "only one of \"public\", \"project_uuid\", \"domain_uuid\" may be set\n")
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?public=true&projectUUID=uuid-for-paris").
+		ExpectText(t, http.StatusBadRequest, "only one of \"public\", \"projectUUID\", \"domainUUID\" may be set\n")
 
 	// error: category without service
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?project_uuid=uuid-for-paris&category=foo").
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?projectUUID=uuid-for-paris&category=foo").
 		ExpectText(t, http.StatusBadRequest, "\"category\" or \"resource\" require \"service\" to be set\n")
 
 	// error: resource without service
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?project_uuid=uuid-for-paris&resource=capacity").
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?projectUUID=uuid-for-paris&resource=capacity").
 		ExpectText(t, http.StatusBadRequest, "\"category\" or \"resource\" require \"service\" to be set\n")
 
 	// error: with=obsolete without permission
 	s.TokenValidator.Enforcer.ForbidWithObsolete = true
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?project_uuid=uuid-for-paris&with=obsolete").
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?projectUUID=uuid-for-paris&with=obsolete").
 		ExpectText(t, http.StatusForbidden, "\"with=obsolete\" requires special permissions\n")
 	s.TokenValidator.Enforcer.ForbidWithObsolete = false
 
 	// error: no permission at all
 	s.TokenValidator.Enforcer.AllowCommitmentGet = false
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?project_uuid=uuid-for-paris").
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?projectUUID=uuid-for-paris").
 		ExpectText(t, http.StatusForbidden, "Forbidden\n")
 	s.TokenValidator.Enforcer.AllowCommitmentGet = true
 
@@ -266,16 +266,16 @@ func TestCommitmentGetMultiple(t *testing.T) {
 
 	// --- Successful queries ---
 
-	// success: filter by project_uuid
+	// success: filter by projectUUID
 	fixturePath := "./fixtures/commitment-get-multiple.json"
 	deletedModification := `del(.commitments.[] | select(.status == "deleted"))`
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?project_uuid=uuid-for-paris").
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?projectUUID=uuid-for-paris").
 		ExpectJSON(t, http.StatusOK,
 			injectUUIDs(httptest.NewJQModifiableJSONFixture(fixturePath, "single project")).
 				Modify(deletedModification).
-				Modify(`del(.commitments.[] | select(.project_id != "uuid-for-paris"))`))
+				Modify(`del(.commitments.[] | select(.projectUUID != "uuid-for-paris"))`))
 
-	// success: filter by domain_uuid (switch to domain-scoped token)
+	// success: filter by domainUUID (switch to domain-scoped token)
 	s.UpdateMockUserIdentity(map[string]string{
 		"project_id":          "",
 		"project_name":        "",
@@ -284,22 +284,22 @@ func TestCommitmentGetMultiple(t *testing.T) {
 		"domain_id":           "uuid-for-france",
 		"domain_name":         "france",
 	})
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?domain_uuid=uuid-for-germany").
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?domainUUID=uuid-for-germany").
 		ExpectJSON(t, http.StatusOK,
 			injectUUIDs(httptest.NewJQModifiableJSONFixture(fixturePath, "single domain")).
 				Modify(deletedModification).
-				Modify(`del(.commitments.[] | select(.project_id == "uuid-for-paris"))`))
+				Modify(`del(.commitments.[] | select(.projectUUID == "uuid-for-paris"))`))
 
-	// success: filter by public (this token cannot see the project_uuid)
+	// success: filter by public (this token cannot see the projectUUID)
 	s.TokenValidator.Enforcer.AllowCommitmentGet = false
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?public=true").
 		ExpectJSON(t, http.StatusOK,
 			injectUUIDs(httptest.NewJQModifiableJSONFixture(fixturePath, "public")).
 				Modify(deletedModification).
 				Modify(fmt.Sprintf(`del(.commitments.[] | select(.uuid != %q))`, uuid3)).
-				Modify(`del(.commitments.[].project_id)`))
+				Modify(`del(.commitments.[].projectUUID)`))
 
-	// success: filter by public (this token can see the project_uuid)
+	// success: filter by public (this token can see the projectUUID)
 	s.TokenValidator.Enforcer.AllowCommitmentGet = true
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?public=true").
 		ExpectJSON(t, http.StatusOK,
@@ -319,8 +319,8 @@ func TestCommitmentGetMultiple(t *testing.T) {
 			injectUUIDs(httptest.NewJQModifiableJSONFixture(fixturePath, "obsolete")))
 
 	// success: updated after
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?service=first&updated_after="+s.Clock.Now().Add(-1*time.Hour).Format(time.RFC3339)).
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/commitments?service=first&updatedAtOrAfter="+s.Clock.Now().Add(-1*time.Hour).Format(time.RFC3339)).
 		ExpectJSON(t, http.StatusOK,
-			injectUUIDs(httptest.NewJQModifiableJSONFixture(fixturePath, "updated_after")).
+			injectUUIDs(httptest.NewJQModifiableJSONFixture(fixturePath, "updatedAtOrAfter")).
 				Modify(fmt.Sprintf(`del(.commitments.[] | select(.uuid != %q))`, uuid3)))
 }

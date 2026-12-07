@@ -29,13 +29,13 @@ func commonMergeCommitmentsSetup(t *testing.T, manager string) (s test.Setup, tr
 
 	// create a second commitment (amount 5, same duration)
 	req := map[string]any{
-		"amount":            5,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-paris",
-		"service_type":      "first",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "confirmed",
+		"amount":           5,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-paris",
+		"service":          "first",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "confirmed",
 	}
 	expectedJSONNew := jsonmatch.Object(maps.Clone(expectedJSON))
 	expectedJSONNew["uuid"] = jsonmatch.CaptureField(&uuid2)
@@ -54,7 +54,7 @@ func commonMergeCommitmentsSetup(t *testing.T, manager string) (s test.Setup, tr
 	expectedJSONNew["uuid"] = jsonmatch.CaptureField(&uuid4)
 	expectedJSONNew["amount"] = 3
 	expectedJSONNew["duration"] = "2 hours"
-	expectedJSONNew["expires_at"] = initialExpiresAt.Add(1 * time.Hour).Format(time.RFC3339)
+	expectedJSONNew["expiresAt"] = initialExpiresAt.Add(1 * time.Hour).Format(time.RFC3339)
 	s.Handler.RespondTo(s.Ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(req)).ExpectJSON(t, http.StatusCreated, expectedJSONNew)
 
 	s.Auditor.IgnoreEventsUntilNow()
@@ -117,9 +117,9 @@ func TestCommitmentMergeHappyPaths(t *testing.T) {
 			var uuidMerged1 liquid.CommitmentUUID
 			expectedJSON["uuid"] = jsonmatch.CaptureField(&uuidMerged1)
 			expectedJSON["amount"] = 15
-			expectedJSON["created_at"] = mergeTime.Format(time.RFC3339)
-			expectedJSON["confirmed_at"] = mergeTime.Format(time.RFC3339)
-			expectedJSON["updated_at"] = mergeTime.Format(time.RFC3339)
+			expectedJSON["createdAt"] = mergeTime.Format(time.RFC3339)
+			expectedJSON["confirmedAt"] = mergeTime.Format(time.RFC3339)
+			expectedJSON["updatedAt"] = mergeTime.Format(time.RFC3339)
 
 			auditTargetFunc := func() cadf.Resource {
 				return cadf.Resource{
@@ -162,7 +162,7 @@ func TestCommitmentMergeHappyPaths(t *testing.T) {
 				}
 			}
 			mergeCommitmentsAndExpectSuccess(t, s, manager == "liquid",
-				map[string]any{"commitment_uuids": []string{string(uuid1), string(uuid2)}},
+				map[string]any{"commitmentUUIDs": []string{string(uuid1), string(uuid2)}},
 				expectedJSON, auditTargetFunc)
 			tr.DBChanges().AssertEqualf(`
 				UPDATE project_commitments SET status = 'superseded', superseded_at = %[4]d, supersede_context_json = '{"reason": "merge", "related_ids": [5], "related_uuids": ["%[3]s"]}', updated_at = %[4]d WHERE id = 1 AND uuid = '%[1]s' AND transfer_token = NULL;
@@ -177,10 +177,10 @@ func TestCommitmentMergeHappyPaths(t *testing.T) {
 			expectedJSON["uuid"] = jsonmatch.CaptureField(&uuidMerged2)
 			expectedJSON["amount"] = 24
 			expectedJSON["duration"] = "2 hours"
-			expectedJSON["created_at"] = mergeTime2.Format(time.RFC3339)
-			expectedJSON["confirmed_at"] = mergeTime2.Format(time.RFC3339)
-			expectedJSON["updated_at"] = mergeTime2.Format(time.RFC3339)
-			expectedJSON["expires_at"] = initialExpiresAt.Add(1 * time.Hour)
+			expectedJSON["createdAt"] = mergeTime2.Format(time.RFC3339)
+			expectedJSON["confirmedAt"] = mergeTime2.Format(time.RFC3339)
+			expectedJSON["updatedAt"] = mergeTime2.Format(time.RFC3339)
+			expectedJSON["expiresAt"] = initialExpiresAt.Add(1 * time.Hour)
 
 			auditTargetFunc = func() cadf.Resource {
 				return cadf.Resource{
@@ -229,7 +229,7 @@ func TestCommitmentMergeHappyPaths(t *testing.T) {
 				}
 			}
 			mergeCommitmentsAndExpectSuccess(t, s, manager == "liquid",
-				map[string]any{"commitment_uuids": []string{string(uuidMerged1), string(uuid3), string(uuid4)}},
+				map[string]any{"commitmentUUIDs": []string{string(uuidMerged1), string(uuid3), string(uuid4)}},
 				expectedJSON, auditTargetFunc)
 			tr.DBChanges().AssertEqualf(`
 				UPDATE project_commitments SET status = 'superseded', superseded_at = %[5]d, supersede_context_json = '{"reason": "merge", "related_ids": [6], "related_uuids": ["%[4]s"]}', updated_at = %[5]d WHERE id = 3 AND uuid = '%[2]s' AND transfer_token = NULL;
@@ -248,36 +248,36 @@ func TestCommitmentMergeErrors(t *testing.T) {
 
 			// check permissions
 			s.TokenValidator.Enforcer.AllowCommitmentUpdate = false
-			mergeCommitmentsAndExpectError(t, s, tr, map[string]any{"commitment_uuids": []string{string(uuid1), string(uuid2)}}, func(r httptest.Response) {
+			mergeCommitmentsAndExpectError(t, s, tr, map[string]any{"commitmentUUIDs": []string{string(uuid1), string(uuid2)}}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusForbidden, "Forbidden\n")
 			})
 			s.TokenValidator.Enforcer.AllowCommitmentUpdate = true
 
 			// non-existing commitment
-			mergeCommitmentsAndExpectError(t, s, tr, map[string]any{"commitment_uuids": []string{string(uuid1), "nonexistent-uuid"}}, func(r httptest.Response) {
+			mergeCommitmentsAndExpectError(t, s, tr, map[string]any{"commitmentUUIDs": []string{string(uuid1), "nonexistent-uuid"}}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusNotFound, "no such commitment\n")
 			})
 
 			// 0 commitment UUIDs
-			mergeCommitmentsAndExpectError(t, s, tr, map[string]any{"commitment_uuids": []string{}}, func(r httptest.Response) {
+			mergeCommitmentsAndExpectError(t, s, tr, map[string]any{"commitmentUUIDs": []string{}}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusBadRequest, "commitment merge requires at least two commitments\n")
 			})
 
 			// 1 commitment UUID
-			mergeCommitmentsAndExpectError(t, s, tr, map[string]any{"commitment_uuids": []string{string(uuid1)}}, func(r httptest.Response) {
+			mergeCommitmentsAndExpectError(t, s, tr, map[string]any{"commitmentUUIDs": []string{string(uuid1)}}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusBadRequest, "commitment merge requires at least two commitments\n")
 			})
 
 			// commitment in transfer cannot be merged
-			s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+string(uuid1), httptest.WithJSONBody(map[string]any{"transfer_status": "public"})).
+			s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+string(uuid1), httptest.WithJSONBody(map[string]any{"transferStatus": "public"})).
 				ExpectStatus(t, http.StatusAccepted)
 			tr.DBChanges().Ignore()
 			s.Auditor.IgnoreEventsUntilNow()
-			mergeCommitmentsAndExpectError(t, s, tr, map[string]any{"commitment_uuids": []string{string(uuid1), string(uuid2)}}, func(r httptest.Response) {
+			mergeCommitmentsAndExpectError(t, s, tr, map[string]any{"commitmentUUIDs": []string{string(uuid1), string(uuid2)}}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusBadRequest, "commitments in transfer cannot be merged\n")
 			})
 			// revert transfer status
-			s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+string(uuid1), httptest.WithJSONBody(map[string]any{"transfer_status": ""})).
+			s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+string(uuid1), httptest.WithJSONBody(map[string]any{"transferStatus": ""})).
 				ExpectStatus(t, http.StatusAccepted)
 			tr.DBChanges().Ignore()
 			s.Auditor.IgnoreEventsUntilNow()
@@ -286,7 +286,7 @@ func TestCommitmentMergeErrors(t *testing.T) {
 			s.Handler.RespondTo(s.Ctx, "DELETE /v2/resources/commitments/"+string(uuid2)).ExpectStatus(t, http.StatusNoContent)
 			tr.DBChanges().Ignore()
 			s.Auditor.IgnoreEventsUntilNow()
-			mergeCommitmentsAndExpectError(t, s, tr, map[string]any{"commitment_uuids": []string{string(uuid1), string(uuid2)}}, func(r httptest.Response) {
+			mergeCommitmentsAndExpectError(t, s, tr, map[string]any{"commitmentUUIDs": []string{string(uuid1), string(uuid2)}}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusNotFound, "no such commitment\n")
 			})
 		})

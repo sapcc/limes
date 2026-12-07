@@ -68,7 +68,7 @@ var commitmentCreateConfigJSON = string(must.Return(httptest.NewJQModifiableJSON
 func createCommitmentAndExpectSuccess(t *testing.T, s test.Setup, tr *easypg.Tracker, liquidHandlesCommitments bool, request map[string]any, expected jsonmatch.Object, getTarget func() cadf.Resource) {
 	t.Helper()
 	ctx := t.Context()
-	mockLiquid := s.LiquidClients[db.ServiceType(request["service_type"].(string))]
+	mockLiquid := s.LiquidClients[db.ServiceType(request["service"].(string))]
 
 	if liquidHandlesCommitments {
 		// explicitly clear LastCommitmentChangeRequest, so we can detect if the dry-run incorrectly writes into it
@@ -77,7 +77,7 @@ func createCommitmentAndExpectSuccess(t *testing.T, s test.Setup, tr *easypg.Tra
 
 	// check that the dry-run request succeeds, without causing any side effects in the DB or audit trail
 	dryrunRequest := maps.Clone(request)
-	dryrunRequest["dry_run"] = true
+	dryrunRequest["dryRun"] = true
 	dryrunExpected := maps.Clone(expected)
 	dryrunExpected["uuid"] = jsonmatch.Irrelevant()
 	s.Handler.RespondTo(ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(dryrunRequest)).
@@ -123,7 +123,7 @@ func createCommitmentAndExpectError(t *testing.T, s test.Setup, tr *easypg.Track
 	ctx := t.Context()
 
 	dryrunRequest := maps.Clone(request)
-	dryrunRequest["dry_run"] = true
+	dryrunRequest["dryRun"] = true
 
 	s.Handler.RespondTo(ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(dryrunRequest)).Expect(expect)
 	s.Handler.RespondTo(ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(request)).Expect(expect)
@@ -164,29 +164,29 @@ func TestCommitmentCreateBasic(t *testing.T) {
 			// it is always possible to create "pending" commitments, regardless of capacity
 			var uuid1 string
 			createCommitmentAndExpectSuccess(t, s, tr, manager == "liquid", map[string]any{
-				"amount":            1,
-				"duration":          "1 hour",
-				"project_id":        "uuid-for-berlin",
-				"service_type":      "first",
-				"resource_name":     "capacity",
-				"availability_zone": "az-one",
-				"status":            "pending",
+				"amount":           1,
+				"duration":         "1 hour",
+				"projectUUID":      "uuid-for-berlin",
+				"service":          "first",
+				"resource":         "capacity",
+				"availabilityZone": "az-one",
+				"status":           "pending",
 			}, jsonmatch.Object{
-				"uuid":              jsonmatch.CaptureField(&uuid1),
-				"amount":            1,
-				"duration":          "1 hour",
-				"project_id":        "uuid-for-berlin",
-				"service_type":      "first",
-				"resource_name":     "capacity",
-				"availability_zone": "az-one",
-				"status":            "pending",
-				"created_at":        s.Clock.Now().UTC().Format(time.RFC3339),
-				"creator_uuid":      "uuid-for-alice",
-				"creator_name":      "alice@Default",
-				"can_be_deleted":    true,
-				"confirm_by":        s.Clock.Now().UTC().Format(time.RFC3339),
-				"expires_at":        s.Clock.Now().Add(1 * time.Hour).UTC().Format(time.RFC3339),
-				"updated_at":        s.Clock.Now().UTC().Format(time.RFC3339),
+				"uuid":             jsonmatch.CaptureField(&uuid1),
+				"amount":           1,
+				"duration":         "1 hour",
+				"projectUUID":      "uuid-for-berlin",
+				"service":          "first",
+				"resource":         "capacity",
+				"availabilityZone": "az-one",
+				"status":           "pending",
+				"createdAt":        s.Clock.Now().UTC().Format(time.RFC3339),
+				"creatorUUID":      "uuid-for-alice",
+				"creatorName":      "alice@Default",
+				"canBeDeleted":     true,
+				"confirmBy":        s.Clock.Now().UTC().Format(time.RFC3339),
+				"expiresAt":        s.Clock.Now().Add(1 * time.Hour).UTC().Format(time.RFC3339),
+				"updatedAt":        s.Clock.Now().UTC().Format(time.RFC3339),
 			}, func() cadf.Resource {
 				return cadf.Resource{
 					TypeURI:     "service/resources/commitment",
@@ -234,30 +234,30 @@ func TestCommitmentCreateBasic(t *testing.T) {
 			const oneDay time.Duration = 24 * time.Hour
 			var uuid2 string
 			createCommitmentAndExpectSuccess(t, s, tr, manager == "liquid", map[string]any{
-				"amount":            2,
-				"duration":          "1 hour",
-				"project_id":        "uuid-for-berlin",
-				"service_type":      "first",
-				"resource_name":     "things",
-				"availability_zone": "any",
-				"status":            "planned",
-				"confirm_by":        s.Clock.Now().Add(10 * oneDay).UTC().Format(time.RFC3339),
+				"amount":           2,
+				"duration":         "1 hour",
+				"projectUUID":      "uuid-for-berlin",
+				"service":          "first",
+				"resource":         "things",
+				"availabilityZone": "any",
+				"status":           "planned",
+				"confirmBy":        s.Clock.Now().Add(10 * oneDay).UTC().Format(time.RFC3339),
 			}, jsonmatch.Object{
-				"uuid":              jsonmatch.CaptureField(&uuid2),
-				"amount":            2,
-				"duration":          "1 hour",
-				"project_id":        "uuid-for-berlin",
-				"service_type":      "first",
-				"resource_name":     "things",
-				"availability_zone": "any",
-				"status":            "planned",
-				"created_at":        s.Clock.Now().UTC().Format(time.RFC3339),
-				"creator_uuid":      "uuid-for-alice",
-				"creator_name":      "alice@Default",
-				"can_be_deleted":    true,
-				"confirm_by":        s.Clock.Now().Add(10 * oneDay).UTC().Format(time.RFC3339),
-				"expires_at":        s.Clock.Now().Add(10*oneDay + 1*time.Hour).UTC().Format(time.RFC3339),
-				"updated_at":        s.Clock.Now().UTC().Format(time.RFC3339),
+				"uuid":             jsonmatch.CaptureField(&uuid2),
+				"amount":           2,
+				"duration":         "1 hour",
+				"projectUUID":      "uuid-for-berlin",
+				"service":          "first",
+				"resource":         "things",
+				"availabilityZone": "any",
+				"status":           "planned",
+				"createdAt":        s.Clock.Now().UTC().Format(time.RFC3339),
+				"creatorUUID":      "uuid-for-alice",
+				"creatorName":      "alice@Default",
+				"canBeDeleted":     true,
+				"confirmBy":        s.Clock.Now().Add(10 * oneDay).UTC().Format(time.RFC3339),
+				"expiresAt":        s.Clock.Now().Add(10*oneDay + 1*time.Hour).UTC().Format(time.RFC3339),
+				"updatedAt":        s.Clock.Now().UTC().Format(time.RFC3339),
 			}, func() cadf.Resource {
 				return cadf.Resource{
 					TypeURI:     "service/resources/commitment",
@@ -312,29 +312,29 @@ func TestCommitmentCreateBasic(t *testing.T) {
 
 			var uuid3 string
 			createCommitmentAndExpectSuccess(t, s, tr, manager == "liquid", map[string]any{
-				"amount":            3,
-				"duration":          "1 hour",
-				"project_id":        "uuid-for-berlin",
-				"service_type":      "first",
-				"resource_name":     "capacity",
-				"availability_zone": "az-two",
-				"status":            "confirmed",
+				"amount":           3,
+				"duration":         "1 hour",
+				"projectUUID":      "uuid-for-berlin",
+				"service":          "first",
+				"resource":         "capacity",
+				"availabilityZone": "az-two",
+				"status":           "confirmed",
 			}, jsonmatch.Object{
-				"uuid":              jsonmatch.CaptureField(&uuid3),
-				"amount":            3,
-				"duration":          "1 hour",
-				"project_id":        "uuid-for-berlin",
-				"service_type":      "first",
-				"resource_name":     "capacity",
-				"availability_zone": "az-two",
-				"status":            "confirmed",
-				"created_at":        s.Clock.Now().UTC().Format(time.RFC3339),
-				"creator_uuid":      "uuid-for-alice",
-				"creator_name":      "alice@Default",
-				"can_be_deleted":    true,
-				"confirmed_at":      s.Clock.Now().UTC().Format(time.RFC3339),
-				"expires_at":        s.Clock.Now().Add(1 * time.Hour).UTC().Format(time.RFC3339),
-				"updated_at":        s.Clock.Now().UTC().Format(time.RFC3339),
+				"uuid":             jsonmatch.CaptureField(&uuid3),
+				"amount":           3,
+				"duration":         "1 hour",
+				"projectUUID":      "uuid-for-berlin",
+				"service":          "first",
+				"resource":         "capacity",
+				"availabilityZone": "az-two",
+				"status":           "confirmed",
+				"createdAt":        s.Clock.Now().UTC().Format(time.RFC3339),
+				"creatorUUID":      "uuid-for-alice",
+				"creatorName":      "alice@Default",
+				"canBeDeleted":     true,
+				"confirmedAt":      s.Clock.Now().UTC().Format(time.RFC3339),
+				"expiresAt":        s.Clock.Now().Add(1 * time.Hour).UTC().Format(time.RFC3339),
+				"updatedAt":        s.Clock.Now().UTC().Format(time.RFC3339),
 			}, func() cadf.Resource {
 				return cadf.Resource{
 					TypeURI:     "service/resources/commitment",
@@ -396,13 +396,13 @@ func TestCommitmentCreateValidationErrors(t *testing.T) {
 
 	s.TokenValidator.Enforcer.AllowCommitmentCreate = false
 	createCommitmentAndExpectError(t, s, tr, map[string]any{
-		"amount":            1,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "pending",
+		"amount":           1,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "pending",
 	}, func(r httptest.Response) {
 		r.ExpectText(t, http.StatusForbidden, "Forbidden\n")
 	})
@@ -410,47 +410,47 @@ func TestCommitmentCreateValidationErrors(t *testing.T) {
 
 	// no such project/service/resource/AZ
 	createCommitmentAndExpectError(t, s, tr, map[string]any{
-		"amount":            1,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-chemnitz",
-		"service_type":      "nonexistent",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "pending",
+		"amount":           1,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-chemnitz",
+		"service":          "nonexistent",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "pending",
 	}, func(r httptest.Response) {
 		r.ExpectText(t, http.StatusNotFound, "no such project (UUID = uuid-for-chemnitz)\n")
 	})
 	createCommitmentAndExpectError(t, s, tr, map[string]any{
-		"amount":            1,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "nonexistent",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "pending",
+		"amount":           1,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "nonexistent",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "pending",
 	}, func(r httptest.Response) {
 		r.ExpectText(t, http.StatusNotFound, "no such service\n")
 	})
 	createCommitmentAndExpectError(t, s, tr, map[string]any{
-		"amount":            1,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "nonexistent",
-		"availability_zone": "az-one",
-		"status":            "pending",
+		"amount":           1,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "nonexistent",
+		"availabilityZone": "az-one",
+		"status":           "pending",
 	}, func(r httptest.Response) {
 		r.ExpectText(t, http.StatusNotFound, "no such resource\n")
 	})
 	for _, az := range []string{"az-three", "unknown", ""} {
 		createCommitmentAndExpectError(t, s, tr, map[string]any{
-			"amount":            1,
-			"duration":          "1 hour",
-			"project_id":        "uuid-for-berlin",
-			"service_type":      "first",
-			"resource_name":     "capacity",
-			"availability_zone": az,
-			"status":            "pending",
+			"amount":           1,
+			"duration":         "1 hour",
+			"projectUUID":      "uuid-for-berlin",
+			"service":          "first",
+			"resource":         "capacity",
+			"availabilityZone": az,
+			"status":           "pending",
 		}, func(r httptest.Response) {
 			r.ExpectText(t, http.StatusNotFound, "no such availability zone\n")
 		})
@@ -458,24 +458,24 @@ func TestCommitmentCreateValidationErrors(t *testing.T) {
 
 	// invalid AZ choice for resource
 	createCommitmentAndExpectError(t, s, tr, map[string]any{
-		"amount":            1,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "things", // FlatTopology!
-		"availability_zone": "az-one",
-		"status":            "pending",
+		"amount":           1,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "things", // FlatTopology!
+		"availabilityZone": "az-one",
+		"status":           "pending",
 	}, func(r httptest.Response) {
 		r.ExpectText(t, http.StatusUnprocessableEntity, "resource does not accept AZ-aware commitments, so the AZ must be set to \"any\"\n")
 	})
 	createCommitmentAndExpectError(t, s, tr, map[string]any{
-		"amount":            1,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "capacity", // AZAwareTopology!
-		"availability_zone": "any",
-		"status":            "pending",
+		"amount":           1,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "capacity", // AZAwareTopology!
+		"availabilityZone": "any",
+		"status":           "pending",
 	}, func(r httptest.Response) {
 		r.ExpectText(t, http.StatusUnprocessableEntity, "resource is AZ-aware, so the AZ may not be set to \"any\"\n")
 	})
@@ -486,13 +486,13 @@ func TestCommitmentCreateValidationErrors(t *testing.T) {
 	s.MustDBExec(`UPDATE project_resources SET forbidden = $1 WHERE project_id = $2 AND resource_id = $3`, true, berlinID, firstCapacityID)
 	tr.DBChanges().Ignore()
 	createCommitmentAndExpectError(t, s, tr, map[string]any{
-		"amount":            1,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "pending",
+		"amount":           1,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "pending",
 	}, func(r httptest.Response) {
 		r.ExpectText(t, http.StatusForbidden, "resource is not enabled in this project\n")
 	})
@@ -501,50 +501,50 @@ func TestCommitmentCreateValidationErrors(t *testing.T) {
 
 	// resource does not allow commitments
 	createCommitmentAndExpectError(t, s, tr, map[string]any{
-		"amount":            1,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "second",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "pending",
+		"amount":           1,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "second",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "pending",
 	}, func(r httptest.Response) {
 		r.ExpectText(t, http.StatusUnprocessableEntity, "commitments are not enabled for this resource\n")
 	})
 
 	// invalid choice of amount
 	createCommitmentAndExpectError(t, s, tr, map[string]any{
-		"amount":            -42,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "confirmed",
+		"amount":           -42,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "confirmed",
 	}, func(r httptest.Response) {
 		r.ExpectText(t, http.StatusBadRequest, "request body is not valid JSON: json: cannot unmarshal number -42 into Go struct field CommitmentRequest.amount of type uint64\n")
 	})
 	createCommitmentAndExpectError(t, s, tr, map[string]any{
-		"amount":            0,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "confirmed",
+		"amount":           0,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "confirmed",
 	}, func(r httptest.Response) {
 		r.ExpectText(t, http.StatusUnprocessableEntity, "amount must be greater than zero\n")
 	})
 
 	// invalid choice of duration
 	createCommitmentAndExpectError(t, s, tr, map[string]any{
-		"amount":            1,
-		"duration":          "3 hours",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "pending",
+		"amount":           1,
+		"duration":         "3 hours",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "pending",
 	}, func(r httptest.Response) {
 		r.ExpectText(t, http.StatusUnprocessableEntity, "unacceptable commitment duration for this resource; acceptable values: [\"1 hour\",\"2 hours\",\"1 year\"]\n")
 	})
@@ -552,113 +552,113 @@ func TestCommitmentCreateValidationErrors(t *testing.T) {
 	// invalid choice of status
 	for _, status := range []string{"guaranteed", "active", "superseded", "expired", "deleted", "unknown"} {
 		createCommitmentAndExpectError(t, s, tr, map[string]any{
-			"amount":            1,
-			"duration":          "1 hour",
-			"project_id":        "uuid-for-berlin",
-			"service_type":      "first",
-			"resource_name":     "capacity",
-			"availability_zone": "az-one",
-			"status":            status,
+			"amount":           1,
+			"duration":         "1 hour",
+			"projectUUID":      "uuid-for-berlin",
+			"service":          "first",
+			"resource":         "capacity",
+			"availabilityZone": "az-one",
+			"status":           status,
 		}, func(r httptest.Response) {
 			r.ExpectText(t, http.StatusUnprocessableEntity, "initial commitment status value is invalid\n")
 		})
 	}
 
-	// invalid presence/absence of confirm_by for chosen state
+	// invalid presence/absence of confirmBy for chosen state
 	for _, status := range []string{"planned"} { // TODO: add "guaranteed" here
 		createCommitmentAndExpectError(t, s, tr, map[string]any{
-			"amount":            1,
-			"duration":          "1 hour",
-			"project_id":        "uuid-for-berlin",
-			"service_type":      "first",
-			"resource_name":     "capacity",
-			"availability_zone": "az-one",
-			"status":            status,
+			"amount":           1,
+			"duration":         "1 hour",
+			"projectUUID":      "uuid-for-berlin",
+			"service":          "first",
+			"resource":         "capacity",
+			"availabilityZone": "az-one",
+			"status":           status,
 		}, func(r httptest.Response) {
-			r.ExpectText(t, http.StatusUnprocessableEntity, "confirm_by must be set for the requested initial commitment status\n")
+			r.ExpectText(t, http.StatusUnprocessableEntity, "confirmBy must be set for the requested initial commitment status\n")
 		})
 	}
 	for _, status := range []string{"pending", "confirmed"} {
 		createCommitmentAndExpectError(t, s, tr, map[string]any{
-			"amount":            1,
-			"duration":          "1 hour",
-			"project_id":        "uuid-for-berlin",
-			"service_type":      "first",
-			"resource_name":     "capacity",
-			"availability_zone": "az-one",
-			"status":            status,
-			"confirm_by":        s.Clock.Now().Add(1 * time.Hour).UTC().Format(time.RFC3339),
+			"amount":           1,
+			"duration":         "1 hour",
+			"projectUUID":      "uuid-for-berlin",
+			"service":          "first",
+			"resource":         "capacity",
+			"availabilityZone": "az-one",
+			"status":           status,
+			"confirmBy":        s.Clock.Now().Add(1 * time.Hour).UTC().Format(time.RFC3339),
 		}, func(r httptest.Response) {
-			r.ExpectText(t, http.StatusUnprocessableEntity, "confirm_by may not be set for the requested initial commitment status\n")
+			r.ExpectText(t, http.StatusUnprocessableEntity, "confirmBy may not be set for the requested initial commitment status\n")
 		})
 	}
 
-	// invalid choice of confirm_by
+	// invalid choice of confirmBy
 	s.Clock.StepBy(2 * time.Hour)
 	createCommitmentAndExpectError(t, s, tr, map[string]any{
-		"amount":            1,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "planned",
-		"confirm_by":        s.Clock.Now().Add(-1 * time.Hour).UTC().Format(time.RFC3339),
+		"amount":           1,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "planned",
+		"confirmBy":        s.Clock.Now().Add(-1 * time.Hour).UTC().Format(time.RFC3339),
 	}, func(r httptest.Response) {
-		r.ExpectText(t, http.StatusUnprocessableEntity, "confirm_by may not be set in the past\n")
+		r.ExpectText(t, http.StatusUnprocessableEntity, "confirmBy may not be set in the past\n")
 	})
 
-	// invalid choice of confirm_by: "things" has min_confirm_date = "1970-01-08T00:00:00Z",
+	// invalid choice of confirmBy: "things" has min_confirm_date = "1970-01-08T00:00:00Z",
 	// which is one week after the current time on the mock clock
 	createCommitmentAndExpectError(t, s, tr, map[string]any{
-		"amount":            1,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "things",
-		"availability_zone": "any",
-		"status":            "pending", // i.e. confirm_by defaults to NOW()
+		"amount":           1,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "things",
+		"availabilityZone": "any",
+		"status":           "pending", // i.e. confirmBy defaults to NOW()
 	}, func(r httptest.Response) {
-		r.ExpectText(t, http.StatusUnprocessableEntity, "this commitment needs a `confirm_by` timestamp at or after 1970-01-08T00:00:00Z\n")
+		r.ExpectText(t, http.StatusUnprocessableEntity, "this commitment needs a `confirmBy` timestamp at or after 1970-01-08T00:00:00Z\n")
 	})
 	createCommitmentAndExpectError(t, s, tr, map[string]any{
-		"amount":            1,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "things",
-		"availability_zone": "any",
-		"status":            "planned",
-		"confirm_by":        s.Clock.Now().Add(1 * time.Hour).UTC().Format(time.RFC3339),
+		"amount":           1,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "things",
+		"availabilityZone": "any",
+		"status":           "planned",
+		"confirmBy":        s.Clock.Now().Add(1 * time.Hour).UTC().Format(time.RFC3339),
 	}, func(r httptest.Response) {
-		r.ExpectText(t, http.StatusUnprocessableEntity, "this commitment needs a `confirm_by` timestamp at or after 1970-01-08T00:00:00Z\n")
+		r.ExpectText(t, http.StatusUnprocessableEntity, "this commitment needs a `confirmBy` timestamp at or after 1970-01-08T00:00:00Z\n")
 	})
 
-	// HOWEVER a commitment with confirm_by = min_confirm_by exactly should be accepted
+	// HOWEVER a commitment with confirmBy = minConfirmBy exactly should be accepted
 	s.Handler.RespondTo(ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(map[string]any{
-		"dry_run":           true,
-		"amount":            1,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "things",
-		"availability_zone": "any",
-		"status":            "planned",
-		"confirm_by":        "1970-01-08T00:00:00Z",
+		"dryRun":           true,
+		"amount":           1,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "things",
+		"availabilityZone": "any",
+		"status":           "planned",
+		"confirmBy":        "1970-01-08T00:00:00Z",
 	})).ExpectStatus(t, http.StatusCreated)
 
-	// invalid choice of notify_on_confirm
+	// invalid choice of notifyOnConfirm
 	createCommitmentAndExpectError(t, s, tr, map[string]any{
-		"amount":            1,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "confirmed",
-		"notify_on_confirm": true,
+		"amount":           1,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "confirmed",
+		"notifyOnConfirm":  true,
 	}, func(r httptest.Response) {
-		r.ExpectText(t, http.StatusUnprocessableEntity, "notify_on_confirm may not be set for commitments with immediate confirmation\n")
+		r.ExpectText(t, http.StatusUnprocessableEntity, "notifyOnConfirm may not be set for commitments with immediate confirmation\n")
 	})
 }
 
@@ -685,13 +685,13 @@ func TestCommitmentCreateRejectedByLiquid(t *testing.T) {
 		RejectionReason: "datacenter is not accepting new commitments at this time (reason: on fire)",
 	})
 	s.Handler.RespondTo(ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(map[string]any{
-		"amount":            1,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "capacity",
-		"availability_zone": "az-two",
-		"status":            "confirmed",
+		"amount":           1,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "capacity",
+		"availabilityZone": "az-two",
+		"status":           "confirmed",
 	})).
 		ExpectHeader(t, "Retry-After", ""). // not set
 		ExpectText(t, http.StatusConflict, "datacenter is not accepting new commitments at this time (reason: on fire)\n")
@@ -702,13 +702,13 @@ func TestCommitmentCreateRejectedByLiquid(t *testing.T) {
 		RetryAt:         Some(s.Clock.Now().Add(1 * time.Hour)),
 	})
 	s.Handler.RespondTo(ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(map[string]any{
-		"amount":            1,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "confirmed",
+		"amount":           1,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "confirmed",
 	})).
 		ExpectHeader(t, "Retry-After", s.Clock.Now().Add(1*time.Hour).Format(time.RFC1123)).
 		ExpectText(t, http.StatusConflict, "could not purchase new capacity, Sammy bought it all\n")
@@ -740,24 +740,24 @@ func TestCommitmentCreateRejectedByLimes(t *testing.T) {
 	s.MustDBExec(`UPDATE project_az_resources SET usage = $1 WHERE project_id = $2 AND az_resource_id = $3`,
 		10, dresdenID, firstCapacityOneID)
 	s.Handler.RespondTo(ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(map[string]any{
-		"amount":            5,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "confirmed",
+		"amount":           5,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "confirmed",
 	})).ExpectStatus(t, http.StatusCreated)
 
 	// test rejection by Limes: on 20 capacity, we have 10 used by dresden
 	// and 5 committed by berlin, so this additional commitment does not fit
 	s.Handler.RespondTo(ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(map[string]any{
-		"amount":            15,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "first",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "confirmed",
+		"amount":           15,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "first",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "confirmed",
 	})).ExpectText(t, http.StatusConflict, "not enough capacity!\n")
 }

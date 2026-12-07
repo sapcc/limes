@@ -6,15 +6,14 @@ package api_v2
 import (
 	"net/http"
 
+	ratesv2 "github.com/sapcc/go-api-declarations/limitas/rates"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/opts"
 	"github.com/sapcc/go-bits/gopherpolicy"
 	"github.com/sapcc/go-bits/httpapi"
 	"github.com/sapcc/go-bits/respondwith"
 
 	"github.com/sapcc/limes/internal/api/reports_v2"
-	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
-	ratesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/rates"
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 )
 
 // handleGetResourcesDomains handles GET /v2/resources/domains.
@@ -27,10 +26,10 @@ func (p *v2Provider) handleGetResourcesDomains(r *http.Request, token *gopherpol
 	return p.commonHandleGetResourcesDomain(r, reports_v2.ClusterScope{})
 }
 
-// handleGetResourcesDomain handles GET /v2/resources/domains/:domain_uuid.
+// handleGetResourcesDomain handles GET /v2/resources/domains/:domainUUID.
 func (p *v2Provider) handleGetResourcesDomain(r *http.Request, token *gopherpolicy.Token) (_ resourcesv2.DomainGetResponse, err error) {
-	httpapi.IdentifyEndpoint(r, "/v2/resources/domains/:domain_uuid")
-	scope, err := p.checkDomainAccess(r.Context(), token, token.Context.Request["domain_uuid"], "v2:domain:report_single")
+	httpapi.IdentifyEndpoint(r, "/v2/resources/domains/:domainUUID")
+	scope, err := p.checkDomainAccess(r.Context(), token, token.Context.Request["domainUUID"], "v2:domain:report_single")
 	if err != nil {
 		return
 	}
@@ -42,11 +41,11 @@ func (p *v2Provider) commonHandleGetResourcesDomain(r *http.Request, scope repor
 	none := resourcesv2.DomainGetResponse{}
 	ctx := r.Context()
 
-	options, err := opts.ParseQueryString[common.DomainResourceReportOpts](r.URL.Query())
+	options, err := opts.ParseQueryString[resourcesv2.DomainReportOptions](r.URL.Query())
 	if err != nil {
 		return none, respondwith.CustomStatus(http.StatusBadRequest, err)
 	}
-	filter, err := reports_v2.FilterFromResourceOpts(p.Cluster, options.ResourceReportOpts)
+	filter, err := reports_v2.FilterFromResourceOpts(p.Cluster, options.ReportOptions)
 	if err != nil {
 		return none, respondwith.CustomStatus(http.StatusBadRequest, err)
 	}
@@ -63,10 +62,10 @@ func (p *v2Provider) handleGetRatesDomains(r *http.Request, token *gopherpolicy.
 	return p.commonHandleGetRatesDomain(r, reports_v2.ClusterScope{})
 }
 
-// handleGetRatesDomain handles GET /v2/rates/domains/:domain_uuid.
+// handleGetRatesDomain handles GET /v2/rates/domains/:domainUUID.
 func (p *v2Provider) handleGetRatesDomain(r *http.Request, token *gopherpolicy.Token) (_ ratesv2.DomainGetResponse, err error) {
-	httpapi.IdentifyEndpoint(r, "/v2/rates/domains/:domain_uuid")
-	scope, err := p.checkDomainAccess(r.Context(), token, token.Context.Request["domain_uuid"], "v2:domain:report_single")
+	httpapi.IdentifyEndpoint(r, "/v2/rates/domains/:domainUUID")
+	scope, err := p.checkDomainAccess(r.Context(), token, token.Context.Request["domainUUID"], "v2:domain:report_single")
 	if err != nil {
 		return
 	}
@@ -78,11 +77,11 @@ func (p *v2Provider) commonHandleGetRatesDomain(r *http.Request, scope reports_v
 	none := ratesv2.DomainGetResponse{}
 	ctx := r.Context()
 
-	options, err := opts.ParseQueryString[common.DomainRateReportOpts](r.URL.Query())
+	options, err := opts.ParseQueryString[ratesv2.DomainReportOptions](r.URL.Query())
 	if err != nil {
 		return none, err
 	}
-	filter, err := reports_v2.FilterFromRateOpts(p.Cluster, options.RateReportOpts)
+	filter, err := reports_v2.FilterFromRateOpts(p.Cluster, options.ReportOptions)
 	if err != nil {
 		return none, err
 	}

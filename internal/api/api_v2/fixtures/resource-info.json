@@ -1,37 +1,37 @@
 {
-  "all_azs": [
+  "allAZs": [
     "az-one",
     "az-two"
   ],
-  "service_areas": {
+  "areas": {
     "first": {
-      "display_name": "First",
+      "displayName": "First",
       "services": {
         "first": {
-          "version": 1,
-          "display_name": "First",
+
+          "displayName": "First",
           "categories": {
             "first": {
-              "display_name": "First",
+              "displayName": "First",
               "resources": {
                 "things": {
-                  "display_name": "Things",
+                  "displayName": "Things",
                   "unit": "piece",
                   "topology": "flat",
-                  "has_capacity": false,
-                  "has_quota": true
+
+                  "hasQuota": true
                 }
               }
             },
             "foo_category": {
-              "display_name": "Foo Category",
+              "displayName": "Foo Category",
               "resources": {
                 "capacity": {
-                  "display_name": "Capacity",
+                  "displayName": "Capacity",
                   "unit": "B",
                   "topology": "az-aware",
-                  "has_capacity": true,
-                  "has_quota": true
+
+                  "hasQuota": true
                 }
               }
             }
@@ -40,143 +40,143 @@
       }
     },
     "second": {
-      "display_name": "Second",
+      "displayName": "Second",
       "services": {
         "second": {
-          "version": 1,
-          "display_name": "Second",
+
+          "displayName": "Second",
           "categories": {
             "second": {
-              "display_name": "Second",
+              "displayName": "Second",
               "resources": {
                 "things": {
-                  "display_name": "Things",
+                  "displayName": "Things",
                   "unit": "piece",
                   "topology": "flat",
-                  "has_capacity": false,
-                  "has_quota": true
+
+                  "hasQuota": true
                 }
               }
             },
             "foo_category": {
-              "display_name": "Foo Category",
+              "displayName": "Foo Category",
               "resources": {
                 "capacity": {
-                  "display_name": "Capacity",
+                  "displayName": "Capacity",
                   "unit": "GiB",
                   "topology": "az-aware",
-                  "has_capacity": true,
-                  "has_quota": true,
-                  "commitment_config": {
+
+                  "hasQuota": true,
+                  "commitmentConfig": {
                     "durations": [
                       "1 hour",
                       "2 hours"
                     ],
-                    "min_confirm_by": "1970-01-08T00:00:00Z"
+                    "minConfirmBy": "1970-01-08T00:00:00Z"
                   },
-                  "commitment_conversion_targets": [
+                  "commitmentConversionRules": [
                     {
                       "from": 32,
                       "to": 1,
-                      "target_service": "second",
-                      "target_resource": "capacity_32",
-                      "allow_rounding": true
+                      "targetService": "second",
+                      "targetResource": "capacity_32",
+                      "allowRounding": true
                     },
                     {
                       "from": 80,
                       "to": 1,
-                      "target_service": "second",
-                      "target_resource": "capacity_80",
-                      "one_way": true
+                      "targetService": "second",
+                      "targetResource": "capacity_80",
+                      "oneWay": true
                     }
                   ]
                 },
                 "capacity_160": {
-                  "display_name": "Capacity 160",
+                  "displayName": "Capacity 160",
                   "unit": "160 GiB",
                   "topology": "az-aware",
-                  "has_capacity": true,
-                  "has_quota": true,
-                  "commitment_config": {
+
+                  "hasQuota": true,
+                  "commitmentConfig": {
                     "durations": [
                       "1 hour",
                       "2 hours"
                     ]
                   },
-                  "commitment_conversion_targets": [
+                  "commitmentConversionRules": [
                     {
                       "from": 1,
                       "to": 5,
-                      "target_service": "second",
-                      "target_resource": "capacity_32",
-                      "allow_rounding": true
+                      "targetService": "second",
+                      "targetResource": "capacity_32",
+                      "allowRounding": true
                     },
                     {
                       "from": 1,
                       "to": 2,
-                      "target_service": "second",
-                      "target_resource": "capacity_80"
+                      "targetService": "second",
+                      "targetResource": "capacity_80"
                     }
                   ]
                 },
                 "capacity_80": {
-                  "display_name": "Capacity 80",
+                  "displayName": "Capacity 80",
                   "unit": "80 GiB",
                   "topology": "az-aware",
-                  "has_capacity": true,
-                  "has_quota": true,
-                  "commitment_config": {
+
+                  "hasQuota": true,
+                  "commitmentConfig": {
                     "durations": [
                       "1 hour",
                       "2 hours"
                     ]
                   },
-                  "commitment_conversion_targets": [
+                  "commitmentConversionRules": [
                     {
                       "from": 2,
                       "to": 1,
-                      "target_service": "second",
-                      "target_resource": "capacity_160"
+                      "targetService": "second",
+                      "targetResource": "capacity_160"
                     },
                     {
                       "from": 2,
                       "to": 5,
-                      "target_service": "second",
-                      "target_resource": "capacity_32",
-                      "allow_rounding": true
+                      "targetService": "second",
+                      "targetResource": "capacity_32",
+                      "allowRounding": true
                     }
                   ]
                 },
                 "capacity_32": {
-                  "display_name": "Capacity 32",
+                  "displayName": "Capacity 32",
                   "unit": "32 GiB",
                   "topology": "az-aware",
-                  "has_capacity": true,
-                  "has_quota": true,
-                  "commitment_config": {
+
+                  "hasQuota": true,
+                  "commitmentConfig": {
                     "durations": [
                       "1 hour",
                       "2 hours"
                     ]
                   },
-                  "commitment_conversion_targets": [
+                  "commitmentConversionRules": [
                     {
                       "from": 1,
                       "to": 32,
-                      "target_service": "second",
-                      "target_resource": "capacity"
+                      "targetService": "second",
+                      "targetResource": "capacity"
                     },
                     {
                       "from": 5,
                       "to": 1,
-                      "target_service": "second",
-                      "target_resource": "capacity_160"
+                      "targetService": "second",
+                      "targetResource": "capacity_160"
                     },
                     {
                       "from": 5,
                       "to": 2,
-                      "target_service": "second",
-                      "target_resource": "capacity_80"
+                      "targetService": "second",
+                      "targetResource": "capacity_80"
                     }
                   ]
                 }
