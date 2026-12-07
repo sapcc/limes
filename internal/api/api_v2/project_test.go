@@ -706,8 +706,7 @@ func TestV2ProjectPatchRate(t *testing.T) {
 
 	// happy case: set a rate limit for the first time (None → Some)
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"limit":  10,
-		"window": "2m",
+		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "2m"}},
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
 		UPDATE project_rates SET rate_limit = 10, window_ns = 120000000000 WHERE id = 1 AND project_id = 1 AND rate_id = 1;
@@ -736,8 +735,7 @@ func TestV2ProjectPatchRate(t *testing.T) {
 
 	// happy case: update an existing rate limit (Some → Some)
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"limit":  20,
-		"window": "5m",
+		"availability_zones": map[string]any{"any": map[string]any{"limit": 20, "window": "5m"}},
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
 		UPDATE project_rates SET rate_limit = 20, window_ns = 300000000000 WHERE id = 1 AND project_id = 1 AND rate_id = 1;
@@ -766,7 +764,7 @@ func TestV2ProjectPatchRate(t *testing.T) {
 
 	// happy case: remove the rate limit (Some → None via limit: -1)
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"limit": -1,
+		"availability_zones": map[string]any{"any": map[string]any{"limit": -1}},
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
 		UPDATE project_rates SET rate_limit = NULL, window_ns = NULL WHERE id = 1 AND project_id = 1 AND rate_id = 1;
@@ -795,8 +793,7 @@ func TestV2ProjectPatchRate(t *testing.T) {
 
 	// happy case: set limit to 0 (blocks all operations)
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"limit":  0,
-		"window": "1s",
+		"availability_zones": map[string]any{"any": map[string]any{"limit": 0, "window": "1s"}},
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
 		UPDATE project_rates SET rate_limit = 0, window_ns = 1000000000 WHERE id = 1 AND project_id = 1 AND rate_id = 1;
@@ -825,8 +822,7 @@ func TestV2ProjectPatchRate(t *testing.T) {
 
 	// no-op: setting the same value again → no DB change, no audit event
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"limit":  0,
-		"window": "1s",
+		"availability_zones": map[string]any{"any": map[string]any{"limit": 0, "window": "1s"}},
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
@@ -836,8 +832,7 @@ func TestV2ProjectPatchRate(t *testing.T) {
 	s.MustDBExec(`DELETE FROM project_rates WHERE project_id = 1 AND rate_id = 1`)
 	tr.DBChanges().Ignore()
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"limit":  5,
-		"window": "30s",
+		"availability_zones": map[string]any{"any": map[string]any{"limit": 5, "window": "30s"}},
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
 		INSERT INTO project_rates (id, project_id, rate_id, rate_limit, window_ns, usage_as_bigint) VALUES (13, 1, 1, 5, 30000000000, '');
@@ -870,83 +865,89 @@ func TestV2ProjectPatchRate(t *testing.T) {
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
+	// no-op: empty availability_zones does nothing
+	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
+		"availability_zones": map[string]any{},
+	})).ExpectStatus(t, http.StatusNoContent)
+	tr.DBChanges().AssertEmpty()
+	s.Auditor.ExpectEvents(t)
+
 	// error cases: validation
 
 	// error case: window without limit
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"window": "1s",
+		"availability_zones": map[string]any{"any": map[string]any{"window": "1s"}},
 	})).ExpectText(t, http.StatusBadRequest, "limit must be set when window is set\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: limit without window
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"limit": 10,
+		"availability_zones": map[string]any{"any": map[string]any{"limit": 10}},
 	})).ExpectText(t, http.StatusBadRequest, "window must be set when limit != -1\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: window with limit -1
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"limit":  -1,
-		"window": "1s",
+		"availability_zones": map[string]any{"any": map[string]any{"limit": -1, "window": "1s"}},
 	})).ExpectText(t, http.StatusBadRequest, "window must not be set when limit == -1\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: window of 0
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"limit":  10,
-		"window": "0s",
+		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "0s"}},
 	})).ExpectText(t, http.StatusBadRequest, "invalid value for window: 0\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: unknown service (via URL path)
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/rates/unknown/objects:create/projects/uuid-for-berlin", httptest.WithJSONBody(map[string]any{
-		"limit":  10,
-		"window": "1s",
+		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
 	})).ExpectText(t, http.StatusBadRequest, "no such service\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: unknown rate (via URL path)
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/rates/first/unknown:rate/projects/uuid-for-berlin", httptest.WithJSONBody(map[string]any{
-		"limit":  10,
-		"window": "1s",
+		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
 	})).ExpectText(t, http.StatusBadRequest, "no such rate\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: rate has no project default (objects:delete has only a global limit, no project default)
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/rates/first/objects:delete/projects/uuid-for-berlin", httptest.WithJSONBody(map[string]any{
-		"limit":  10,
-		"window": "1s",
+		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
 	})).ExpectText(t, http.StatusBadRequest, "project-level rate limits not supported for this rate\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: rate has no rate limits at all (objects:unlimited)
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/rates/first/objects:unlimited/projects/uuid-for-berlin", httptest.WithJSONBody(map[string]any{
-		"limit":  10,
-		"window": "1s",
+		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
 	})).ExpectText(t, http.StatusBadRequest, "project-level rate limits not supported for this rate\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
-	// error case: malformed body (unknown JSON field)
+	// error case: unsupported AZ
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"limit":       10,
-		"window":      "1s",
-		"extra_field": true,
+		"availability_zones": map[string]any{"az-one": map[string]any{"limit": 10, "window": "1s"}},
+	})).ExpectText(t, http.StatusBadRequest, "only AZ \"any\" is currently supported\n")
+	tr.DBChanges().AssertEmpty()
+	s.Auditor.ExpectEvents(t)
+
+	// error case: malformed body (unknown JSON field at top level)
+	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
+		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
+		"extra_field":        true,
 	})).ExpectStatus(t, http.StatusBadRequest)
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: unknown project
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/rates/first/objects:create/projects/does-not-exist", httptest.WithJSONBody(map[string]any{
-		"limit":  10,
-		"window": "1s",
+		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
 	})).ExpectText(t, http.StatusNotFound, "no such project (UUID = does-not-exist)\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
@@ -954,16 +955,14 @@ func TestV2ProjectPatchRate(t *testing.T) {
 	// error case: unknown project + permission denied → 403 beats 404 (obfuscation design)
 	s.TokenValidator.Enforcer.AllowRateUpdate = false
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/rates/first/objects:create/projects/does-not-exist", httptest.WithJSONBody(map[string]any{
-		"limit":  10,
-		"window": "1s",
+		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
 	})).ExpectText(t, http.StatusForbidden, "Forbidden\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: permission denied on existing project
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"limit":  10,
-		"window": "1s",
+		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
 	})).ExpectText(t, http.StatusForbidden, "Forbidden\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)

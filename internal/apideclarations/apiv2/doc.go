@@ -200,6 +200,7 @@
 // # Endpoint: PATCH /v2/rates/:service_type/:rate_name/projects/:project_uuid
 //
 // Updates a project's rate limit for a single rate, if permissions allow.
+// Rate limits are set per availability zone. For now, only the pseudo-AZ "any" is accepted.
 //   - The request body payload must be of type [ratesv2.ProjectRatePatchRequest].
 //   - On success, status code 204 (No Content) will be returned.
 //
