@@ -81,7 +81,14 @@ type ProjectAvailabilityZoneReport struct {
 }
 
 // ProjectRatePatchRequest is the request payload format for PATCH /v2/rates/:service_type/:rate_name/projects/:project_uuid.
+// Rate limits are set per availability zone. For now, only the pseudo-AZ "any" is accepted.
 type ProjectRatePatchRequest struct {
+	AvailabilityZones map[limes.AvailabilityZone]ProjectAvailabilityZonePatchRequest `json:"availability_zones"`
+}
+
+// ProjectAvailabilityZonePatchRequest contains the new limit and window for one availability zone.
+// It appears in [ProjectRatePatchRequest].
+type ProjectAvailabilityZonePatchRequest struct {
 	Limit  Option[common.Uint64OrNegativeOne] `json:"limit"`           // -1 means infinite (remove the Limit)
 	Window Option[limesrates.Window]          `json:"window,omitzero"` // has to be Some() when Limit.IsSome() and value != -1
 }

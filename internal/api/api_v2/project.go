@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"fmt"
 	"net/http"
 
 	"github.com/gorilla/mux"
@@ -273,6 +274,18 @@ func (p *v2Provider) handlePatchRatesProject(r *http.Request, token *gopherpolic
 	if err != nil {
 		return none, err
 	}
+
+	// extract the AZ-level patch (only "any" is supported for now)
+	if len(req.AvailabilityZones) == 0 {
+		return none, nil
+	}
+	for az := range req.AvailabilityZones {
+		if az != liquid.AvailabilityZoneAny {
+			return none, respondwith.CustomStatus(http.StatusBadRequest, fmt.Errorf("only AZ %q is currently supported", liquid.AvailabilityZoneAny))
+		}
+	}
+	azPatch := req.AvailabilityZones[liquid.AvailabilityZoneAny]
+
 	_, sExists := sis.GetServiceForType(serviceType)
 	if !sExists {
 		return none, respondwith.CustomStatus(http.StatusBadRequest, errNoSuchService)
@@ -281,18 +294,17 @@ func (p *v2Provider) handlePatchRatesProject(r *http.Request, token *gopherpolic
 	if !rExists {
 		return none, respondwith.CustomStatus(http.StatusBadRequest, errNoSuchRate)
 	}
-	limit, limitExists := req.Limit.Unpack()
+	limit, limitExists := azPatch.Limit.Unpack()
 	if !limitExists {
-		if req.Window.IsNone() {
-			// early return for empty body
+		if azPatch.Window.IsNone() {
 			return none, nil
 		}
 		return none, respondwith.CustomStatus(http.StatusBadRequest, errors.New("limit must be set when window is set"))
 	}
-	if limit.AsOption().IsSome() && req.Window.IsNone() {
+	if limit.AsOption().IsSome() && azPatch.Window.IsNone() {
 		return none, respondwith.CustomStatus(http.StatusBadRequest, errors.New("window must be set when limit != -1"))
 	}
-	if limit.AsOption().IsNone() && req.Window.IsSome() {
+	if limit.AsOption().IsNone() && azPatch.Window.IsSome() {
 		return none, respondwith.CustomStatus(http.StatusBadRequest, errors.New("window must not be set when limit == -1"))
 	}
 	serviceConfig, cExists := p.Cluster.Config.GetLiquidConfigurationForType(serviceType)
@@ -304,7 +316,7 @@ func (p *v2Provider) handlePatchRatesProject(r *http.Request, token *gopherpolic
 	if !defaultExists {
 		return none, respondwith.CustomStatus(http.StatusBadRequest, errors.New("project-level rate limits not supported for this rate"))
 	}
-	if req.Window == Some[limesrates.Window](0) {
+	if azPatch.Window == Some[limesrates.Window](0) {
 		return none, respondwith.CustomStatus(http.StatusBadRequest, errors.New("invalid value for window: 0"))
 	}
 
@@ -320,7 +332,7 @@ func (p *v2Provider) handlePatchRatesProject(r *http.Request, token *gopherpolic
 	oldLimit := projectRate.Limit
 	oldWindow := projectRate.Window
 	projectRate.Limit = limit.AsOption()
-	projectRate.Window = req.Window
+	projectRate.Window = azPatch.Window
 
 	// early return or insert/update
 	if oldLimit == projectRate.Limit && oldWindow == projectRate.Window {
