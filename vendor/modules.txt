@@ -131,8 +131,8 @@ github.com/rabbitmq/amqp091-go
 ## explicit; go 1.13
 github.com/rs/cors
 github.com/rs/cors/internal
-# github.com/sapcc/go-api-declarations v1.25.1
-## explicit; go 1.26
+# github.com/sapcc/go-api-declarations v1.25.2-0.20261209142612-410961000359
+## explicit; go 1.27
 github.com/sapcc/go-api-declarations/bininfo
 github.com/sapcc/go-api-declarations/cadf
 github.com/sapcc/go-api-declarations/internal/clone
@@ -142,6 +142,9 @@ github.com/sapcc/go-api-declarations/internal/units
 github.com/sapcc/go-api-declarations/limes
 github.com/sapcc/go-api-declarations/limes/rates
 github.com/sapcc/go-api-declarations/limes/resources
+github.com/sapcc/go-api-declarations/limitas
+github.com/sapcc/go-api-declarations/limitas/rates
+github.com/sapcc/go-api-declarations/limitas/resources
 github.com/sapcc/go-api-declarations/liquid
 github.com/sapcc/go-api-declarations/opts
 # github.com/sapcc/go-bits v0.0.0-20261207105343-eebd8c4cbfc2

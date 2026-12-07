@@ -29,7 +29,7 @@ import (
 )
 
 func (p *v2Provider) handleDeleteCommitment(r *http.Request, token *gopherpolicy.Token) (any, error) {
-	httpapi.IdentifyEndpoint(r, "/v2/resources/commitments/:commitment_uuid")
+	httpapi.IdentifyEndpoint(r, "/v2/resources/commitments/:commitmentUUID")
 	var (
 		ctx = r.Context()
 		sis = p.Cluster.SIC.GetSnapshot()
@@ -39,7 +39,7 @@ func (p *v2Provider) handleDeleteCommitment(r *http.Request, token *gopherpolicy
 
 	err := p.DB.WithinTransaction(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead}, func(tx *gsql.Tx) error {
 		// validate request contents
-		cUUID := liquid.CommitmentUUID(mux.Vars(r)["commitment_uuid"])
+		cUUID := liquid.CommitmentUUID(mux.Vars(r)["commitmentUUID"])
 		commitments, azRes, scope, err := p.selectCommitmentsIfPermittedAndAlive(ctx, tx, sis, token, "v2:project:commitment_delete", []liquid.CommitmentUUID{cUUID})
 		switch {
 		case errors.Is(err, errNoSuchCommitment):

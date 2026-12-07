@@ -12,6 +12,7 @@ import (
 
 	"github.com/lib/pq"
 	"github.com/sapcc/go-api-declarations/limes"
+	"github.com/sapcc/go-api-declarations/limitas"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/logg"
 
@@ -30,7 +31,7 @@ import (
 // can be filtered. Most of the time, these come directly or indirectly from an API
 // requests' scope, e.g. query filters or attributes of a processed commitment.
 type ServiceInfoFilter struct {
-	ServiceArea  Option[string]
+	ServiceArea  Option[limitas.AreaName]
 	ServiceType  Option[db.ServiceType]
 	Category     Option[liquid.CategoryName]
 	ResourceName Option[liquid.ResourceName]
@@ -109,7 +110,7 @@ type ServiceInfoSnapshot struct {
 	ratesByID       util.ConstMap[db.RateID, db.Rate]
 	categoriesByID  util.ConstMap[db.CategoryID, db.Category]
 	// necessary for constructing filters by area
-	areaMapping util.ConstMap[db.ServiceType, string]
+	areaMapping util.ConstMap[db.ServiceType, limitas.AreaName]
 }
 
 // Filter applies the filter to the ServiceInfoSnapshot and produces an
@@ -567,7 +568,7 @@ func (s *ServiceInfoCache) InvalidateService(ctx context.Context, serviceType Op
 	defer s.dataMutex.Unlock()
 
 	// build area mapping (constant, derived from config)
-	areaMappingPlain := make(map[db.ServiceType]string, len(s.config.Liquids))
+	areaMappingPlain := make(map[db.ServiceType]limitas.AreaName, len(s.config.Liquids))
 	for st, liquidConfiguration := range s.config.Liquids {
 		areaMappingPlain[st] = liquidConfiguration.Area
 	}

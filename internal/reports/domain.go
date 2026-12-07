@@ -283,7 +283,7 @@ func findInDomainReport(domain *limesresources.DomainReport, cluster *core.Clust
 	if !exists {
 		srvCfg, _ := cluster.Config.GetLiquidConfigurationForType(dbServiceType)
 		serviceReport = &limesresources.DomainServiceReport{
-			Type: apiIdentity.ServiceType, Area: srvCfg.Area,
+			Type: apiIdentity.ServiceType, Area: string(srvCfg.Area),
 			Resources: make(limesresources.DomainResourceReports),
 		}
 		domain.Services[apiIdentity.ServiceType] = serviceReport

@@ -9,20 +9,20 @@ import (
 	"strconv"
 	"time"
 
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	. "go.xyrillian.de/gg/option"
 	"go.xyrillian.de/gg/options"
 
-	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
 	"github.com/sapcc/limes/internal/util"
 )
 
-// EvalCommitmentListOptsGenericFilters can validate common.CommitmentListOpts
+// EvalCommitmentListOptsGenericFilters can validate resourcesv2.CommitmentListOptions
 // and replace generic filters with an arg position and return its value,
 // or replace it with a no-op when the generic filters are not set.
 // The expressions must be of the form "{{.* $[filter-field]}}".
-func EvalCommitmentListOptsGenericFilters(opts common.CommitmentListOpts, originalQuery string, originalArgs ...any) (query string, args []any) {
+func EvalCommitmentListOptsGenericFilters(opts resourcesv2.CommitmentListOptions, originalQuery string, originalArgs ...any) (query string, args []any) {
 	optSettings := map[string]Option[string]{
-		"updated_after": options.Map(opts.UpdatedAfter, func(t time.Time) string { return t.Format(time.RFC3339Nano) }),
+		"updated_at_or_after": options.Map(opts.UpdatedAtOrAfter, func(t time.Time) string { return t.Format(time.RFC3339Nano) }),
 	}
 	return handleGenericFilters(optSettings, originalQuery, originalArgs)
 }

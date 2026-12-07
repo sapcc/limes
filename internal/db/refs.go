@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/sapcc/go-api-declarations/limitas"
 	"github.com/sapcc/go-api-declarations/liquid"
 )
 
@@ -18,7 +19,8 @@ import (
 // It is legally distinct from `limes.ServiceType` to ensure that the
 // ResourceBehavior.IdentityInV1API mapping is applied when converting between
 // API-level and DB-level identifiers.
-type ServiceType string
+// TODO: Remove comment when V1 is gone or use limitas type directly.
+type ServiceType = limitas.ServiceName
 
 // ServiceID is an ID into the services table. This typedef is
 // used to distinguish these IDs from IDs of other tables or raw int64 values.

@@ -115,17 +115,17 @@ func TestV2ResourcesInfoAPI(t *testing.T) {
 	// now a domain admin with a domain scoped token where no resource is forbidden, but commitments disabled
 	s.TokenValidator.Enforcer.AllowCluster = false
 	s.UpdateMockUserIdentity(domainFranceIdentity)
-	pathToModify := ".service_areas.second.services.second.categories.foo_category.resources"
+	pathToModify := ".areas.second.services.second.categories.foo_category.resources"
 	commitmentMod := []string{
-		fmt.Sprintf("del(%s.capacity.commitment_config)", pathToModify),
-		fmt.Sprintf("del(%s.capacity.commitment_conversion_targets)", pathToModify),
-		pathToModify + ".capacity.has_quota = true",
-		fmt.Sprintf("del(%s.capacity_80.commitment_config)", pathToModify),
-		fmt.Sprintf("del(%s.capacity_80.commitment_conversion_targets)", pathToModify),
-		fmt.Sprintf("del(%s.capacity_32.commitment_config)", pathToModify),
-		fmt.Sprintf("del(%s.capacity_32.commitment_conversion_targets)", pathToModify),
-		fmt.Sprintf("del(%s.capacity_160.commitment_config)", pathToModify),
-		fmt.Sprintf("del(%s.capacity_160.commitment_conversion_targets)", pathToModify),
+		fmt.Sprintf("del(%s.capacity.commitmentConfig)", pathToModify),
+		fmt.Sprintf("del(%s.capacity.commitmentConversionRules)", pathToModify),
+		pathToModify + ".capacity.hasQuota = true",
+		fmt.Sprintf("del(%s.capacity_80.commitmentConfig)", pathToModify),
+		fmt.Sprintf("del(%s.capacity_80.commitmentConversionRules)", pathToModify),
+		fmt.Sprintf("del(%s.capacity_32.commitmentConfig)", pathToModify),
+		fmt.Sprintf("del(%s.capacity_32.commitmentConversionRules)", pathToModify),
+		fmt.Sprintf("del(%s.capacity_160.commitmentConfig)", pathToModify),
+		fmt.Sprintf("del(%s.capacity_160.commitmentConversionRules)", pathToModify),
 	}
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/info").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "domain-commitments-disabled").
@@ -133,14 +133,14 @@ func TestV2ResourcesInfoAPI(t *testing.T) {
 
 	// as cloud admin, we can reduce the scope to this exact result by specifying a query param
 	s.UpdateMockUserIdentity(cloudAdminIdentity)
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/info?domain_uuid=uuid-for-france").ExpectJSON(t, http.StatusOK,
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/info?domainUUID=uuid-for-france").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "domain-commitments-disabled-as-cloud-admin").
 			Modify(commitmentMod...))
 	s.UpdateMockUserIdentity(domainFranceIdentity)
 
 	// now, the single project in this domain has a forbidden resource, commitments still disabled
 	s.MustDBExec(`UPDATE project_resources pr SET forbidden = true WHERE pr.project_id = $1 AND pr.resource_id = $2`, paris, firstCapacity)
-	forbiddenMod := "del(.service_areas.first.services.first.categories.foo_category)"
+	forbiddenMod := "del(.areas.first.services.first.categories.foo_category)"
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/info").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "domain-forbidden-resource").
 			Modify(commitmentMod...).Modify(forbiddenMod))
@@ -161,10 +161,10 @@ func TestV2ResourcesInfoAPI(t *testing.T) {
 	s.MustDBExec(`UPDATE project_resources pr SET forbidden = true WHERE pr.project_id = $1 AND pr.resource_id = $2`, dresden, secondCapacity80)
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/info").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "filtered_conversions").
-			Modify("del(.service_areas.second.services.second.categories.foo_category.resources.capacity_80)").
-			Modify("del(.service_areas.second.services.second.categories.foo_category.resources.capacity.commitment_conversion_targets[1])").
-			Modify("del(.service_areas.second.services.second.categories.foo_category.resources.capacity_160.commitment_conversion_targets[1])").
-			Modify("del(.service_areas.second.services.second.categories.foo_category.resources.capacity_32.commitment_conversion_targets[2])"))
+			Modify("del(.areas.second.services.second.categories.foo_category.resources.capacity_80)").
+			Modify("del(.areas.second.services.second.categories.foo_category.resources.capacity.commitmentConversionRules[1])").
+			Modify("del(.areas.second.services.second.categories.foo_category.resources.capacity_160.commitmentConversionRules[1])").
+			Modify("del(.areas.second.services.second.categories.foo_category.resources.capacity_32.commitmentConversionRules[2])"))
 
 	// now a project admin with a project scoped token where a resource is forbidden, commitments still enabled
 	s.UpdateMockUserIdentity(projectBerlinIdentity)
@@ -174,13 +174,13 @@ func TestV2ResourcesInfoAPI(t *testing.T) {
 
 	// as cloud admin, we can reduce the scope to this exact result by specifying a query param
 	s.UpdateMockUserIdentity(cloudAdminIdentity)
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/info?project_uuid=uuid-for-berlin").ExpectJSON(t, http.StatusOK,
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/info?projectUUID=uuid-for-berlin").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "project-forbidden-resource-as-cloud-admin").
 			Modify(forbiddenMod))
 
 	// as domain admin, we can reduce the scope to this exact result by specifying a query param
 	s.UpdateMockUserIdentity(domainGermanyIdentity)
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/info?project_uuid=uuid-for-berlin").ExpectJSON(t, http.StatusOK,
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/info?projectUUID=uuid-for-berlin").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "project-forbidden-resource-as-cloud-admin").
 			Modify(forbiddenMod))
 
@@ -198,9 +198,9 @@ func TestV2ResourcesInfoAPI(t *testing.T) {
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/info").
 		ExpectBody(t, http.StatusNotFound, []byte("no such project (UUID = fake)\n"))
 
-	// cannot request project_uuid and domain_uuid
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/info?project_uuid=foo&domain_uuid=bar").
-		ExpectBody(t, http.StatusBadRequest, []byte("domain_uuid and project_uuid may not be specified together\n"))
+	// cannot request projectUUID and domainUUID
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/info?projectUUID=foo&domainUUID=bar").
+		ExpectBody(t, http.StatusBadRequest, []byte("domainUUID and projectUUID may not be specified together\n"))
 }
 
 func TestV2RatesInfoAPI(t *testing.T) {
@@ -259,7 +259,7 @@ func TestV2RatesInfoAPI(t *testing.T) {
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/info").
 		ExpectBody(t, http.StatusNotFound, []byte("no such project (UUID = fake)\n"))
 
-	// cannot request project_uuid and domain_uuid
-	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/info?project_uuid=foo&domain_uuid=bar").
-		ExpectBody(t, http.StatusBadRequest, []byte("domain_uuid and project_uuid may not be specified together\n"))
+	// cannot request projectUUID and domainUUID
+	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/info?projectUUID=foo&domainUUID=bar").
+		ExpectBody(t, http.StatusBadRequest, []byte("domainUUID and projectUUID may not be specified together\n"))
 }

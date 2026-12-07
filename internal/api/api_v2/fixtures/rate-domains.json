@@ -1,66 +1,64 @@
 {
   "info": {
-    "all_azs": [
+    "allAZs": [
       "az-one",
       "az-two"
     ],
-    "service_areas": {
+    "areas": {
       "first": {
-        "display_name": "First",
+        "displayName": "First",
         "services": {
           "first": {
             "categories": {
               "first": {
-                "display_name": "First",
+                "displayName": "First",
                 "rates": {
                   "objects:delete": {
-                    "display_name": "Object Deletions",
-                    "has_usage": true,
+                    "displayName": "Object Deletions",
+                    "hasUsage": true,
                     "topology": "flat",
                     "unit": "MiB"
                   },
                   "objects:unlimited": {
-                    "display_name": "Object Unlimited Operations",
-                    "has_usage": true,
+                    "displayName": "Object Unlimited Operations",
+                    "hasUsage": true,
                     "topology": "flat",
                     "unit": "KiB"
                   },
                   "objects:update": {
-                    "display_name": "Object Updates",
-                    "has_usage": false,
-                    "project_default_limit": 2,
-                    "project_default_window": "1s",
+                    "displayName": "Object Updates",
+                    "hasUsage": false,
+                    "projectDefaultLimit": 2,
+                    "projectDefaultWindow": "1s",
                     "topology": "flat",
                     "unit": "piece"
                   }
                 }
               },
               "foo_category": {
-                "display_name": "Foo Category",
+                "displayName": "Foo Category",
                 "rates": {
                   "objects:create": {
-                    "display_name": "Object Creations",
-                    "has_usage": true,
-                    "project_default_limit": 5,
-                    "project_default_window": "1m",
+                    "displayName": "Object Creations",
+                    "hasUsage": true,
+                    "projectDefaultLimit": 5,
+                    "projectDefaultWindow": "1m",
                     "topology": "flat",
                     "unit": "piece"
                   }
                 }
               }
             },
-            "display_name": "First",
-            "version": 1
+            "displayName": "First"
           }
         }
       },
       "second": {
-        "display_name": "Second",
+        "displayName": "Second",
         "services": {
           "second": {
             "categories": {},
-            "display_name": "Second",
-            "version": 1
+            "displayName": "Second"
           }
         }
       }
@@ -70,7 +68,7 @@
     "uuid-for-france": {
       "uuid": "uuid-for-france",
       "name": "france",
-      "service_areas": {
+      "areas": {
         "first": {
           "services": {
             "first": {
@@ -78,16 +76,16 @@
                 "first": {
                   "rates": {
                     "objects:delete": {
-                      "availability_zones": {
+                      "availabilityZones": {
                         "any": {
-                          "usage_as_bigint": "5"
+                          "usage": 5
                         }
                       }
                     },
                     "objects:unlimited": {
-                      "availability_zones": {
+                      "availabilityZones": {
                         "any": {
-                          "usage_as_bigint": "5"
+                          "usage": 5
                         }
                       }
                     }
@@ -96,9 +94,9 @@
                 "foo_category": {
                   "rates": {
                     "objects:create": {
-                      "availability_zones": {
+                      "availabilityZones": {
                         "any": {
-                          "usage_as_bigint": "5"
+                          "usage": 5
                         }
                       }
                     }
@@ -113,7 +111,7 @@
     "uuid-for-germany": {
       "uuid": "uuid-for-germany",
       "name": "germany",
-      "service_areas": {
+      "areas": {
         "first": {
           "services": {
             "first": {
@@ -121,16 +119,16 @@
                 "first": {
                   "rates": {
                     "objects:delete": {
-                      "availability_zones": {
+                      "availabilityZones": {
                         "any": {
-                          "usage_as_bigint": "10"
+                          "usage": 10
                         }
                       }
                     },
                     "objects:unlimited": {
-                      "availability_zones": {
+                      "availabilityZones": {
                         "any": {
-                          "usage_as_bigint": "10"
+                          "usage": 10
                         }
                       }
                     }
@@ -139,9 +137,9 @@
                 "foo_category": {
                   "rates": {
                     "objects:create": {
-                      "availability_zones": {
+                      "availabilityZones": {
                         "any": {
-                          "usage_as_bigint": "10"
+                          "usage": 10
                         }
                       }
                     }

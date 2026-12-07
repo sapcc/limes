@@ -9,8 +9,9 @@ import (
 	"strconv"
 
 	"github.com/lib/pq"
+	ratesv2 "github.com/sapcc/go-api-declarations/limitas/rates"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 
-	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
 	"github.com/sapcc/limes/internal/core"
 	"github.com/sapcc/limes/internal/db"
 	"github.com/sapcc/limes/internal/util"
@@ -25,19 +26,19 @@ type PathFilter struct {
 }
 
 // FilterFromResourceOpts returns a PathFilter from apiv2.ResourceReportOpts.
-func FilterFromResourceOpts(cluster *core.Cluster, opts common.ResourceReportOpts) (f PathFilter, err error) {
+func FilterFromResourceOpts(cluster *core.Cluster, opts resourcesv2.ReportOptions) (f PathFilter, err error) {
 	sis := cluster.SIC.GetSnapshot()
 	f = PathFilter{sis.Filter(core.ServiceInfoFilter{
-		ServiceArea:  opts.Area,
-		ServiceType:  opts.ServiceType,
-		Category:     opts.Category,
+		ServiceArea:  opts.AreaName,
+		ServiceType:  opts.ServiceName,
+		Category:     opts.CategoryName,
 		ResourceName: opts.ResourceName,
 	})}
 	services := f.GetServices()
-	if area, ok := opts.Area.Unpack(); ok && services.Len() == 0 {
+	if area, ok := opts.AreaName.Unpack(); ok && services.Len() == 0 {
 		return f, fmt.Errorf(`no services found for area %q`, area)
 	}
-	if serviceType, ok := opts.ServiceType.Unpack(); ok && services.Len() == 0 {
+	if serviceType, ok := opts.ServiceName.Unpack(); ok && services.Len() == 0 {
 		return f, fmt.Errorf(`no services found for type %q`, serviceType)
 	}
 	hasResources := false
@@ -47,7 +48,7 @@ func FilterFromResourceOpts(cluster *core.Cluster, opts common.ResourceReportOpt
 			break
 		}
 	}
-	if category, ok := opts.Category.Unpack(); ok && !hasResources {
+	if category, ok := opts.CategoryName.Unpack(); ok && !hasResources {
 		return f, fmt.Errorf(`no resources found for category %q`, category)
 	}
 	if name, ok := opts.ResourceName.Unpack(); ok && !hasResources {
@@ -56,16 +57,16 @@ func FilterFromResourceOpts(cluster *core.Cluster, opts common.ResourceReportOpt
 	return f, nil
 }
 
-// FilterFromCommitmentListOpts returns a PathFilter from common.CommitmentListOpts.
-func FilterFromCommitmentListOpts(cluster *core.Cluster, opts common.CommitmentListOpts) (f PathFilter, err error) {
+// FilterFromCommitmentListOpts returns a PathFilter from resourcesv2.CommitmentListOptions.
+func FilterFromCommitmentListOpts(cluster *core.Cluster, opts resourcesv2.CommitmentListOptions) (f PathFilter, err error) {
 	sis := cluster.SIC.GetSnapshot()
 	f = PathFilter{sis.Filter(core.ServiceInfoFilter{
-		ServiceType:  opts.ServiceType,
-		Category:     opts.Category,
+		ServiceType:  opts.ServiceName,
+		Category:     opts.CategoryName,
 		ResourceName: opts.ResourceName,
 	})}
 	services := f.GetServices()
-	if serviceType, ok := opts.ServiceType.Unpack(); ok && services.Len() == 0 {
+	if serviceType, ok := opts.ServiceName.Unpack(); ok && services.Len() == 0 {
 		return f, fmt.Errorf(`no services found for type %q`, serviceType)
 	}
 	hasResources := false
@@ -75,7 +76,7 @@ func FilterFromCommitmentListOpts(cluster *core.Cluster, opts common.CommitmentL
 			break
 		}
 	}
-	if category, ok := opts.Category.Unpack(); ok && !hasResources {
+	if category, ok := opts.CategoryName.Unpack(); ok && !hasResources {
 		return f, fmt.Errorf(`no resources found for category %q`, category)
 	}
 	if name, ok := opts.ResourceName.Unpack(); ok && !hasResources {
@@ -85,19 +86,19 @@ func FilterFromCommitmentListOpts(cluster *core.Cluster, opts common.CommitmentL
 }
 
 // FilterFromRateOpts returns a PathFilter from apiv2.RateReportOpts.
-func FilterFromRateOpts(cluster *core.Cluster, opts common.RateReportOpts) (f PathFilter, err error) {
+func FilterFromRateOpts(cluster *core.Cluster, opts ratesv2.ReportOptions) (f PathFilter, err error) {
 	sis := cluster.SIC.GetSnapshot()
 	f = PathFilter{sis.Filter(core.ServiceInfoFilter{
-		ServiceArea: opts.Area,
-		ServiceType: opts.ServiceType,
-		Category:    opts.Category,
+		ServiceArea: opts.AreaName,
+		ServiceType: opts.ServiceName,
+		Category:    opts.CategoryName,
 		RateName:    opts.RateName,
 	})}
 	services := f.GetServices()
-	if area, ok := opts.Area.Unpack(); ok && services.Len() == 0 {
+	if area, ok := opts.AreaName.Unpack(); ok && services.Len() == 0 {
 		return f, fmt.Errorf(`no services found for area %q`, area)
 	}
-	if serviceType, ok := opts.ServiceType.Unpack(); ok && services.Len() == 0 {
+	if serviceType, ok := opts.ServiceName.Unpack(); ok && services.Len() == 0 {
 		return f, fmt.Errorf(`no services found for type %q`, serviceType)
 	}
 	hasRates := false
@@ -107,7 +108,7 @@ func FilterFromRateOpts(cluster *core.Cluster, opts common.RateReportOpts) (f Pa
 			break
 		}
 	}
-	if category, ok := opts.Category.Unpack(); ok && !hasRates {
+	if category, ok := opts.CategoryName.Unpack(); ok && !hasRates {
 		return f, fmt.Errorf(`no rates found for category %q`, category)
 	}
 	if name, ok := opts.RateName.Unpack(); ok && !hasRates {

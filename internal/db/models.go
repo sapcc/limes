@@ -10,6 +10,7 @@ import (
 	"github.com/sapcc/go-api-declarations/limes"
 	limesrates "github.com/sapcc/go-api-declarations/limes/rates"
 	limesresources "github.com/sapcc/go-api-declarations/limes/resources"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"go.xyrillian.de/gg/oblast"
 	. "go.xyrillian.de/gg/option"
@@ -299,8 +300,8 @@ type ProjectCommitment struct {
 	//
 	// While a commitment is marked for transfer, it does not count towards quota
 	// calculation, but it still blocks capacity and still counts towards billing.
-	TransferStatus limesresources.CommitmentTransferStatus `db:"transfer_status"`
-	TransferToken  Option[string]                          `db:"transfer_token"`
+	TransferStatus resourcesv2.CommitmentTransferStatus `db:"transfer_status"`
+	TransferToken  Option[string]                       `db:"transfer_token"`
 	// publicly transferred commitments are ordered by the time of their posting
 	TransferStartedAt Option[time.Time] `db:"transfer_started_at"`
 
