@@ -249,16 +249,16 @@ func GetClusterRates(ctx context.Context, cluster *core.Cluster, filter PathFilt
 	}
 	query, args := filter.ExpandServiceFilters(clusterRateReportQuery)
 	err := oblast.MustNewStore[record](oblast.PostgresDialect()).Select(ctx, cluster.DB, query, args...).Foreach(func(r record) error {
-		setInClusterRateReport(filter, cluster, &result, r.RateID, ratesv2.ClusterRateReport{UsageAsBigint: r.UsageAsBigint})
+		setInClusterRateReport(filter, cluster, &result, r.RateID, ratesv2.ClusterAvailabilityZoneReport{UsageAsBigint: r.UsageAsBigint})
 		return nil
 	})
 	return result, err
 }
 
 // setInClusterRateReport creates or iterates higher level structs on the way to the nested
-// location of the db.RateID in the report and assigns the value for ratesv2.ClusterRateReport.
+// location of the db.RateID in the report and assigns the value for ratesv2.ClusterAvailabilityZoneReport.
 // If this rate should not get set because it does not have usage, this is a no-op.
-func setInClusterRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.ClusterGetResponse, rateID db.RateID, value ratesv2.ClusterRateReport) {
+func setInClusterRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.ClusterGetResponse, rateID db.RateID, value ratesv2.ClusterAvailabilityZoneReport) {
 	rate, rExists := filter.GetRateForID(rateID)
 	if !rExists {
 		// defense in depth: a rate was deleted in between, so we ignore the data
@@ -300,5 +300,9 @@ func setInClusterRateReport(filter PathFilter, cluster *core.Cluster, report *ra
 	categoryReport := serviceReport.Categories[categoryName]
 
 	// check rate level
-	categoryReport.Rates[rate.Name] = value
+	categoryReport.Rates[rate.Name] = ratesv2.ClusterRateReport{
+		AvailabilityZones: map[limes.AvailabilityZone]ratesv2.ClusterAvailabilityZoneReport{
+			liquid.AvailabilityZoneAny: value,
+		},
+	}
 }

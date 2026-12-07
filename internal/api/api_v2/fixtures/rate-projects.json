@@ -85,17 +85,29 @@
                     "first": {
                       "rates": {
                         "objects:delete": {
-                          "usage_as_bigint": "5"
+                          "availability_zones": {
+                            "any": {
+                              "usage_as_bigint": "5"
+                            }
+                          }
                         },
                         "objects:unlimited": {
-                          "usage_as_bigint": "5"
+                          "availability_zones": {
+                            "any": {
+                              "usage_as_bigint": "5"
+                            }
+                          }
                         }
                       }
                     },
                     "foo_category": {
                       "rates": {
                         "objects:create": {
-                          "usage_as_bigint": "5"
+                          "availability_zones": {
+                            "any": {
+                              "usage_as_bigint": "5"
+                            }
+                          }
                         }
                       }
                     }
@@ -125,17 +137,29 @@
                     "first": {
                       "rates": {
                         "objects:delete": {
-                          "usage_as_bigint": "5"
+                          "availability_zones": {
+                            "any": {
+                              "usage_as_bigint": "5"
+                            }
+                          }
                         },
                         "objects:unlimited": {
-                          "usage_as_bigint": "5"
+                          "availability_zones": {
+                            "any": {
+                              "usage_as_bigint": "5"
+                            }
+                          }
                         }
                       }
                     },
                     "foo_category": {
                       "rates": {
                         "objects:create": {
-                          "usage_as_bigint": "5"
+                          "availability_zones": {
+                            "any": {
+                              "usage_as_bigint": "5"
+                            }
+                          }
                         }
                       }
                     }
@@ -161,17 +185,29 @@
                     "first": {
                       "rates": {
                         "objects:delete": {
-                          "usage_as_bigint": "5"
+                          "availability_zones": {
+                            "any": {
+                              "usage_as_bigint": "5"
+                            }
+                          }
                         },
                         "objects:unlimited": {
-                          "usage_as_bigint": "5"
+                          "availability_zones": {
+                            "any": {
+                              "usage_as_bigint": "5"
+                            }
+                          }
                         }
                       }
                     },
                     "foo_category": {
                       "rates": {
                         "objects:create": {
-                          "usage_as_bigint": "5"
+                          "availability_zones": {
+                            "any": {
+                              "usage_as_bigint": "5"
+                            }
+                          }
                         }
                       }
                     }

@@ -311,7 +311,7 @@ func GetProjectRates(ctx context.Context, cluster *core.Cluster, filter PathFilt
 				UUID: r.DomainUUID,
 				Name: r.DomainName,
 			},
-		}, ratesv2.ProjectRateReport{
+		}, ratesv2.ProjectAvailabilityZoneReport{
 			UsageAsBigint: Some(r.UsageAsBigint), // note: the database has a non-null constraint here, make None when setting
 			ProjectLimit:  r.ProjectLimit,
 			ProjectWindow: r.ProjectWindow,
@@ -322,9 +322,9 @@ func GetProjectRates(ctx context.Context, cluster *core.Cluster, filter PathFilt
 }
 
 // setInProjectRateReport creates or iterates higher level structs on the way to the nested
-// location of the db.RateID in the report and assigns the value for ratesv2.ProjectRateReport.
+// location of the db.RateID in the report and assigns the value for ratesv2.ProjectAvailabilityZoneReport.
 // If this rate should not get set because it does not have usage, this is a no-op.
-func setInProjectRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.ProjectGetResponse, rateID db.RateID, project common.ProjectMetadata, value ratesv2.ProjectRateReport) {
+func setInProjectRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.ProjectGetResponse, rateID db.RateID, project common.ProjectMetadata, value ratesv2.ProjectAvailabilityZoneReport) {
 	rate, rExists := filter.GetRateForID(rateID)
 	if !rExists {
 		// defense in depth: a rate was deleted in between, so we ignore the data
@@ -387,5 +387,9 @@ func setInProjectRateReport(filter PathFilter, cluster *core.Cluster, report *ra
 	categoryReport := serviceReport.Categories[categoryName]
 
 	// check rate level
-	categoryReport.Rates[rate.Name] = value
+	categoryReport.Rates[rate.Name] = ratesv2.ProjectRateReport{
+		AvailabilityZones: map[limes.AvailabilityZone]ratesv2.ProjectAvailabilityZoneReport{
+			liquid.AvailabilityZoneAny: value,
+		},
+	}
 }

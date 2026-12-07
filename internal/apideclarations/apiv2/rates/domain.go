@@ -4,6 +4,7 @@
 package ratesv2
 
 import (
+	"github.com/sapcc/go-api-declarations/limes"
 	"github.com/sapcc/go-api-declarations/liquid"
 
 	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
@@ -51,6 +52,13 @@ type DomainCategoryReport struct {
 // DomainRateReport contains data for one rate.
 // It appears in [DomainCategoryReport].
 type DomainRateReport struct {
+	// TODO: note which AZs can surface here, depending on topology and various scenarios.
+	AvailabilityZones map[limes.AvailabilityZone]DomainAvailabilityZoneReport `json:"availability_zones"`
+}
+
+// DomainAvailabilityZoneReport contains data for one availability zone.
+// It appears in [DomainRateReport].
+type DomainAvailabilityZoneReport struct {
 	// UsageAsBigint is a big.Int that has to be serialized as string.
 	// If the rate does not report usage, the rate is omitted from the DomainCategoryReport.Rates map.
 	UsageAsBigint string `json:"usage_as_bigint"`
