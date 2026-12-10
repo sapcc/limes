@@ -15,6 +15,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/sapcc/go-api-declarations/cadf"
 	limesresources "github.com/sapcc/go-api-declarations/limes/resources"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/audittools"
 	"github.com/sapcc/go-bits/gopherpolicy"
@@ -24,7 +25,6 @@ import (
 	"go.xyrillian.de/gg/gsql"
 	. "go.xyrillian.de/gg/option"
 
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 	"github.com/sapcc/limes/internal/audit"
 	"github.com/sapcc/limes/internal/datamodel"
 	"github.com/sapcc/limes/internal/db"
@@ -34,7 +34,7 @@ import (
 const commitmentRenewalPeriod = 90 * 24 * time.Hour
 
 func (p *v2Provider) handleRenewCommitment(r *http.Request, token *gopherpolicy.Token) (result resourcesv2.Commitment, _ error) {
-	httpapi.IdentifyEndpoint(r, "/v2/resources/commitments/:commitment_uuid")
+	httpapi.IdentifyEndpoint(r, "/v2/resources/commitments/:commitmentUUID")
 	var (
 		none resourcesv2.Commitment
 		ctx  = r.Context()
@@ -49,7 +49,7 @@ func (p *v2Provider) handleRenewCommitment(r *http.Request, token *gopherpolicy.
 		return none, err
 	}
 	err = p.DB.WithinTransaction(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead}, func(tx *gsql.Tx) error {
-		cUUID := liquid.CommitmentUUID(mux.Vars(r)["commitment_uuid"])
+		cUUID := liquid.CommitmentUUID(mux.Vars(r)["commitmentUUID"])
 		commitments, azRes, scope, err := p.selectCommitmentsIfPermittedAndAlive(ctx, tx, sis, token, "v2:project:commitment_create", []liquid.CommitmentUUID{cUUID})
 		if err != nil {
 			return err

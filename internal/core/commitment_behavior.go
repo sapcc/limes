@@ -12,14 +12,13 @@ import (
 
 	"github.com/sapcc/go-api-declarations/limes"
 	limesresources "github.com/sapcc/go-api-declarations/limes/resources"
+	"github.com/sapcc/go-api-declarations/limitas"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/errext"
 	"github.com/sapcc/go-bits/regexpext"
 	"go.xyrillian.de/gg/is"
 	. "go.xyrillian.de/gg/option"
-
-	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 )
 
 // CommitmentBehavior describes how commitments work for a single resource.
@@ -108,13 +107,22 @@ func (b CommitmentBehavior) ForCluster() ScopedCommitmentBehavior {
 	}
 }
 
+// CanConfirmCommitmentsAtV1 is CanConfirmCommitmentsAt, but with a v1-API-compatible error message.
+func (b ScopedCommitmentBehavior) CanConfirmCommitmentsAtV1(t time.Time) (errorMsg string) {
+	errorMsg = b.CanConfirmCommitmentsAt(t)
+	if errorMsg != "" {
+		return "this commitment needs a `confirm_by` timestamp at or after " + b.MinConfirmDate.UnwrapOr(time.Time{}).Format(time.RFC3339)
+	}
+	return errorMsg
+}
+
 // CanConfirmCommitmentsAt evaluates the MinConfirmDate field.
 func (b ScopedCommitmentBehavior) CanConfirmCommitmentsAt(t time.Time) (errorMsg string) {
 	canConfirm := b.MinConfirmDate.IsNoneOr(is.NotAfter(t))
 	if canConfirm {
 		return ""
 	}
-	return "this commitment needs a `confirm_by` timestamp at or after " + b.MinConfirmDate.UnwrapOr(time.Time{}).Format(time.RFC3339)
+	return "this commitment needs a `confirmBy` timestamp at or after " + b.MinConfirmDate.UnwrapOr(time.Time{}).Format(time.RFC3339)
 }
 
 // ForAPI converts this behavior into its API representation.
@@ -141,7 +149,7 @@ func (b ScopedCommitmentBehavior) ForV2API(now time.Time) Option[resourcesv2.Com
 		Durations: b.Durations,
 	}
 	if date, ok := b.MinConfirmDate.Unpack(); ok && date.After(now) {
-		result.MinConfirmBy = Some(common.RFC3339EncodedTime{Time: date})
+		result.MinConfirmBy = Some(limitas.RFC3339EncodedTime{Time: date})
 	}
 	return Some(result)
 }

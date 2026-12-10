@@ -12,6 +12,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/sapcc/go-api-declarations/cadf"
 	limesresources "github.com/sapcc/go-api-declarations/limes/resources"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/audittools"
 	"github.com/sapcc/go-bits/gopherpolicy"
@@ -22,14 +23,13 @@ import (
 
 	. "go.xyrillian.de/gg/option"
 
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 	"github.com/sapcc/limes/internal/audit"
 	"github.com/sapcc/limes/internal/datamodel"
 	"github.com/sapcc/limes/internal/db"
 )
 
 func (p *v2Provider) handleConvertCommitment(r *http.Request, token *gopherpolicy.Token) (result resourcesv2.Commitment, _ error) {
-	httpapi.IdentifyEndpoint(r, "/v2/resources/commitments/:commitment_uuid")
+	httpapi.IdentifyEndpoint(r, "/v2/resources/commitments/:commitmentUUID")
 	var (
 		none resourcesv2.Commitment
 		ctx  = r.Context()
@@ -44,7 +44,7 @@ func (p *v2Provider) handleConvertCommitment(r *http.Request, token *gopherpolic
 		return none, err
 	}
 	err = p.DB.WithinTransaction(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead}, func(tx *gsql.Tx) error {
-		cUUID := liquid.CommitmentUUID(mux.Vars(r)["commitment_uuid"])
+		cUUID := liquid.CommitmentUUID(mux.Vars(r)["commitmentUUID"])
 		commitments, sourceAZRes, scope, err := p.selectCommitmentsIfPermittedAndAlive(ctx, tx, sis, token, "v2:project:commitment_update", []liquid.CommitmentUUID{cUUID})
 		if err != nil {
 			return err
@@ -58,7 +58,7 @@ func (p *v2Provider) handleConvertCommitment(r *http.Request, token *gopherpolic
 		}
 
 		// service/ resource validations
-		targetPath := db.AZResourcePath{ServiceType: req.TargetServiceType, ResourceName: req.TargetResourceName, AvailabilityZone: sourceAZRes.AvailabilityZone}
+		targetPath := db.AZResourcePath{ServiceType: req.TargetServiceName, ResourceName: req.TargetResourceName, AvailabilityZone: sourceAZRes.AvailabilityZone}
 		targetAZRes, targetBehavior, err := p.validateCommittability(targetPath, scope, c.Duration, sis, "in target resource: ")
 		if err != nil {
 			return err
@@ -73,7 +73,7 @@ func (p *v2Provider) handleConvertCommitment(r *http.Request, token *gopherpolic
 			return respondwith.CustomStatus(http.StatusUnprocessableEntity, errNoSuchConversion)
 		}
 		confirmBy := now
-		if c.Status == liquid.CommitmentStatusPlanned || c.Status == liquid.CommitmentStatusGuaranteed {
+		if c.Status == liquid.CommitmentStatusPlanned {
 			confirmBy = c.ConfirmBy.UnwrapOr(now)
 		}
 		if targetBehavior.CanConfirmCommitmentsAt(confirmBy) != "" {

@@ -196,7 +196,7 @@ func GetProjectResources(ctx context.Context, cluster *core.Cluster, domain db.D
 		if srvReport == nil {
 			srvCfg, _ := cluster.Config.GetLiquidConfigurationForType(r.DBServiceType)
 			srvReport = &limesresources.ProjectServiceReport{
-				Type: apiIdentity.ServiceType, Area: srvCfg.Area,
+				Type: apiIdentity.ServiceType, Area: string(srvCfg.Area),
 				Resources: make(limesresources.ProjectResourceReports),
 			}
 			projectReport.Services[apiIdentity.ServiceType] = srvReport
@@ -485,7 +485,7 @@ func GetProjectRates(ctx context.Context, cluster *core.Cluster, domain db.Domai
 		if srvReport == nil {
 			srvCfg, _ := cluster.Config.GetLiquidConfigurationForType(r.DBServiceType)
 			srvReport = &limesrates.ProjectServiceReport{
-				Type: apiServiceType, Area: srvCfg.Area,
+				Type: apiServiceType, Area: string(srvCfg.Area),
 				Rates: make(limesrates.ProjectRateReports),
 			}
 			projectReport.Services[apiServiceType] = srvReport
@@ -575,7 +575,7 @@ func initProjectRateReport(projectInfo limes.ProjectInfo, cluster *core.Cluster,
 			if srvReport == nil {
 				srvCfg, _ := cluster.Config.GetLiquidConfigurationForType(dbServiceType)
 				srvReport = &limesrates.ProjectServiceReport{
-					Type: apiServiceType, Area: srvCfg.Area,
+					Type: apiServiceType, Area: string(srvCfg.Area),
 					Rates: make(limesrates.ProjectRateReports),
 				}
 				report.Services[apiServiceType] = srvReport

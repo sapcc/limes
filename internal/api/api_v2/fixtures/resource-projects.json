@@ -1,39 +1,39 @@
 {
   "info": {
-    "all_azs": [
+    "allAZs": [
       "az-one",
       "az-two"
     ],
-    "service_areas": {
+    "areas": {
       "first": {
-        "display_name": "First",
+        "displayName": "First",
         "services": {
           "first": {
-            "version": 1,
-            "display_name": "First",
+
+            "displayName": "First",
             "categories": {
               "first": {
-                "display_name": "First",
+                "displayName": "First",
                 "resources": {
                   "things": {
-                    "display_name": "Things",
+                    "displayName": "Things",
                     "unit": "piece",
                     "topology": "flat",
-                    "has_capacity": false,
-                    "has_quota": true
+
+                    "hasQuota": true
                   }
                 }
               },
               "foo_category": {
-                "display_name": "Foo Category",
+                "displayName": "Foo Category",
                 "resources": {
                   "capacity": {
-                    "display_name": "Capacity",
+                    "displayName": "Capacity",
                     "unit": "B",
                     "topology": "az-aware",
-                    "has_capacity": true,
-                    "has_quota": true,
-                    "commitment_config": {
+
+                    "hasQuota": true,
+                    "commitmentConfig": {
                       "durations": [
                         "1 year",
                         "3 years"
@@ -47,22 +47,22 @@
         }
       },
       "second": {
-        "display_name": "Second",
+        "displayName": "Second",
         "services": {
           "second": {
-            "version": 1,
-            "display_name": "Second",
+
+            "displayName": "Second",
             "categories": {
               "foo_category": {
-                "display_name": "Foo Category",
+                "displayName": "Foo Category",
                 "resources": {
                   "capacity": {
-                    "display_name": "Capacity",
+                    "displayName": "Capacity",
                     "unit": "B",
                     "topology": "az-aware",
-                    "has_capacity": true,
-                    "has_quota": true,
-                    "commitment_config": {
+
+                    "hasQuota": true,
+                    "commitmentConfig": {
                       "durations": [
                         "1 year",
                         "3 years"
@@ -72,14 +72,14 @@
                 }
               },
               "second": {
-                "display_name": "Second",
+                "displayName": "Second",
                 "resources": {
                   "things": {
-                    "display_name": "Things",
+                    "displayName": "Things",
                     "unit": "piece",
                     "topology": "flat",
-                    "has_capacity": false,
-                    "has_quota": true
+
+                    "hasQuota": true
                   }
                 }
               }
@@ -95,55 +95,55 @@
         "uuid-for-paris": {
           "uuid": "uuid-for-paris",
           "name": "paris",
-          "parent_uuid": "uuid-for-france",
+          "parentUUID": "uuid-for-france",
           "domain": {
             "uuid": "uuid-for-france",
             "name": "france"
           },
-          "service_areas": {
+          "areas": {
             "first": {
               "services": {
                 "first": {
-                  "scraped_at": "1970-01-01T01:00:00Z",
+                  "scrapedAt": "1970-01-01T01:00:00Z",
                   "categories": {
                     "first": {
                       "resources": {
                         "things": {
-                          "availability_zones": {
+                          "availabilityZones": {
                             "any": {
                               "usage": 5,
                               "quota": 50,
-                              "physical_usage": 2,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "physicalUsage": 2,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             }
                           },
-                          "forbid_autogrowth": false
+                          "forbidAutogrowth": false
                         }
                       }
                     },
                     "foo_category": {
                       "resources": {
                         "capacity": {
-                          "availability_zones": {
+                          "availabilityZones": {
                             "any": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "48h"
                               }
                             },
                             "az-one": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 5,
-                                "max_usage": 10,
+                              "historicalUsage": {
+                                "minUsage": 5,
+                                "maxUsage": 10,
                                 "duration": "48h"
                               },
                               "subresources": [
@@ -158,23 +158,23 @@
                             "az-two": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 5,
-                                "max_usage": 10,
+                              "historicalUsage": {
+                                "minUsage": 5,
+                                "maxUsage": 10,
                                 "duration": "48h"
                               }
                             },
                             "unknown": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "48h"
                               }
                             }
                           },
-                          "forbid_autogrowth": false
+                          "forbidAutogrowth": false
                         }
                       }
                     }
@@ -185,69 +185,69 @@
             "second": {
               "services": {
                 "second": {
-                  "scraped_at": "1970-01-01T01:00:00Z",
+                  "scrapedAt": "1970-01-01T01:00:00Z",
                   "categories": {
                     "foo_category": {
                       "resources": {
                         "capacity": {
-                          "availability_zones": {
+                          "availabilityZones": {
                             "any": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             },
                             "az-one": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             },
                             "az-two": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             },
                             "unknown": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             }
                           },
-                          "forbid_autogrowth": false
+                          "forbidAutogrowth": false
                         }
                       }
                     },
                     "second": {
                       "resources": {
                         "things": {
-                          "availability_zones": {
+                          "availabilityZones": {
                             "any": {
                               "usage": 5,
                               "quota": 50,
-                              "physical_usage": 2,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "physicalUsage": 2,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             }
                           },
-                          "forbid_autogrowth": false
+                          "forbidAutogrowth": false
                         }
                       }
                     }
@@ -264,46 +264,46 @@
         "uuid-for-berlin": {
           "uuid": "uuid-for-berlin",
           "name": "berlin",
-          "parent_uuid": "uuid-for-germany",
+          "parentUUID": "uuid-for-germany",
           "domain": {
             "uuid": "uuid-for-germany",
             "name": "germany"
           },
-          "service_areas": {
+          "areas": {
             "first": {
               "services": {
                 "first": {
-                  "scraped_at": "1970-01-01T01:00:00Z",
+                  "scrapedAt": "1970-01-01T01:00:00Z",
                   "categories": {
                     "first": {
                       "resources": {
                         "things": {
-                          "availability_zones": {
+                          "availabilityZones": {
                             "any": {
                               "usage": 5,
                               "quota": 50,
-                              "physical_usage": 2,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "physicalUsage": 2,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             }
                           },
-                          "forbid_autogrowth": false
+                          "forbidAutogrowth": false
                         }
                       }
                     },
                     "foo_category": {
                       "resources": {
                         "capacity": {
-                          "availability_zones": {
+                          "availabilityZones": {
                             "any": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "48h"
                               }
                             },
@@ -321,9 +321,9 @@
                                   "1 year": 10
                                 }
                               },
-                              "historical_usage": {
-                                "min_usage": 5,
-                                "max_usage": 10,
+                              "historicalUsage": {
+                                "minUsage": 5,
+                                "maxUsage": 10,
                                 "duration": "48h"
                               },
                               "subresources": [
@@ -338,23 +338,23 @@
                             "az-two": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 5,
-                                "max_usage": 10,
+                              "historicalUsage": {
+                                "minUsage": 5,
+                                "maxUsage": 10,
                                 "duration": "48h"
                               }
                             },
                             "unknown": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "48h"
                               }
                             }
                           },
-                          "forbid_autogrowth": false
+                          "forbidAutogrowth": false
                         }
                       }
                     }
@@ -365,69 +365,69 @@
             "second": {
               "services": {
                 "second": {
-                  "scraped_at": "1970-01-01T01:00:00Z",
+                  "scrapedAt": "1970-01-01T01:00:00Z",
                   "categories": {
                     "foo_category": {
                       "resources": {
                         "capacity": {
-                          "availability_zones": {
+                          "availabilityZones": {
                             "any": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             },
                             "az-one": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             },
                             "az-two": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             },
                             "unknown": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             }
                           },
-                          "forbid_autogrowth": false
+                          "forbidAutogrowth": false
                         }
                       }
                     },
                     "second": {
                       "resources": {
                         "things": {
-                          "availability_zones": {
+                          "availabilityZones": {
                             "any": {
                               "usage": 5,
                               "quota": 50,
-                              "physical_usage": 2,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "physicalUsage": 2,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             }
                           },
-                          "forbid_autogrowth": false
+                          "forbidAutogrowth": false
                         }
                       }
                     }
@@ -440,55 +440,55 @@
         "uuid-for-dresden": {
           "uuid": "uuid-for-dresden",
           "name": "dresden",
-          "parent_uuid": "uuid-for-berlin",
+          "parentUUID": "uuid-for-berlin",
           "domain": {
             "uuid": "uuid-for-germany",
             "name": "germany"
           },
-          "service_areas": {
+          "areas": {
             "first": {
               "services": {
                 "first": {
-                  "scraped_at": "1970-01-01T01:00:00Z",
+                  "scrapedAt": "1970-01-01T01:00:00Z",
                   "categories": {
                     "first": {
                       "resources": {
                         "things": {
-                          "availability_zones": {
+                          "availabilityZones": {
                             "any": {
                               "usage": 5,
                               "quota": 50,
-                              "physical_usage": 2,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "physicalUsage": 2,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             }
                           },
-                          "forbid_autogrowth": false
+                          "forbidAutogrowth": false
                         }
                       }
                     },
                     "foo_category": {
                       "resources": {
                         "capacity": {
-                          "availability_zones": {
+                          "availabilityZones": {
                             "any": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "48h"
                               }
                             },
                             "az-one": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 5,
-                                "max_usage": 10,
+                              "historicalUsage": {
+                                "minUsage": 5,
+                                "maxUsage": 10,
                                 "duration": "48h"
                               },
                               "subresources": [
@@ -503,23 +503,23 @@
                             "az-two": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 5,
-                                "max_usage": 10,
+                              "historicalUsage": {
+                                "minUsage": 5,
+                                "maxUsage": 10,
                                 "duration": "48h"
                               }
                             },
                             "unknown": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "48h"
                               }
                             }
                           },
-                          "forbid_autogrowth": false
+                          "forbidAutogrowth": false
                         }
                       }
                     }
@@ -530,69 +530,69 @@
             "second": {
               "services": {
                 "second": {
-                  "scraped_at": "1970-01-01T01:00:00Z",
+                  "scrapedAt": "1970-01-01T01:00:00Z",
                   "categories": {
                     "foo_category": {
                       "resources": {
                         "capacity": {
-                          "availability_zones": {
+                          "availabilityZones": {
                             "any": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             },
                             "az-one": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             },
                             "az-two": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             },
                             "unknown": {
                               "usage": 10,
                               "quota": 100,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             }
                           },
-                          "forbid_autogrowth": false
+                          "forbidAutogrowth": false
                         }
                       }
                     },
                     "second": {
                       "resources": {
                         "things": {
-                          "availability_zones": {
+                          "availabilityZones": {
                             "any": {
                               "usage": 5,
                               "quota": 50,
-                              "physical_usage": 2,
-                              "historical_usage": {
-                                "min_usage": 0,
-                                "max_usage": 0,
+                              "physicalUsage": 2,
+                              "historicalUsage": {
+                                "minUsage": 0,
+                                "maxUsage": 0,
                                 "duration": "1s"
                               }
                             }
                           },
-                          "forbid_autogrowth": false
+                          "forbidAutogrowth": false
                         }
                       }
                     }

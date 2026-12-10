@@ -59,32 +59,32 @@ func (p *v2Provider) AddTo(c *httpapi.Composer) {
 	r.Methods("GET").Path("/resources/info").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetResourcesInfo))
 	r.Methods("GET").Path("/resources/cluster").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetResourcesCluster))
 	r.Methods("GET").Path("/resources/domains").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetResourcesDomains))
-	r.Methods("GET").Path("/resources/domains/{domain_uuid}").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetResourcesDomain))
+	r.Methods("GET").Path("/resources/domains/{domainUUID}").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetResourcesDomain))
 	r.Methods("GET").Path("/resources/projects").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetResourcesProjects))
-	r.Methods("GET").Path("/resources/projects/{project_uuid}").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetResourcesProject))
+	r.Methods("GET").Path("/resources/projects/{projectUUID}").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetResourcesProject))
 	r.Methods("GET").Path("/resources/availability").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetResourcesAvailability))
-	// TODO: when migrating to pathrouter, add a check to ensure that this cannot match endpoints of other options (i.e. service_type != ANY("info", "cluster", "domains", "projects", "commitments"))
-	r.Methods("PATCH").Path("/resources/{service_type}/{resource_name}/projects/{project_uuid}").HandlerFunc(handlerFunc(http.StatusNoContent, tv, p.handlePatchResourcesProject))
+	// TODO: when migrating to pathrouter, add a check to ensure that this cannot match endpoints of other options (i.e. service != ANY("info", "cluster", "domains", "projects", "commitments"))
+	r.Methods("PATCH").Path("/resources/{service}/{resource}/projects/{projectUUID}").HandlerFunc(handlerFunc(http.StatusNoContent, tv, p.handlePatchResourcesProject))
 
 	r.Methods("POST").Path("/resources/commitments/new").HandlerFunc(handlerFunc(http.StatusCreated, tv, p.handlePostNewCommitment))
-	r.Methods("DELETE").Path("/resources/commitments/{commitment_uuid}").HandlerFunc(handlerFunc(http.StatusNoContent, tv, p.handleDeleteCommitment))
-	r.Methods("PATCH").Path("/resources/commitments/{commitment_uuid}").HandlerFunc(handlerFunc(http.StatusAccepted, tv, p.handlePatchCommitment))
-	r.Methods("POST").Path("/resources/commitments/{commitment_uuid}/split").HandlerFunc(handlerFunc(http.StatusCreated, tv, p.handleSplitCommitment))
+	r.Methods("DELETE").Path("/resources/commitments/{commitmentUUID}").HandlerFunc(handlerFunc(http.StatusNoContent, tv, p.handleDeleteCommitment))
+	r.Methods("PATCH").Path("/resources/commitments/{commitmentUUID}").HandlerFunc(handlerFunc(http.StatusAccepted, tv, p.handlePatchCommitment))
+	r.Methods("POST").Path("/resources/commitments/{commitmentUUID}/split").HandlerFunc(handlerFunc(http.StatusCreated, tv, p.handleSplitCommitment))
 	r.Methods("POST").Path("/resources/commitments/merge").HandlerFunc(handlerFunc(http.StatusCreated, tv, p.handleMergeCommitments))
-	r.Methods("POST").Path("/resources/commitments/{commitment_uuid}/renew").HandlerFunc(handlerFunc(http.StatusAccepted, tv, p.handleRenewCommitment))
-	r.Methods("POST").Path("/resources/commitments/{commitment_uuid}/receive").HandlerFunc(handlerFunc(http.StatusCreated, tv, p.handleReceiveCommitment))
-	r.Methods("POST").Path("/resources/commitments/{commitment_uuid}/convert").HandlerFunc(handlerFunc(http.StatusAccepted, tv, p.handleConvertCommitment))
+	r.Methods("POST").Path("/resources/commitments/{commitmentUUID}/renew").HandlerFunc(handlerFunc(http.StatusAccepted, tv, p.handleRenewCommitment))
+	r.Methods("POST").Path("/resources/commitments/{commitmentUUID}/receive").HandlerFunc(handlerFunc(http.StatusCreated, tv, p.handleReceiveCommitment))
+	r.Methods("POST").Path("/resources/commitments/{commitmentUUID}/convert").HandlerFunc(handlerFunc(http.StatusAccepted, tv, p.handleConvertCommitment))
 	r.Methods("GET").Path("/resources/commitments").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetCommitmentMultiple))
-	r.Methods("GET").Path("/resources/commitments/{commitment_uuid}").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetCommitmentSingle))
+	r.Methods("GET").Path("/resources/commitments/{commitmentUUID}").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetCommitmentSingle))
 
 	r.Methods("GET").Path("/rates/info").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetRatesInfo))
 	r.Methods("GET").Path("/rates/cluster").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetRatesCluster))
 	r.Methods("GET").Path("/rates/domains").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetRatesDomains))
-	r.Methods("GET").Path("/rates/domains/{domain_uuid}").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetRatesDomain))
+	r.Methods("GET").Path("/rates/domains/{domainUUID}").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetRatesDomain))
 	r.Methods("GET").Path("/rates/projects").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetRatesProjects))
-	r.Methods("GET").Path("/rates/projects/{project_uuid}").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetRatesProject))
-	// TODO: when migrating to pathrouter, add a check to ensure that this cannot match endpoints of other options (i.e. service_type != ANY("info", "domains", "projects"))
-	r.Methods("PATCH").Path("/rates/{service_type}/{rate_name}/projects/{project_uuid}").HandlerFunc(handlerFunc(http.StatusNoContent, tv, p.handlePatchRatesProject))
+	r.Methods("GET").Path("/rates/projects/{projectUUID}").HandlerFunc(handlerFunc(http.StatusOK, tv, p.handleGetRatesProject))
+	// TODO: when migrating to pathrouter, add a check to ensure that this cannot match endpoints of other options (i.e. service != ANY("info", "domains", "projects"))
+	r.Methods("PATCH").Path("/rates/{service}/{rate}/projects/{projectUUID}").HandlerFunc(handlerFunc(http.StatusNoContent, tv, p.handlePatchRatesProject))
 }
 
 // Wrapper for request handlers that enforces a structure,
@@ -189,8 +189,8 @@ func (p *v2Provider) checkProjectAccess(ctx context.Context, t *gopherpolicy.Tok
 	switch {
 	case err == nil:
 		t.Context.Request = map[string]string{
-			"domain_uuid":  domain.UUID,
-			"project_uuid": string(projectUUID),
+			"domainUUID":  domain.UUID,
+			"projectUUID": string(projectUUID),
 		}
 		err = t.Enforce(policyRule)
 		if err != nil {
@@ -198,8 +198,8 @@ func (p *v2Provider) checkProjectAccess(ctx context.Context, t *gopherpolicy.Tok
 		}
 	case errors.Is(err, sql.ErrNoRows):
 		t.Context.Request = map[string]string{
-			"domain_uuid":  "unknown",
-			"project_uuid": string(projectUUID),
+			"domainUUID":  "unknown",
+			"projectUUID": string(projectUUID),
 		}
 		err = t.Enforce(policyRule)
 		if err == nil {
@@ -232,8 +232,8 @@ func (p *v2Provider) checkProjectAccessByID(ctx context.Context, t *gopherpolicy
 	case errors.Is(err, sql.ErrNoRows):
 		// defense in depth (should not happen except in case of dirty read)
 		t.Context.Request = map[string]string{
-			"domain_uuid":  "unknown",
-			"project_uuid": "unknown",
+			"domainUUID":  "unknown",
+			"projectUUID": "unknown",
 		}
 		err = t.Enforce(policyRule)
 		if err == nil {
@@ -249,8 +249,8 @@ func (p *v2Provider) checkProjectAccessByID(ctx context.Context, t *gopherpolicy
 	switch {
 	case err == nil:
 		t.Context.Request = map[string]string{
-			"domain_uuid":  domain.UUID,
-			"project_uuid": string(project.UUID),
+			"domainUUID":  domain.UUID,
+			"projectUUID": string(project.UUID),
 		}
 		err = t.Enforce(policyRule)
 		if err != nil {
@@ -259,8 +259,8 @@ func (p *v2Provider) checkProjectAccessByID(ctx context.Context, t *gopherpolicy
 	case errors.Is(err, sql.ErrNoRows):
 		// defense in depth (should not happen except in case of dirty read)
 		t.Context.Request = map[string]string{
-			"domain_uuid":  "unknown",
-			"project_uuid": string(project.UUID),
+			"domainUUID":  "unknown",
+			"projectUUID": string(project.UUID),
 		}
 		err = t.Enforce(policyRule)
 		if err == nil {
@@ -280,7 +280,7 @@ func (p *v2Provider) checkProjectAccessByID(ctx context.Context, t *gopherpolicy
 func (p *v2Provider) checkDomainAccess(ctx context.Context, t *gopherpolicy.Token, domainUUID, policyRule string) (_ reports_v2.DomainScope, err error) {
 	// here, we can do auth first, as we don't need additional data for the check
 	t.Context.Request = map[string]string{
-		"domain_uuid": domainUUID,
+		"domainUUID": domainUUID,
 	}
 	err = t.Enforce(policyRule)
 	if err != nil {
@@ -303,10 +303,10 @@ func (p *v2Provider) checkDomainAccess(ctx context.Context, t *gopherpolicy.Toke
 // It checks authorization and returns the appropriate scope.
 func (p *v2Provider) authenticateInfoRequest(r *http.Request, token *gopherpolicy.Token) (reports_v2.Scope, error) {
 	// determine for which UUIDs we check
-	requestDomainUUID := r.URL.Query().Get("domain_uuid")
-	requestProjectUUID := r.URL.Query().Get("project_uuid")
+	requestDomainUUID := r.URL.Query().Get("domainUUID")
+	requestProjectUUID := r.URL.Query().Get("projectUUID")
 	if requestDomainUUID != "" && requestProjectUUID != "" {
-		return reports_v2.ClusterScope{}, respondwith.CustomStatus(http.StatusBadRequest, errors.New("domain_uuid and project_uuid may not be specified together"))
+		return reports_v2.ClusterScope{}, respondwith.CustomStatus(http.StatusBadRequest, errors.New("domainUUID and projectUUID may not be specified together"))
 	}
 
 	// case 1: requested domain

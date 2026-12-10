@@ -19,6 +19,7 @@ import (
 	"github.com/sapcc/go-api-declarations/limes"
 	limesrates "github.com/sapcc/go-api-declarations/limes/rates"
 	limesresources "github.com/sapcc/go-api-declarations/limes/resources"
+	"github.com/sapcc/go-api-declarations/limitas"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/easypg"
 	"github.com/sapcc/go-bits/httptest"
@@ -932,7 +933,7 @@ func Test_LargeProjectList(t *testing.T) {
 				Projects: map[string][]core.KeystoneProject{"uuid-for-germany": projectsAsConfigured},
 			},
 		},
-		Areas: map[string]core.AreaInfo{
+		Areas: map[limitas.AreaName]core.AreaInfo{
 			"shared":   {DisplayName: "Shared"},
 			"unshared": {DisplayName: "Unshared"},
 		},

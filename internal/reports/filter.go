@@ -53,7 +53,7 @@ func ReadFilter(r *http.Request, cluster *core.Cluster, sis core.ServiceInfoSnap
 
 	for _, dbServiceType := range slices.Sorted(services.Keys()) {
 		srvCfg, _ := cluster.Config.GetLiquidConfigurationForType(dbServiceType)
-		if !apiAreas.matches(srvCfg.Area) {
+		if !apiAreas.matches(string(srvCfg.Area)) {
 			continue
 		}
 

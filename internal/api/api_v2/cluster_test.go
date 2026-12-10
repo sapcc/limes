@@ -82,7 +82,7 @@ func TestV2ClusterResourceReport(t *testing.T) {
 	// scraped_at
 	s.MustDBExec(`UPDATE services SET scraped_at = $1`, s.Clock.Now().UTC())
 
-	// setup some commitments in all states to check the filtering and produce committed_confirmed_unutilized
+	// setup some commitments in all states to check the filtering and produce committedConfirmedUnutilized
 	berlin := s.GetProjectID("berlin")
 	firstCapacityAZOne := s.GetAZResourceID("first", "capacity", "az-one")
 	firstCapacityAZTwo := s.GetAZResourceID("first", "capacity", "az-two")
@@ -113,7 +113,7 @@ func TestV2ClusterResourceReport(t *testing.T) {
 			CreationContextJSON: json.RawMessage(`{}`),
 		})
 	}
-	// create some committed_confirmed_unutilized
+	// create some committedConfirmedUnutilized
 	s.MustDBInsert(&db.ProjectCommitment{
 		UUID:                test.GenerateDummyCommitmentUUID(7),
 		ProjectID:           berlin,
@@ -137,15 +137,15 @@ func TestV2ClusterResourceReport(t *testing.T) {
 	s.TokenValidator.Enforcer.AllowReportSingle = true
 
 	// full result with all options
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/cluster?with=info&with=subcapacities&with=commitment_stats&with=timing").ExpectJSON(t, http.StatusOK,
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/cluster?with=info&with=subcapacities&with=commitmentStats&with=timing").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "all options"))
 
 	var (
 		withoutInfoMods            = []string{"del(.info)"}
-		withoutTimingMods          = []string{`walk(if type == "object" then del(.scraped_at) else . end)`}
+		withoutTimingMods          = []string{`walk(if type == "object" then del(.scrapedAt) else . end)`}
 		withoutSubcapacitiesMods   = []string{`walk(if type == "object" then del(.subcapacities) else . end)`}
-		withoutCommitmentStatsMods = []string{`walk(if type == "object" then del(.committed) else . end)`, `walk(if type == "object" then del(.committed_confirmed_unutilized) else . end)`,
-			`walk(if type == "object" then del(.usage_uncommitted) else . end)`}
+		withoutCommitmentStatsMods = []string{`walk(if type == "object" then del(.committed) else . end)`, `walk(if type == "object" then del(.committedConfirmedUnutilized) else . end)`,
+			`walk(if type == "object" then del(.usageUncommitted) else . end)`}
 	)
 
 	// without any extras
@@ -162,7 +162,7 @@ func TestV2ClusterResourceReport(t *testing.T) {
 			Modify(withoutInfoMods...).
 			Modify(withoutTimingMods...).
 			Modify(withoutCommitmentStatsMods...))
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/cluster?with=commitment_stats").ExpectJSON(t, http.StatusOK,
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/cluster?with=commitmentStats").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "no params").
 			Modify(withoutInfoMods...).
 			Modify(withoutTimingMods...).
@@ -176,8 +176,8 @@ func TestV2ClusterResourceReport(t *testing.T) {
 	// filter by area (second area has resources)
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/cluster?with=info&area=second").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "area filter").
-			Modify("del(.info.service_areas.first)").
-			Modify("del(.cluster_report.service_areas.first)").
+			Modify("del(.info.areas.first)").
+			Modify("del(.clusterReport.areas.first)").
 			Modify(withoutTimingMods...).
 			Modify(withoutSubcapacitiesMods...).
 			Modify(withoutCommitmentStatsMods...))
@@ -185,8 +185,8 @@ func TestV2ClusterResourceReport(t *testing.T) {
 	// filter by service
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/cluster?with=info&service=first").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "service filter").
-			Modify("del(.info.service_areas.second)").
-			Modify("del(.cluster_report.service_areas.second)").
+			Modify("del(.info.areas.second)").
+			Modify("del(.clusterReport.areas.second)").
 			Modify(withoutTimingMods...).
 			Modify(withoutSubcapacitiesMods...).
 			Modify(withoutCommitmentStatsMods...))
@@ -194,10 +194,10 @@ func TestV2ClusterResourceReport(t *testing.T) {
 	// filter by resource
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/cluster?with=info&resource=capacity").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "resource filter").
-			Modify("del(.info.service_areas.first.services.first.categories.first)").
-			Modify("del(.info.service_areas.second.services.second.categories.second)").
-			Modify("del(.cluster_report.service_areas.first.services.first.categories.first)").
-			Modify("del(.cluster_report.service_areas.second.services.second.categories.second)").
+			Modify("del(.info.areas.first.services.first.categories.first)").
+			Modify("del(.info.areas.second.services.second.categories.second)").
+			Modify("del(.clusterReport.areas.first.services.first.categories.first)").
+			Modify("del(.clusterReport.areas.second.services.second.categories.second)").
 			Modify(withoutTimingMods...).
 			Modify(withoutSubcapacitiesMods...).
 			Modify(withoutCommitmentStatsMods...))
@@ -205,10 +205,10 @@ func TestV2ClusterResourceReport(t *testing.T) {
 	// filter by category
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/cluster?with=info&category=foo_category").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "category filter").
-			Modify("del(.info.service_areas.first.services.first.categories.first)").
-			Modify("del(.info.service_areas.second.services.second.categories.second)").
-			Modify("del(.cluster_report.service_areas.first.services.first.categories.first)").
-			Modify("del(.cluster_report.service_areas.second.services.second.categories.second)").
+			Modify("del(.info.areas.first.services.first.categories.first)").
+			Modify("del(.info.areas.second.services.second.categories.second)").
+			Modify("del(.clusterReport.areas.first.services.first.categories.first)").
+			Modify("del(.clusterReport.areas.second.services.second.categories.second)").
 			Modify(withoutTimingMods...).
 			Modify(withoutSubcapacitiesMods...).
 			Modify(withoutCommitmentStatsMods...))
@@ -282,27 +282,27 @@ func TestV2ClusterRateReport(t *testing.T) {
 	// area: this will lead to an empty report, hence the structure is cut off at a higher level!
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/cluster?with=info&area=second").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "area filter").
-			Modify(".cluster_report.service_areas=null").
-			Modify("del(.info.service_areas.first)"))
+			Modify(".clusterReport.areas=null").
+			Modify("del(.info.areas.first)"))
 	// service: also empty report
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/cluster?with=info&service=second").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "service filter").
-			Modify(".cluster_report.service_areas=null").
-			Modify("del(.info.service_areas.first)"))
+			Modify(".clusterReport.areas=null").
+			Modify("del(.info.areas.first)"))
 	// category
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/cluster?with=info&category=foo_category").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "category filter").
-			Modify("del(.cluster_report.service_areas.first.services.first.categories.first)").
-			Modify("del(.info.service_areas.first.services.first.categories.first)"))
+			Modify("del(.clusterReport.areas.first.services.first.categories.first)").
+			Modify("del(.info.areas.first.services.first.categories.first)"))
 	// category - special case: empty category (category = service type)
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/cluster?with=info&category=first").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "category filter - empty category/ equal service type").
-			Modify("del(.cluster_report.service_areas.first.services.first.categories.foo_category)").
-			Modify("del(.info.service_areas.first.services.first.categories.foo_category)").
-			Modify("del(.info.service_areas.second)"))
+			Modify("del(.clusterReport.areas.first.services.first.categories.foo_category)").
+			Modify("del(.info.areas.first.services.first.categories.foo_category)").
+			Modify("del(.info.areas.second)"))
 	// rate
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/cluster?with=info&rate=objects:create").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "rate filter").
-			Modify("del(.cluster_report.service_areas.first.services.first.categories.first)").
-			Modify("del(.info.service_areas.first.services.first.categories.first)"))
+			Modify("del(.clusterReport.areas.first.services.first.categories.first)").
+			Modify("del(.info.areas.first.services.first.categories.first)"))
 }

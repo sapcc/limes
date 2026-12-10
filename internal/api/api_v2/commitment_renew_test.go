@@ -73,16 +73,16 @@ func TestCommitmentRenewHappyPath(t *testing.T) {
 			s.Clock.StepBy(1 * time.Minute)
 			renewedAt := s.Clock.Now()
 
-			// renew #1 with the same duration ("1 hour"), notify_on_confirm=false
+			// renew #1 with the same duration ("1 hour"), notifyOnConfirm=false
 			var uuidRenewed1 liquid.CommitmentUUID
 			renewedExpectedJSON1 := maps.Clone(expectedJSON)
 			renewedExpectedJSON1["uuid"] = jsonmatch.CaptureField(&uuidRenewed1)
 			renewedExpectedJSON1["status"] = "planned"
-			renewedExpectedJSON1["created_at"] = renewedAt.Format(time.RFC3339)
-			renewedExpectedJSON1["updated_at"] = renewedAt.Format(time.RFC3339)
-			renewedExpectedJSON1["expires_at"] = initialExpiresAt.Add(1 * time.Hour).Format(time.RFC3339)
-			renewedExpectedJSON1["confirm_by"] = initialExpiresAt.Format(time.RFC3339)
-			delete(renewedExpectedJSON1, "confirmed_at")
+			renewedExpectedJSON1["createdAt"] = renewedAt.Format(time.RFC3339)
+			renewedExpectedJSON1["updatedAt"] = renewedAt.Format(time.RFC3339)
+			renewedExpectedJSON1["expiresAt"] = initialExpiresAt.Add(1 * time.Hour).Format(time.RFC3339)
+			renewedExpectedJSON1["confirmBy"] = initialExpiresAt.Format(time.RFC3339)
+			delete(renewedExpectedJSON1, "confirmedAt")
 			renewCommitmentAndExpectSuccess(t, s, manager == "liquid", uuidOriginal,
 				map[string]any{"duration": "1 hour"},
 				renewedExpectedJSON1,
@@ -127,23 +127,23 @@ func TestCommitmentRenewHappyPath(t *testing.T) {
 			expiresAt2 := createdAt2.Add(1 * time.Hour)
 			var uuidOriginal2 liquid.CommitmentUUID
 			expectedJSON["uuid"] = jsonmatch.CaptureField(&uuidOriginal2)
-			expectedJSON["created_at"] = createdAt2.Format(time.RFC3339)
-			expectedJSON["confirmed_at"] = createdAt2.Format(time.RFC3339)
-			expectedJSON["expires_at"] = expiresAt2.Format(time.RFC3339)
-			expectedJSON["updated_at"] = createdAt2.Format(time.RFC3339)
+			expectedJSON["createdAt"] = createdAt2.Format(time.RFC3339)
+			expectedJSON["confirmedAt"] = createdAt2.Format(time.RFC3339)
+			expectedJSON["expiresAt"] = expiresAt2.Format(time.RFC3339)
+			expectedJSON["updatedAt"] = createdAt2.Format(time.RFC3339)
 			s.Handler.RespondTo(s.Ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(map[string]any{
-				"amount":            10,
-				"duration":          "1 hour",
-				"project_id":        "uuid-for-paris",
-				"service_type":      "first",
-				"resource_name":     "capacity",
-				"availability_zone": "az-one",
-				"status":            "confirmed",
+				"amount":           10,
+				"duration":         "1 hour",
+				"projectUUID":      "uuid-for-paris",
+				"service":          "first",
+				"resource":         "capacity",
+				"availabilityZone": "az-one",
+				"status":           "confirmed",
 			})).ExpectJSON(t, http.StatusCreated, expectedJSON)
 			s.Auditor.IgnoreEventsUntilNow()
 			tr.DBChanges().Ignore()
 
-			// renew #2 with a longer duration ("2 hours") and notify_on_confirm=true
+			// renew #2 with a longer duration ("2 hours") and notifyOnConfirm=true
 			s.Clock.StepBy(1 * time.Minute)
 			renewedAt2 := s.Clock.Now()
 			var uuidRenewed2 liquid.CommitmentUUID
@@ -151,14 +151,14 @@ func TestCommitmentRenewHappyPath(t *testing.T) {
 			renewedExpectedJSON2["uuid"] = jsonmatch.CaptureField(&uuidRenewed2)
 			renewedExpectedJSON2["status"] = "planned"
 			renewedExpectedJSON2["duration"] = "2 hours"
-			renewedExpectedJSON2["notify_on_confirm"] = true
-			renewedExpectedJSON2["created_at"] = renewedAt2.Format(time.RFC3339)
-			renewedExpectedJSON2["updated_at"] = renewedAt2.Format(time.RFC3339)
-			renewedExpectedJSON2["expires_at"] = expiresAt2.Add(2 * time.Hour).Format(time.RFC3339)
-			renewedExpectedJSON2["confirm_by"] = expiresAt2.Format(time.RFC3339)
-			delete(renewedExpectedJSON2, "confirmed_at")
+			renewedExpectedJSON2["notifyOnConfirm"] = true
+			renewedExpectedJSON2["createdAt"] = renewedAt2.Format(time.RFC3339)
+			renewedExpectedJSON2["updatedAt"] = renewedAt2.Format(time.RFC3339)
+			renewedExpectedJSON2["expiresAt"] = expiresAt2.Add(2 * time.Hour).Format(time.RFC3339)
+			renewedExpectedJSON2["confirmBy"] = expiresAt2.Format(time.RFC3339)
+			delete(renewedExpectedJSON2, "confirmedAt")
 			renewCommitmentAndExpectSuccess(t, s, manager == "liquid", uuidOriginal2,
-				map[string]any{"duration": "2 hours", "notify_on_confirm": true},
+				map[string]any{"duration": "2 hours", "notifyOnConfirm": true},
 				renewedExpectedJSON2,
 				func() cadf.Resource {
 					return cadf.Resource{
@@ -228,20 +228,20 @@ func TestCommitmentRenewErrors(t *testing.T) {
 			var uuidPlanned liquid.CommitmentUUID
 			expectedJSON["uuid"] = jsonmatch.CaptureField(&uuidPlanned)
 			expectedJSON["status"] = "planned"
-			expectedJSON["created_at"] = plannedAt.Format(time.RFC3339)
-			expectedJSON["updated_at"] = plannedAt.Format(time.RFC3339)
-			expectedJSON["confirm_by"] = plannedAt.Add(1 * time.Hour).Format(time.RFC3339)
-			expectedJSON["expires_at"] = plannedAt.Add(1 * time.Hour).Add(1 * time.Hour).Format(time.RFC3339)
-			delete(expectedJSON, "confirmed_at")
+			expectedJSON["createdAt"] = plannedAt.Format(time.RFC3339)
+			expectedJSON["updatedAt"] = plannedAt.Format(time.RFC3339)
+			expectedJSON["confirmBy"] = plannedAt.Add(1 * time.Hour).Format(time.RFC3339)
+			expectedJSON["expiresAt"] = plannedAt.Add(1 * time.Hour).Add(1 * time.Hour).Format(time.RFC3339)
+			delete(expectedJSON, "confirmedAt")
 			s.Handler.RespondTo(s.Ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(map[string]any{
-				"amount":            10,
-				"duration":          "1 hour",
-				"project_id":        "uuid-for-paris",
-				"service_type":      "first",
-				"resource_name":     "capacity",
-				"availability_zone": "az-one",
-				"status":            "planned",
-				"confirm_by":        plannedAt.Add(1 * time.Hour).Format(time.RFC3339),
+				"amount":           10,
+				"duration":         "1 hour",
+				"projectUUID":      "uuid-for-paris",
+				"service":          "first",
+				"resource":         "capacity",
+				"availabilityZone": "az-one",
+				"status":           "planned",
+				"confirmBy":        plannedAt.Add(1 * time.Hour).Format(time.RFC3339),
 			})).ExpectJSON(t, http.StatusCreated, expectedJSON)
 			s.Auditor.IgnoreEventsUntilNow()
 			tr.DBChanges().Ignore()
@@ -250,7 +250,7 @@ func TestCommitmentRenewErrors(t *testing.T) {
 			})
 
 			// in transfer: set uuidOriginal to public transfer, then try to renew
-			s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+string(uuidOriginal), httptest.WithJSONBody(map[string]any{"transfer_status": "public"})).
+			s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+string(uuidOriginal), httptest.WithJSONBody(map[string]any{"transferStatus": "public"})).
 				ExpectStatus(t, http.StatusAccepted)
 			tr.DBChanges().Ignore()
 			s.Auditor.IgnoreEventsUntilNow()
@@ -258,7 +258,7 @@ func TestCommitmentRenewErrors(t *testing.T) {
 				r.ExpectText(t, http.StatusBadRequest, "commitment renewal is only allowed for commitments which are not in transfer\n")
 			})
 			// revert transfer status
-			s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+string(uuidOriginal), httptest.WithJSONBody(map[string]any{"transfer_status": ""})).
+			s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+string(uuidOriginal), httptest.WithJSONBody(map[string]any{"transferStatus": ""})).
 				ExpectStatus(t, http.StatusAccepted)
 			tr.DBChanges().Ignore()
 			s.Auditor.IgnoreEventsUntilNow()
@@ -276,19 +276,19 @@ func TestCommitmentRenewErrors(t *testing.T) {
 			expectedJSON["uuid"] = jsonmatch.CaptureField(&uuidYear)
 			expectedJSON["status"] = "confirmed"
 			expectedJSON["duration"] = "1 year"
-			expectedJSON["created_at"] = nowForYearCommitment.Format(time.RFC3339)
-			expectedJSON["confirmed_at"] = nowForYearCommitment.Format(time.RFC3339)
-			expectedJSON["updated_at"] = nowForYearCommitment.Format(time.RFC3339)
-			expectedJSON["expires_at"] = expiresAtYear.Format(time.RFC3339)
-			delete(expectedJSON, "confirm_by")
+			expectedJSON["createdAt"] = nowForYearCommitment.Format(time.RFC3339)
+			expectedJSON["confirmedAt"] = nowForYearCommitment.Format(time.RFC3339)
+			expectedJSON["updatedAt"] = nowForYearCommitment.Format(time.RFC3339)
+			expectedJSON["expiresAt"] = expiresAtYear.Format(time.RFC3339)
+			delete(expectedJSON, "confirmBy")
 			s.Handler.RespondTo(s.Ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(map[string]any{
-				"amount":            10,
-				"duration":          "1 year",
-				"project_id":        "uuid-for-paris",
-				"service_type":      "first",
-				"resource_name":     "capacity",
-				"availability_zone": "az-one",
-				"status":            "confirmed",
+				"amount":           10,
+				"duration":         "1 year",
+				"projectUUID":      "uuid-for-paris",
+				"service":          "first",
+				"resource":         "capacity",
+				"availabilityZone": "az-one",
+				"status":           "confirmed",
 			})).ExpectJSON(t, http.StatusCreated, expectedJSON)
 			s.Auditor.IgnoreEventsUntilNow()
 			tr.DBChanges().Ignore()

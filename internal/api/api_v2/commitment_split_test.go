@@ -82,19 +82,19 @@ func TestCommitmentSplitHappyPaths(t *testing.T) {
 			newCreatedAt := s.Clock.Now()
 			var uuidNew1, uuidNew2, uuidNew3 liquid.CommitmentUUID
 			commonSplitResult := jsonmatch.Object{
-				"duration":          "1 hour",
-				"project_id":        "uuid-for-paris",
-				"service_type":      "first",
-				"resource_name":     "capacity",
-				"availability_zone": "az-one",
-				"status":            "confirmed",
-				"created_at":        newCreatedAt.Format(time.RFC3339),
-				"creator_uuid":      "uuid-for-alice",
-				"creator_name":      "alice@Default",
-				"can_be_deleted":    true,
-				"confirmed_at":      initialCreatedAt.Format(time.RFC3339),
-				"expires_at":        initialExpiresAt.Format(time.RFC3339),
-				"updated_at":        newCreatedAt.Format(time.RFC3339),
+				"duration":         "1 hour",
+				"projectUUID":      "uuid-for-paris",
+				"service":          "first",
+				"resource":         "capacity",
+				"availabilityZone": "az-one",
+				"status":           "confirmed",
+				"createdAt":        newCreatedAt.Format(time.RFC3339),
+				"creatorUUID":      "uuid-for-alice",
+				"creatorName":      "alice@Default",
+				"canBeDeleted":     true,
+				"confirmedAt":      initialCreatedAt.Format(time.RFC3339),
+				"expiresAt":        initialExpiresAt.Format(time.RFC3339),
+				"updatedAt":        newCreatedAt.Format(time.RFC3339),
 			}
 			o1 := maps.Clone(commonSplitResult)
 			o1["uuid"] = jsonmatch.CaptureField(&uuidNew1)
@@ -164,16 +164,16 @@ func TestCommitmentSplitHappyPaths(t *testing.T) {
 			var uuidNew4, uuidNew5, uuidNew6 liquid.CommitmentUUID
 			o1["uuid"] = jsonmatch.CaptureField(&uuidNew4)
 			o1["amount"] = 2
-			o1["created_at"] = newCreatedAt.Format(time.RFC3339)
-			o1["updated_at"] = newCreatedAt.Format(time.RFC3339)
+			o1["createdAt"] = newCreatedAt.Format(time.RFC3339)
+			o1["updatedAt"] = newCreatedAt.Format(time.RFC3339)
 			o2["uuid"] = jsonmatch.CaptureField(&uuidNew5)
 			o2["amount"] = 2
-			o2["created_at"] = newCreatedAt.Format(time.RFC3339)
-			o2["updated_at"] = newCreatedAt.Format(time.RFC3339)
+			o2["createdAt"] = newCreatedAt.Format(time.RFC3339)
+			o2["updatedAt"] = newCreatedAt.Format(time.RFC3339)
 			o3["uuid"] = jsonmatch.CaptureField(&uuidNew6)
 			o3["amount"] = 2
-			o3["created_at"] = newCreatedAt.Format(time.RFC3339)
-			o3["updated_at"] = newCreatedAt.Format(time.RFC3339)
+			o3["createdAt"] = newCreatedAt.Format(time.RFC3339)
+			o3["updatedAt"] = newCreatedAt.Format(time.RFC3339)
 			expectedJSON = jsonmatch.Object{"commitments": jsonmatch.Array{o1, o2, o3}}
 			auditTargetFunc = func() cadf.Resource {
 				return cadf.Resource{
@@ -268,7 +268,7 @@ func TestCommitmentSplitErrors(t *testing.T) {
 			})
 
 			// commitment in transfer cannot be split
-			s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+string(uuidOriginal), httptest.WithJSONBody(map[string]any{"transfer_status": "public"})).
+			s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+string(uuidOriginal), httptest.WithJSONBody(map[string]any{"transferStatus": "public"})).
 				ExpectStatus(t, http.StatusAccepted)
 			tr.DBChanges().Ignore()
 			s.Auditor.IgnoreEventsUntilNow()
