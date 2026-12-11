@@ -6,6 +6,7 @@ package api_v2
 import (
 	"context"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
@@ -74,7 +75,7 @@ func (p *v2Provider) handlePostNewCommitment(r *http.Request, token *gopherpolic
 	}
 
 	// prepare commitment and commitment request
-	creationContextJSON, err := json.Marshal(db.CommitmentWorkflowContext{Reason: db.CommitmentReasonCreate})
+	creationContextJSON, err := jsonv2.Marshal(db.CommitmentWorkflowContext{Reason: db.CommitmentReasonCreate})
 	if err != nil {
 		return none, err
 	}

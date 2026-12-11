@@ -5,6 +5,7 @@ package api_v2_test
 
 import (
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"maps"
 	"net/http"
 	"testing"
@@ -50,7 +51,7 @@ func splitCommitmentAndExpectSuccess(t *testing.T, s test.Setup, liquidHandlesCo
 	if liquidHandlesCommitments {
 		// check that the mock liquid saw the correct CommitmentChangeRequest
 		// (the same as inside the audit event payload)
-		actualCCR := must.Return(json.Marshal(mockLiquid.LastCommitmentChangeRequest))
+		actualCCR := must.Return(jsonv2.Marshal(mockLiquid.LastCommitmentChangeRequest))
 		var expectedCCR jsonmatch.Object
 		must.SucceedT(t, json.Unmarshal([]byte(target.Attachments[0].Content.(string)), &expectedCCR))
 		for _, diff := range expectedCCR.DiffAgainst(actualCCR) {

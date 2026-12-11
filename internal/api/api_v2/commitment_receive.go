@@ -6,6 +6,7 @@ package api_v2
 import (
 	"database/sql"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"net/http"
 	"time"
@@ -103,7 +104,7 @@ func (p *v2Provider) handleReceiveCommitment(r *http.Request, token *gopherpolic
 			RelatedCommitmentIDs:   []db.ProjectCommitmentID{c.ID},
 			RelatedCommitmentUUIDs: []liquid.CommitmentUUID{c.UUID},
 		}
-		buf, err := json.Marshal(receiveContext)
+		buf, err := jsonv2.Marshal(receiveContext)
 		if err != nil {
 			return err
 		}
@@ -256,7 +257,7 @@ func (p *v2Provider) handleReceiveCommitment(r *http.Request, token *gopherpolic
 			RelatedCommitmentIDs:   supersedeCommitmentIDs,
 			RelatedCommitmentUUIDs: supersedeCommitmentUUIDs,
 		}
-		buf, err = json.Marshal(supersedeContext)
+		buf, err = jsonv2.Marshal(supersedeContext)
 		if err != nil {
 			return err
 		}

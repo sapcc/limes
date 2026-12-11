@@ -7,6 +7,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
@@ -137,7 +138,7 @@ func (p *v2Provider) validateCommittability(path db.AZResourcePath, scope report
 		return
 	}
 	if !slices.Contains(behavior.Durations, duration) {
-		buf := must.Return(json.Marshal(behavior.Durations)) // panic on error is acceptable here, marshals should never fail
+		buf := must.Return(jsonv2.Marshal(behavior.Durations)) // panic on error is acceptable here, marshals should never fail
 		msg := scopeDescription + "unacceptable commitment duration for this resource; acceptable values: " + string(buf)
 		err = respondwith.CustomStatus(http.StatusUnprocessableEntity, errors.New(msg))
 		return
@@ -330,7 +331,7 @@ func buildSplitCommitments(c db.ProjectCommitment, amounts []uint64, now time.Ti
 		RelatedCommitmentIDs:   []db.ProjectCommitmentID{c.ID},
 		RelatedCommitmentUUIDs: []liquid.CommitmentUUID{c.UUID},
 	}
-	buf, err := json.Marshal(creationContext)
+	buf, err := jsonv2.Marshal(creationContext)
 	if err != nil {
 		return nil, err
 	}

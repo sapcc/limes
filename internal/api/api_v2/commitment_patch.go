@@ -5,7 +5,7 @@ package api_v2
 
 import (
 	"database/sql"
-	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"net/http"
 	"slices"
@@ -97,7 +97,7 @@ func (p *v2Provider) handlePatchCommitment(r *http.Request, token *gopherpolicy.
 				return nil // skip work because there is nothing to do
 			}
 			if !slices.Contains(behavior.Durations, newDuration) {
-				buf := must.Return(json.Marshal(behavior.Durations)) // panic on error is acceptable here, marshals should never fail
+				buf := must.Return(jsonv2.Marshal(behavior.Durations)) // panic on error is acceptable here, marshals should never fail
 				msg := "unacceptable commitment duration for this resource; acceptable values: " + string(buf)
 				return respondwith.CustomStatus(http.StatusBadRequest, errors.New(msg))
 			}

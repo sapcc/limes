@@ -5,9 +5,11 @@ package api_v2_test
 
 import (
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"maps"
 	"net/http"
 	"reflect"
+	"regexp"
 	"testing"
 	"time"
 
@@ -108,7 +110,7 @@ func createCommitmentAndExpectSuccess(t *testing.T, s test.Setup, tr *easypg.Tra
 	if liquidHandlesCommitments {
 		// check that the mock liquid saw the correct CommitmentChangeRequest
 		// (the same as inside the audit event payload)
-		actualCCR := must.Return(json.Marshal(mockLiquid.LastCommitmentChangeRequest))
+		actualCCR := must.Return(jsonv2.Marshal(mockLiquid.LastCommitmentChangeRequest))
 		var expectedCCR jsonmatch.Object
 		must.SucceedT(t, json.Unmarshal([]byte(target.Attachments[0].Content.(string)), &expectedCCR))
 		for _, diff := range expectedCCR.DiffAgainst(actualCCR) {
@@ -522,7 +524,10 @@ func TestCommitmentCreateValidationErrors(t *testing.T) {
 		"availabilityZone": "az-one",
 		"status":           "confirmed",
 	}, func(r httptest.Response) {
-		r.ExpectText(t, http.StatusBadRequest, "request body is not valid JSON: json: cannot unmarshal number -42 into Go struct field CommitmentRequest.amount of type uint64\n")
+		r.ExpectStatus(t, http.StatusBadRequest)
+		if !must.ReturnT(regexp.MatchString("request body is not valid JSON: .* unmarshal JSON number -42 into Go uint64 within \"/amount\": invalid syntax\n", r.BodyString()))(t) {
+			t.Errorf("did not match the regex: %s", r.BodyString())
+		}
 	})
 	createCommitmentAndExpectError(t, s, tr, map[string]any{
 		"amount":           0,

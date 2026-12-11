@@ -6,6 +6,7 @@ package api_v2_test
 import (
 	"encoding/json"
 	"net/http"
+	"regexp"
 	"testing"
 	"time"
 
@@ -619,7 +620,12 @@ func TestV2ProjectPatchResource(t *testing.T) {
 	// error case: value below -1
 	s.Handler.RespondTo(s.Ctx, "PATCH "+thingsPath, httptest.WithJSONBody(map[string]any{
 		"maxQuota": -2,
-	})).ExpectText(t, http.StatusBadRequest, "request body is not valid JSON: Uint64OrNegativeOne must be >= -1 (was -2)\n")
+	})).Expect(func(r httptest.Response) {
+		r.ExpectStatus(t, http.StatusBadRequest)
+		if !must.ReturnT(regexp.MatchString("request body is not valid JSON: .* unmarshal into Go limitas.Uint64OrNegativeOne within \"/maxQuota\": Uint64OrNegativeOne must be >= -1 \\(was -2\\)\n", r.BodyString()))(t) {
+			t.Errorf("did not match the regex: %s", r.BodyString())
+		}
+	})
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
