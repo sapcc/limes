@@ -478,7 +478,7 @@ func TestCommitmentLifecycleWithDelayedConfirmation(t *testing.T) {
 							{
 								UUID:      "00000000-0000-0000-0000-000000000002",
 								OldStatus: Some(liquid.CommitmentStatusPlanned),
-								NewStatus: None[liquid.CommitmentStatus](),
+								NewStatus: Some(liquid.CommitmentStatusDeleted),
 								Amount:    20,
 								ConfirmBy: Some(s.Clock.Now().Add(12 * day)),
 								ExpiresAt: s.Clock.Now().Add(12 * day).Add(2 * time.Hour),
@@ -578,7 +578,7 @@ func TestCommitmentLifecycleWithDelayedConfirmation(t *testing.T) {
 							{
 								UUID:      test.GenerateDummyCommitmentUUID(3),
 								OldStatus: Some(liquid.CommitmentStatusPlanned),
-								NewStatus: None[liquid.CommitmentStatus](),
+								NewStatus: Some(liquid.CommitmentStatusDeleted),
 								Amount:    30,
 								ConfirmBy: Some(s.Clock.Now().Add(14 * day)),
 								ExpiresAt: s.Clock.Now().Add(14 * day).Add(2 * time.Hour),
@@ -627,7 +627,7 @@ func TestCommitmentLifecycleWithDelayedConfirmation(t *testing.T) {
 							{
 								UUID:      "00000000-0000-0000-0000-000000000001",
 								OldStatus: Some(liquid.CommitmentStatusConfirmed),
-								NewStatus: None[liquid.CommitmentStatus](),
+								NewStatus: Some(liquid.CommitmentStatusDeleted),
 								Amount:    10,
 								ConfirmBy: Some(s.Clock.Now().Add(11 * day).Add(21 * time.Hour)),
 								ExpiresAt: s.Clock.Now().Add(2 * time.Hour),
@@ -1769,7 +1769,7 @@ func Test_TransferCommitment(t *testing.T) {
 							{
 								UUID:      "00000000-0000-0000-0000-000000000001",
 								OldStatus: Some(liquid.CommitmentStatusConfirmed),
-								NewStatus: None[liquid.CommitmentStatus](),
+								NewStatus: Some(liquid.CommitmentStatusDeleted),
 								Amount:    10,
 								ExpiresAt: s.Clock.Now().Add(1 * time.Hour),
 							},
@@ -1843,7 +1843,7 @@ func Test_TransferCommitment(t *testing.T) {
 							{
 								UUID:      "00000000-0000-0000-0000-000000000002",
 								OldStatus: Some(liquid.CommitmentStatusConfirmed),
-								NewStatus: None[liquid.CommitmentStatus](),
+								NewStatus: Some(liquid.CommitmentStatusDeleted),
 								Amount:    9,
 								ExpiresAt: s.Clock.Now().Add(1 * time.Hour),
 							},
@@ -1966,6 +1966,7 @@ func Test_TransferCommitmentForbiddenByCapacityCheck(t *testing.T) {
 							{
 								UUID:      "00000000-0000-0000-0000-000000000001",
 								OldStatus: Some(liquid.CommitmentStatusConfirmed),
+								NewStatus: Some(liquid.CommitmentStatusDeleted),
 								Amount:    10,
 								ExpiresAt: s.Clock.Now().Add(1 * time.Hour),
 							},

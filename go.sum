@@ -106,8 +106,8 @@ github.com/rabbitmq/amqp091-go v1.17.0 h1:6KmTqrnJq93cGIE3Q3UnXgsqw6NtLu8MNfFoIb
 github.com/rabbitmq/amqp091-go v1.17.0/go.mod h1:Hy4jKW5kQART1u+JkDTF9YYOQUHXqMuhrgxOEeS7G4o=
 github.com/rs/cors v1.11.1 h1:eU3gRzXLRK57F5rKMGMZURNdIG4EoAmX8k94r9wXWHA=
 github.com/rs/cors v1.11.1/go.mod h1:XyqrcTp5zjWr1wsJ8PIRZssZ8b/WMcMf71DJnit4EMU=
-github.com/sapcc/go-api-declarations v1.25.1 h1:Lrbf8TZY/ARg0J9IrlrObqnXjrzSzmYKQd/L/a71Lsg=
-github.com/sapcc/go-api-declarations v1.25.1/go.mod h1:bJkK8wphzlmUmN5lxBv8BbfxUXMOkW+UiC10xBHXsFs=
+github.com/sapcc/go-api-declarations v1.25.2-0.20261211100959-29112954b444 h1:U/Lz+dwuB68fRKnL/RjT9NKPUJy0g0pfoij51D0etfs=
+github.com/sapcc/go-api-declarations v1.25.2-0.20261211100959-29112954b444/go.mod h1:xY0s3Un988pSX5Jh2QRaj7a0d8MQuuWQeNFVjtkJxeU=
 github.com/sapcc/go-bits v0.0.0-20261210170130-49c6c2318063 h1:smFmyaGmqyXc/lNUXWmMjnnkmYhGKc0SlG4v9QYk0Po=
 github.com/sapcc/go-bits v0.0.0-20261210170130-49c6c2318063/go.mod h1:XQe6xOsaN1jj6GXNG2LIMJUXQDBEHlIA+iiSS9HfCic=
 github.com/sergi/go-diff v1.4.5 h1:3LvhZn2aCAWagLwIhga3BZiEZ82j5+oQ0vKDwkhjHCI=

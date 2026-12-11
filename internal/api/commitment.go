@@ -1126,7 +1126,7 @@ func (p *v1Provider) DeleteProjectCommitment(w http.ResponseWriter, r *http.Requ
 							{
 								UUID:      dbCommitment.UUID,
 								OldStatus: Some(dbCommitment.Status),
-								NewStatus: None[liquid.CommitmentStatus](),
+								NewStatus: Some(liquid.CommitmentStatusDeleted),
 								Amount:    dbCommitment.Amount,
 								ConfirmBy: dbCommitment.ConfirmBy,
 								ExpiresAt: dbCommitment.ExpiresAt,
@@ -1621,7 +1621,7 @@ func (p *v1Provider) TransferCommitment(w http.ResponseWriter, r *http.Request) 
 							{
 								UUID:      dbCommitment.UUID,
 								OldStatus: Some(dbCommitment.Status),
-								NewStatus: None[liquid.CommitmentStatus](),
+								NewStatus: Some(liquid.CommitmentStatusDeleted),
 								Amount:    dbCommitment.Amount,
 								ConfirmBy: dbCommitment.ConfirmBy,
 								ExpiresAt: dbCommitment.ExpiresAt,

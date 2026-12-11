@@ -81,7 +81,7 @@ func generateDeleteCCR(uuid liquid.CommitmentUUID, expiresAt time.Time) liquid.C
 						TotalConfirmedBefore: 10, TotalConfirmedAfter: 0, TotalGuaranteedBefore: 0, TotalGuaranteedAfter: 0, Commitments: []liquid.Commitment{{
 							UUID:      uuid,
 							OldStatus: Some(liquid.CommitmentStatusConfirmed),
-							NewStatus: None[liquid.CommitmentStatus](),
+							NewStatus: Some(liquid.CommitmentStatusDeleted),
 							Amount:    10,
 							ExpiresAt: expiresAt,
 						}},

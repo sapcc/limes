@@ -342,7 +342,7 @@ func (t richCommitmentEventTarget) targetUUID() (result liquid.CommitmentUUID) {
 				if onlyOneProject && onlyOneResource && i == 0 {
 					return result
 				}
-				if onlyOneProject && !onlyOneResource && i == 0 && commitment.OldStatus.IsSome() && commitment.NewStatus.IsSome() {
+				if onlyOneProject && !onlyOneResource && i == 0 && commitment.OldStatus.IsSome() {
 					return result
 				}
 				if !onlyOneProject && t.ProjectID == project {
