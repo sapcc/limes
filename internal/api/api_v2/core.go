@@ -4,11 +4,10 @@
 package api_v2
 
 import (
-	"bytes"
 	"cmp"
 	"context"
 	"database/sql"
-	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
@@ -131,9 +130,8 @@ func handlerFunc[T any](successCode int, tv gopherpolicy.Validator, action func(
 	}
 }
 
-// parseRequestBodyAs unmarshals a JSON-encoded request body.
+// parseRequestBodyAs unmarshals a JSON-encoded request body using encoding/json/v2.
 func parseRequestBodyAs[T any](r *http.Request) (T, error) {
-	// TODO: With how clever this function is now, it probably should be in go-bits.
 	var result T
 
 	// To guard against complexity attacks using extremely large request bodies,
@@ -150,25 +148,10 @@ func parseRequestBodyAs[T any](r *http.Request) (T, error) {
 		return result, respondwith.CustomStatus(http.StatusRequestEntityTooLarge, err)
 	}
 
-	dec := json.NewDecoder(bytes.NewReader(buf))
-	dec.DisallowUnknownFields()
-	err = dec.Decode(&result)
+	err = jsonv2.Unmarshal(buf, &result, jsonv2.RejectUnknownMembers(true))
 	if err != nil {
 		return result, respondwith.CustomStatus(http.StatusBadRequest,
 			fmt.Errorf("request body is not valid JSON: %w", err),
-		)
-	}
-
-	// Decoder.Decode() only reads until the end of a JSON payload, which may be before the end of `buf`;
-	// complain if there is anything of substance after the JSON payload (e.g. another JSON payload)
-	remainder, err := io.ReadAll(dec.Buffered())
-	if err != nil {
-		// defense in depth: reading from a buffer should never fail
-		return result, fmt.Errorf("unexpected error when checking buffer remains in parseRequestBodyAs: %w", err)
-	}
-	if len(bytes.TrimSpace(remainder)) > 0 {
-		return result, respondwith.CustomStatus(http.StatusBadRequest,
-			fmt.Errorf("request body contains %d unexpected bytes after the JSON payload", len(remainder)),
 		)
 	}
 

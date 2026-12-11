@@ -6,6 +6,7 @@ package api_v2
 import (
 	"database/sql"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"net/http"
 
 	"github.com/gorilla/mux"
@@ -147,7 +148,7 @@ func (p *v2Provider) handleSplitCommitment(r *http.Request, token *gopherpolicy.
 			RelatedCommitmentIDs:   splitCommitmentIDs,
 			RelatedCommitmentUUIDs: splitCommitmentUUIDs,
 		}
-		buf, err := json.Marshal(supersedeContext)
+		buf, err := jsonv2.Marshal(supersedeContext)
 		if err != nil {
 			return err
 		}

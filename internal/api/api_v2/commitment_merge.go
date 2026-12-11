@@ -6,6 +6,7 @@ package api_v2
 import (
 	"database/sql"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"net/http"
 
@@ -93,7 +94,7 @@ func (p *v2Provider) handleMergeCommitments(r *http.Request, token *gopherpolicy
 			RelatedCommitmentIDs:   commitmentIDs,
 			RelatedCommitmentUUIDs: commitmentUUIDs,
 		}
-		creationBuf, err := json.Marshal(creationContext)
+		creationBuf, err := jsonv2.Marshal(creationContext)
 		if err != nil {
 			return err
 		}
@@ -164,7 +165,7 @@ func (p *v2Provider) handleMergeCommitments(r *http.Request, token *gopherpolicy
 			RelatedCommitmentIDs:   []db.ProjectCommitmentID{mergedCommitment.ID},
 			RelatedCommitmentUUIDs: []liquid.CommitmentUUID{mergedCommitment.UUID},
 		}
-		supersedeBuf, err := json.Marshal(supersedeContext)
+		supersedeBuf, err := jsonv2.Marshal(supersedeContext)
 		if err != nil {
 			return err
 		}

@@ -6,6 +6,7 @@ package api_v2
 import (
 	"database/sql"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"errors"
 	"fmt"
 	"net/http"
@@ -60,7 +61,7 @@ func (p *v2Provider) handleRenewCommitment(r *http.Request, token *gopherpolicy.
 		behavior := p.Cluster.CommitmentBehaviorForResourcePath(azRes.Path.Resource()).ForDomain(scope.Domain.Name)
 
 		if !slices.Contains(behavior.Durations, req.Duration) {
-			buf := must.Return(json.Marshal(behavior.Durations)) // panic on error is acceptable here, marshals should never fail
+			buf := must.Return(jsonv2.Marshal(behavior.Durations)) // panic on error is acceptable here, marshals should never fail
 			msg := "unacceptable commitment duration for this resource; acceptable values: " + string(buf)
 			return respondwith.CustomStatus(http.StatusBadRequest, errors.New(msg))
 		}
@@ -87,7 +88,7 @@ func (p *v2Provider) handleRenewCommitment(r *http.Request, token *gopherpolicy.
 			RelatedCommitmentIDs:   []db.ProjectCommitmentID{c.ID},
 			RelatedCommitmentUUIDs: []liquid.CommitmentUUID{c.UUID},
 		}
-		buf, err := json.Marshal(creationContext)
+		buf, err := jsonv2.Marshal(creationContext)
 		if err != nil {
 			return err
 		}
@@ -160,7 +161,7 @@ func (p *v2Provider) handleRenewCommitment(r *http.Request, token *gopherpolicy.
 			RelatedCommitmentIDs:   []db.ProjectCommitmentID{renewedCommitment.ID},
 			RelatedCommitmentUUIDs: []liquid.CommitmentUUID{renewedCommitment.UUID},
 		}
-		buf, err = json.Marshal(renewContext)
+		buf, err = jsonv2.Marshal(renewContext)
 		if err != nil {
 			return err
 		}

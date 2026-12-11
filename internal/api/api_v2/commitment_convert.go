@@ -6,6 +6,7 @@ package api_v2
 import (
 	"database/sql"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"net/http"
 
@@ -107,7 +108,7 @@ func (p *v2Provider) handleConvertCommitment(r *http.Request, token *gopherpolic
 			RelatedCommitmentIDs:   []db.ProjectCommitmentID{c.ID},
 			RelatedCommitmentUUIDs: []liquid.CommitmentUUID{c.UUID},
 		}
-		buf, err := json.Marshal(convertContext)
+		buf, err := jsonv2.Marshal(convertContext)
 		if err != nil {
 			return err
 		}
@@ -209,7 +210,7 @@ func (p *v2Provider) handleConvertCommitment(r *http.Request, token *gopherpolic
 			RelatedCommitmentIDs:   supersedeCommitmentIDs,
 			RelatedCommitmentUUIDs: supersedeCommitmentUUIDs,
 		}
-		buf, err = json.Marshal(supersedeContext)
+		buf, err = jsonv2.Marshal(supersedeContext)
 		if err != nil {
 			return err
 		}

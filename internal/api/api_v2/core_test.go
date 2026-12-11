@@ -38,13 +38,13 @@ func TestRequestBodyParsing(t *testing.T) {
 	s.Handler.RespondTo(ctx, "POST /v2/resources/commitments/new",
 		httptest.WithHeader("Content-Type", "application/json"),
 		httptest.WithBody(strings.NewReader("I need more quota kthxbye")),
-	).ExpectText(t, http.StatusBadRequest, "request body is not valid JSON: invalid character 'I' looking for beginning of value\n")
+	).ExpectText(t, http.StatusBadRequest, "request body is not valid JSON: jsontext: invalid character 'I' at start of value\n")
 
 	// multiple JSON payloads in request body
 	s.Handler.RespondTo(ctx, "POST /v2/resources/commitments/new",
 		httptest.WithHeader("Content-Type", "application/json"),
 		httptest.WithBody(strings.NewReader(`{"service":"first"}{"resource":"second"}`)),
-	).ExpectText(t, http.StatusBadRequest, "request body contains 21 unexpected bytes after the JSON payload\n")
+	).ExpectText(t, http.StatusBadRequest, "request body is not valid JSON: jsontext: invalid character '{' after top-level value after offset 19\n")
 }
 
 func TestDomainNameSeparation(t *testing.T) {
