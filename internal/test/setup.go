@@ -288,6 +288,7 @@ func NewSetup(t *testing.T, opts ...SetupOption) Setup {
 		AllowResourceUpdate:        true,
 		AllowResourceUpdateAdmin:   true,
 		AllowRateUpdate:            true,
+		AllowScrapeErrors:          true,
 	}
 	s.mockUserIdentity = map[string]string{
 		"user_id":             "uuid-for-alice",

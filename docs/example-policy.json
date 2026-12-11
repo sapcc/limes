@@ -36,12 +36,14 @@
     "v2_domain_viewer":  "rule:v2_cluster_viewer or (rule:v2_domain_scope and role:resource_viewer) or rule:v2_domain_admin",
     "v2_project_admin":  "rule:v2_domain_admin or (rule:v2_project_scope and role:resource_admin)",
     "v2_project_viewer": "rule:v2_domain_viewer or (rule:v2_project_scope and role:resource_viewer) or rule:v2_project_admin",
+    "v2_validation_user": "project_name:service and project_domain_name:Default and user_name:limes-validation and user_domain_name:Default",
 
-    "v2:meta:no_error_obfuscation": "rule:v2_cluster_admin",
+    "v2:meta:no_error_obfuscation": "rule:v2_cluster_admin or rule:v2_validation_user",
 
     "v2:cluster:report_availability": "rule:v2_cluster_viewer",
     "v2:cluster:report_single": "rule:v2_cluster_viewer",
-    "v2:cluster:validation": "project_name:service and project_domain_name:Default and user_name:limes-validation and user_domain_name:Default",
+    "v2:cluster:scrape_errors": "rule:v2_cluster_admin",
+    "v2:cluster:validation": "rule:v2_validation_user",
 
     "v2:domain:report_availability": "rule:v2_domain_viewer",
     "v2:domain:report_multiple": "rule:v2_cluster_viewer",
