@@ -107,7 +107,9 @@
                   "objects:create": {
                     "azs": {
                       "any": {
-                        "usage": 15
+                        "usage": 15,
+                        "globalLimit": 5000,
+                        "globalWindow": "1s"
                       }
                     }
                   }

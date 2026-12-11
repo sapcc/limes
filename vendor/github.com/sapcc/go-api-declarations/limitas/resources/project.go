@@ -11,7 +11,7 @@ import (
 	"github.com/sapcc/go-api-declarations/limitas"
 )
 
-// ProjectGetResponse is the response type for GET /v2/resources/projects and GET /v2/resources/projects/:project_uuid.
+// ProjectGetResponse is the response type for GET /v2/resources/projects and GET /v2/resources/projects/:projectUUID.
 // It contains the latest state of all project-level dynamic resource data for one or many projects.
 type ProjectGetResponse struct {
 	// InfoReport is what GET /v2/resources/info would report.
@@ -107,7 +107,7 @@ type HistoricalUsage struct {
 	Duration limitas.Window `json:"duration"`
 }
 
-// ProjectResourcePatchRequest is the request payload format for PATCH /v2/resources/:service_name/:resource_name/projects/:project_uuid.
+// ProjectResourcePatchRequest is the request payload format for PATCH /v2/resources/:service_name/:resource_name/projects/:projectUUID.
 type ProjectResourcePatchRequest struct {
 	// Omit this field to leave the limit unchanged, or set it to infinite ("-1") to remove the limit.
 	MaxQuota Option[limitas.Uint64OrNegativeOne] `json:"maxQuota,omitzero"`

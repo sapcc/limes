@@ -11,7 +11,7 @@ import (
 	"github.com/sapcc/go-api-declarations/limitas"
 )
 
-// ProjectGetResponse is the response type for GET /v2/rates/projects and GET /v2/rates/projects/:project_uuid.
+// ProjectGetResponse is the response type for GET /v2/rates/projects and GET /v2/rates/projects/:projectUUID.
 // It contains the latest state of all project-level dynamic rate data for one or many projects.
 type ProjectGetResponse struct {
 	// InfoReport is what GET /v2/rates/info would report.
@@ -78,7 +78,7 @@ type ProjectAZReport struct {
 	ProjectWindow Option[limitas.Window] `json:"projectWindow,omitzero"`
 }
 
-// ProjectRatePatchRequest is the request payload format for PATCH /v2/rates/:service_name/:rate_name/projects/:project_uuid.
+// ProjectRatePatchRequest is the request payload format for PATCH /v2/rates/:service_name/:rate_name/projects/:projectUUID.
 type ProjectRatePatchRequest struct {
 	AZs map[limitas.AvailabilityZone]ProjectAZPatchRequest `json:"azs"`
 }

@@ -240,41 +240,60 @@ func GetClusterRates(ctx context.Context, cluster *core.Cluster, filter PathFilt
 		result.InfoReport = Some(infoReport)
 	}
 
-	// the result will have all rates without usage --> we will filter later
+	// collect aggregated usage per rate from the database
 	type record struct {
 		RateID        db.RateID `db:"rate_id"`
 		UsageAsBigint string    `db:"usage_as_bigint"`
 	}
+	usageByRateID := make(map[db.RateID]*big.Int)
 	query, args := filter.ExpandServiceFilters(clusterRateReportQuery)
 	err := oblast.MustNewStore[record](oblast.PostgresDialect()).Select(ctx, cluster.DB, query, args...).Foreach(func(r record) error {
-		azr := ratesv2.ClusterAZReport{}
 		if r.UsageAsBigint != "" {
 			v, ok := new(big.Int).SetString(r.UsageAsBigint, 10)
 			if !ok {
 				return fmt.Errorf("invalid usage value %q in database for rate_id = %d", r.UsageAsBigint, r.RateID)
 			}
-			azr.Usage = Some(v)
+			usageByRateID[r.RateID] = v
 		}
-		setInClusterRateReport(filter, cluster, &result, r.RateID, azr)
 		return nil
 	})
-	return result, err
+	if err != nil {
+		return result, err
+	}
+
+	// build one ClusterAZReport per rate from both DB usage and configured global limits
+	for serviceType := range filter.GetServices().Keys() {
+		config := cluster.Config.Liquids[serviceType]
+		for rate := range filter.GetRatesForType(serviceType).Values() {
+			azr := ratesv2.ClusterAZReport{}
+			hasData := false
+
+			if rate.HasUsage {
+				if usage, exists := usageByRateID[rate.ID]; exists {
+					azr.Usage = Some(usage)
+					hasData = true
+				}
+			}
+			if globalLimit, ok := config.RateLimits.GetGlobalRateLimit(rate.Name).Unpack(); ok {
+				azr.GlobalLimit = Some(globalLimit.Limit)
+				azr.GlobalWindow = Some(globalLimit.Window)
+				hasData = true
+			}
+
+			if hasData {
+				setInClusterRateReport(filter, cluster, &result, rate, azr)
+			}
+		}
+	}
+
+	return result, nil
 }
 
 // setInClusterRateReport creates or iterates higher level structs on the way to the nested
-// location of the db.RateID in the report and assigns the value for ratesv2.ClusterAvailabilityZoneReport.
-// If this rate should not get set because it does not have usage, this is a no-op.
-func setInClusterRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.ClusterGetResponse, rateID db.RateID, value ratesv2.ClusterAZReport) {
-	rate, rExists := filter.GetRateForID(rateID)
-	if !rExists {
-		// defense in depth: a rate was deleted in between, so we ignore the data
-		return
-	}
+// location of the db.Rate in the report and assigns the value for ratesv2.ClusterAZReport.
+func setInClusterRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.ClusterGetResponse, rate db.Rate, value ratesv2.ClusterAZReport) {
 	// cannot be missing due to referential integrity
 	service := must.BeOK(filter.GetServiceForID(rate.ServiceID))
-	if !rate.HasUsage {
-		return
-	}
 
 	config := cluster.Config.Liquids[service.Type]
 	area := config.Area
