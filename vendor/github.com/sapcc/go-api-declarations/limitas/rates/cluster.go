@@ -16,7 +16,7 @@ import (
 // This can contain summed data from project level or data only available on cluster level.
 type ClusterGetResponse struct {
 	// InfoReport is what GET /v2/rates/info would report.
-	// It is only returned when the respective query option with=info is set.
+	// Omitted unless the query option with=info is set.
 	InfoReport    Option[InfoReport] `json:"info,omitzero"`
 	ClusterReport ClusterReport      `json:"clusterReport"`
 }
@@ -52,14 +52,16 @@ type ClusterCategoryReport struct {
 // ClusterRateReport contains cluster-wide dynamic rate data for a single rate.
 // It appears in [ClusterCategoryReport].
 //
-// The set of keys in the AvailabilityZones field depends on the rate's topology, as described in the documentation for type [Topology].
+// The set of keys in the AZs field depends on the rate's topology, as described in the documentation for type [limitas.Topology].
 type ClusterRateReport struct {
-	AvailabilityZones map[limitas.AvailabilityZone]ClusterAvailabilityZoneReport `json:"availabilityZones"`
+	AZs map[limitas.AvailabilityZone]ClusterAZReport `json:"azs"`
 }
 
-// ClusterAvailabilityZoneReport contains cluster-wide dynamic rate data for a single rate in a single availability zone.
+// ClusterAZReport contains cluster-wide dynamic rate data for a single rate in a single availability zone.
 // It appears in [ClusterRateReport].
-type ClusterAvailabilityZoneReport struct {
-	// If the rate does not report usage, this field will contain None.
+type ClusterAZReport struct {
+	// Sum over all projects. Omitted if the rate does not report usage (see [RateInfoReport.HasUsage]).
 	Usage Option[*big.Int] `json:"usage,omitzero"`
+
+	// TODO: global rate limit? (here or in AZInfoReport? it's a config value, not dynamic data)
 }

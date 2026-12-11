@@ -173,7 +173,7 @@ func GetProjectResources(ctx context.Context, cluster *core.Cluster, filter Path
 				UUID: r.DomainUUID,
 				Name: r.DomainName,
 			},
-		}, resourcesv2.ProjectAvailabilityZoneReport{
+		}, resourcesv2.ProjectAZReport{
 			Usage:           r.Usage,
 			Quota:           r.Quota,
 			Committed:       committed,
@@ -187,8 +187,8 @@ func GetProjectResources(ctx context.Context, cluster *core.Cluster, filter Path
 }
 
 // setInProjectResourceReport creates or iterates higher level structs on the way to the nested
-// location of the db.AZResourceID in the report and assigns the value for resourcesv2.ProjectAvailabilityZoneReport.
-func setInProjectResourceReport(filter PathFilter, cluster *core.Cluster, report *resourcesv2.ProjectGetResponse, azResourceID db.AZResourceID, scrapedAt Option[limitas.RFC3339EncodedTime], constraints projectConstraints, project limitas.ProjectMetadata, value resourcesv2.ProjectAvailabilityZoneReport) {
+// location of the db.AZResourceID in the report and assigns the value for resourcesv2.ProjectAZReport.
+func setInProjectResourceReport(filter PathFilter, cluster *core.Cluster, report *resourcesv2.ProjectGetResponse, azResourceID db.AZResourceID, scrapedAt Option[limitas.RFC3339EncodedTime], constraints projectConstraints, project limitas.ProjectMetadata, value resourcesv2.ProjectAZReport) {
 	azResource, aExists := filter.GetAZResourceForID(azResourceID)
 	if !aExists {
 		// defense in depth: an az_resource was deleted in between, so we ignore the data
@@ -250,15 +250,15 @@ func setInProjectResourceReport(filter PathFilter, cluster *core.Cluster, report
 	// check resource level
 	if _, exists := categoryReport.Resources[resource.Name]; !exists {
 		categoryReport.Resources[resource.Name] = resourcesv2.ProjectResourceReport{
-			AvailabilityZones: make(map[limes.AvailabilityZone]resourcesv2.ProjectAvailabilityZoneReport),
-			MaxQuota:          constraints.MaxQuotaFromOutsideAdmin,
-			ForbidAutogrowth:  constraints.ForbidAutogrowth,
+			AZs:              make(map[limes.AvailabilityZone]resourcesv2.ProjectAZReport),
+			MaxQuota:         constraints.MaxQuotaFromOutsideAdmin,
+			ForbidAutogrowth: constraints.ForbidAutogrowth,
 		}
 	}
 	azReport := categoryReport.Resources[resource.Name]
 
 	// check AZ level
-	azReport.AvailabilityZones[azResource.AvailabilityZone] = value
+	azReport.AZs[azResource.AvailabilityZone] = value
 }
 
 var projectRateReportQuery = sqlext.SimplifyWhitespace(`
@@ -304,7 +304,7 @@ func GetProjectRates(ctx context.Context, cluster *core.Cluster, filter PathFilt
 	query, args := filter.ExpandServiceFilters(projectRateReportQuery)
 	query, args = scope.ExpandScopeFilters(query, args...)
 	err := oblast.MustNewStore[record](oblast.PostgresDialect()).Select(ctx, cluster.DB, query, args...).Foreach(func(r record) error {
-		azr := ratesv2.ProjectAvailabilityZoneReport{
+		azr := ratesv2.ProjectAZReport{
 			ProjectLimit:  r.ProjectLimit,
 			ProjectWindow: r.ProjectWindow,
 		}
@@ -330,9 +330,9 @@ func GetProjectRates(ctx context.Context, cluster *core.Cluster, filter PathFilt
 }
 
 // setInProjectRateReport creates or iterates higher level structs on the way to the nested
-// location of the db.RateID in the report and assigns the value for ratesv2.ProjectAvailabilityZoneReport.
+// location of the db.RateID in the report and assigns the value for ratesv2.ProjectAZReport.
 // If this rate should not get set because it does not have usage, this is a no-op.
-func setInProjectRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.ProjectGetResponse, rateID db.RateID, project limitas.ProjectMetadata, value ratesv2.ProjectAvailabilityZoneReport) {
+func setInProjectRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.ProjectGetResponse, rateID db.RateID, project limitas.ProjectMetadata, value ratesv2.ProjectAZReport) {
 	rate, rExists := filter.GetRateForID(rateID)
 	if !rExists {
 		// defense in depth: a rate was deleted in between, so we ignore the data
@@ -396,7 +396,7 @@ func setInProjectRateReport(filter PathFilter, cluster *core.Cluster, report *ra
 
 	// check rate level
 	categoryReport.Rates[rate.Name] = ratesv2.ProjectRateReport{
-		AvailabilityZones: map[limes.AvailabilityZone]ratesv2.ProjectAvailabilityZoneReport{
+		AZs: map[limes.AvailabilityZone]ratesv2.ProjectAZReport{
 			liquid.AvailabilityZoneAny: value,
 		},
 	}

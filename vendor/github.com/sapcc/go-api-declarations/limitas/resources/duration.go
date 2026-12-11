@@ -220,5 +220,6 @@ func (d *CommitmentDuration) Scan(src any) (err error) {
 
 // Value implements the sql/driver.Valuer interface.
 func (d CommitmentDuration) Value() (driver.Value, error) {
-	return driver.Value(d.String()), nil
+	s, err := d.stringOrError()
+	return driver.Value(s), err
 }

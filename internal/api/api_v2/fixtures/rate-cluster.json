@@ -14,22 +14,32 @@
                 "displayName": "First",
                 "rates": {
                   "objects:delete": {
+                    "azs": {
+                      "any": {}
+                    },
                     "displayName": "Object Deletions",
                     "hasUsage": true,
                     "topology": "flat",
                     "unit": "MiB"
                   },
                   "objects:unlimited": {
+                    "azs": {
+                      "any": {}
+                    },
                     "displayName": "Object Unlimited Operations",
                     "hasUsage": true,
                     "topology": "flat",
                     "unit": "KiB"
                   },
                   "objects:update": {
+                    "azs": {
+                      "any": {
+                        "projectDefaultLimit": 2,
+                        "projectDefaultWindow": "1s"
+                      }
+                    },
                     "displayName": "Object Updates",
                     "hasUsage": false,
-                    "projectDefaultLimit": 2,
-                    "projectDefaultWindow": "1s",
                     "topology": "flat",
                     "unit": "piece"
                   }
@@ -39,10 +49,14 @@
                 "displayName": "Foo Category",
                 "rates": {
                   "objects:create": {
+                    "azs": {
+                      "any": {
+                        "projectDefaultLimit": 5,
+                        "projectDefaultWindow": "1m"
+                      }
+                    },
                     "displayName": "Object Creations",
                     "hasUsage": true,
-                    "projectDefaultLimit": 5,
-                    "projectDefaultWindow": "1m",
                     "topology": "flat",
                     "unit": "piece"
                   }
@@ -73,14 +87,14 @@
               "first": {
                 "rates": {
                   "objects:delete": {
-                    "availabilityZones": {
+                    "azs": {
                       "any": {
                         "usage": 15
                       }
                     }
                   },
                   "objects:unlimited": {
-                    "availabilityZones": {
+                    "azs": {
                       "any": {
                         "usage": 15
                       }
@@ -91,7 +105,7 @@
               "foo_category": {
                 "rates": {
                   "objects:create": {
-                    "availabilityZones": {
+                    "azs": {
                       "any": {
                         "usage": 15
                       }

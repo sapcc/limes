@@ -26,12 +26,12 @@ const (
 // Limes currently understands three values:
 //
 //   - [FlatTopology] ("flat") describes resources and rates that are not AZ-aware at all.
-//     In reports for such resources and rates, the AvailabilityZones field will contain exactly one key, [AvailabilityZoneAny].
+//     In reports for such resources and rates, the AZs field will contain exactly one key, [AvailabilityZoneAny].
 //     Commitments can only be created in [AvailabilityZoneAny].
 //   - [AZAwareTopology] ("az-aware") describes resources that measure capacity and usage by AZ, but do not support AZ-aware quota enforcement.
 //     Since Limes assigns quota based on capacity and usage (which are both AZ-aware), quota in Limes is also reported by AZ;
 //     however, the service that defines the resource will only enforce the sum of all AZ quotas as a single project quota.
-//     In reports for such resources, the AvailabilityZones field will contain one key for each AZ.
+//     In reports for such resources, the AZs field will contain one key for each AZ.
 //     There may also be an entry for [AvailabilityZoneUnknown] if needed, containing only capacity and usage, but never quota.
 //     There may also be an entry for [AvailabilityZoneAny] exclusively to hold quota that is not bound to a specific AZ.
 //     Commitments can only be created in real AZs, not in [AvailabilityZoneAny].

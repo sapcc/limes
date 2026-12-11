@@ -14,7 +14,7 @@ import (
 // (that the requester's token has access to, and which are not excluded by requested filters).
 type InfoReport struct {
 	// All AZs known to Limes (excluding pseudo-AZs like "any").
-	AllAZs []limitas.AvailabilityZone          `json:"allAZs"` // TODO: rename this to "allAvailabilityZones" for compatibility with "availabilityZones" in resource/rate-level reports? or alternatively, rename those to "AZs" or "azs"? (ugh) -> decision: "azs"
+	AllAZs []limitas.AvailabilityZone          `json:"allAZs"`
 	Areas  map[limitas.AreaName]AreaInfoReport `json:"areas"`
 }
 
@@ -58,7 +58,7 @@ type ResourceInfoReport struct {
 // For example, "FromAmount = 2" of the source resource and "ToAmount = 3" of the target resource corresponds to a 2:3 conversion rate.
 // It appears in [ResourceInfoReport].
 // TODO: docstring not reviewed yet
-type CommitmentConversionRule struct { // TODO: "target" is a weird name, conversions _have_ a target instead of being one; suggestion: reuse the name "conversion rule" from the config
+type CommitmentConversionRule struct {
 	FromAmount         uint64               `json:"from"`
 	ToAmount           uint64               `json:"to"`
 	TargetServiceName  limitas.ServiceName  `json:"targetService"`

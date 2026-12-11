@@ -43,11 +43,22 @@ type CategoryInfoReport struct {
 
 // RateInfoReport contains metadata for a single rate.
 // It appears in [CategoryInfoReport].
+//
+// The set of keys in the AZs field depends on the rate's topology, as described in the documentation for type [limitas.Topology].
 type RateInfoReport struct {
-	DisplayName          string                 `json:"displayName"`
-	Unit                 limitas.Unit           `json:"unit,omitzero"`
-	Topology             limitas.Topology       `json:"topology"`
-	HasUsage             bool                   `json:"hasUsage"`
+	DisplayName string           `json:"displayName"`
+	Unit        limitas.Unit     `json:"unit,omitzero"`
+	Topology    limitas.Topology `json:"topology"`
+	HasUsage    bool             `json:"hasUsage"`
+
+	AZs map[limitas.AvailabilityZone]AZInfoReport `json:"azs"`
+}
+
+// RateInfoReport contains metadata for a single rate in a single availability zone.
+// It appears in [RateInfoReport].
+type AZInfoReport struct {
+	// The default rate limit per project.
+	// Omitted if no default rate limit has been configured.
 	ProjectDefaultLimit  uint64                 `json:"projectDefaultLimit,omitempty"`
 	ProjectDefaultWindow Option[limitas.Window] `json:"projectDefaultWindow,omitzero"`
 }

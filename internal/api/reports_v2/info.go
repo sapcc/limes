@@ -229,10 +229,15 @@ func GetRatesInfo(cluster *core.Cluster, scope Scope, sis core.ServiceInfoReader
 				Topology:    rate.Topology,
 				HasUsage:    rate.HasUsage,
 				Unit:        rate.Unit,
+				AZs: map[limitas.AvailabilityZone]ratesv2.AZInfoReport{
+					limitas.AvailabilityZoneAny: {},
+				},
 			}
 			if rateConfig, ok := config.RateLimits.GetProjectDefaultRateLimit(rateName).Unpack(); ok {
-				rir.ProjectDefaultLimit = rateConfig.Limit
-				rir.ProjectDefaultWindow = Some(rateConfig.Window)
+				rir.AZs[limitas.AvailabilityZoneAny] = ratesv2.AZInfoReport{
+					ProjectDefaultLimit:  rateConfig.Limit,
+					ProjectDefaultWindow: Some(rateConfig.Window),
+				}
 			}
 			category := categories.GetOrZero(rate.CategoryID)
 			if _, exists := serviceReport.Categories[category.Name]; !exists {

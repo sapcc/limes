@@ -8,7 +8,7 @@
 //
 // Returns information about the cluster's rates.
 // Without a cloud-admin token, the result is limited to those rates that are accessible in projects at or below the authenticated token scope.
-//   - Accepts query parameter options as described by the type [limitas.InfoReportOptions].
+//   - Accepts query parameter options as described by the type [InfoReportOptions].
 //   - On success, the response body payload will be of type [InfoReport].
 //
 // # Endpoint: GET /v2/rates/cluster
@@ -25,7 +25,7 @@
 //   - Accepts query parameter options as described by the type [DomainReportOptions].
 //   - On success, the response body payload will be of type [DomainGetResponse].
 //
-// # Endpoint: GET /v2/rates/domains/:domain_uuid
+// # Endpoint: GET /v2/rates/domains/:domainUUID
 //
 // Returns a report with all dynamic rate data for the specific domain.
 // Requires a cloud-admin token, or a domain-scoped token for the requested domain.
@@ -39,14 +39,14 @@
 //   - Accepts query parameter options as described by the type [ProjectReportOptions].
 //   - On success, the response body payload will be of type [ProjectGetResponse].
 //
-// # Endpoint: GET /v2/rates/projects/:project_uuid
+// # Endpoint: GET /v2/rates/projects/:projectUUID
 //
 // Returns a report with all dynamic rate data for one project.
 // Requires a project-scoped token for the requested project, or a token of any scope that includes this project.
 //   - Accepts query parameter options as described by the type [ProjectReportOptions].
 //   - On success, the response body payload will be of type [ProjectGetResponse].
 //
-// # Endpoint: PATCH /v2/rates/:service_name/:rate_name/projects/:project_uuid
+// # Endpoint: PATCH /v2/rates/:serviceName/:rateName/projects/:projectUUID
 //
 // Updates rate limit(s) for a single rate within a single project.
 // Requires a project-scoped token for the requested project, or a token of any scope that includes this project.
@@ -55,8 +55,3 @@
 //
 // [Limes v2 API]: https://pkg.go.dev/github.com/sapcc/go-api-declarations/limitas
 package ratesv2
-
-import "github.com/sapcc/go-api-declarations/limitas"
-
-// force import to make docstring links work
-var _ = limitas.InfoReportOptions{}

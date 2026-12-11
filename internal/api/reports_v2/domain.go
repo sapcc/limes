@@ -155,7 +155,7 @@ func GetDomainResources(ctx context.Context, cluster *core.Cluster, filter PathF
 		setInDomainResourceReport(filter, cluster, &result, r.AZResourceID, limitas.DomainMetadata{
 			UUID: r.DomainUUID,
 			Name: r.DomainName,
-		}, resourcesv2.DomainAvailabilityZoneReport{
+		}, resourcesv2.DomainAZReport{
 			Usage:                        r.Usage,
 			Committed:                    committed,
 			CommittedConfirmedUnutilized: r.CommittedConfirmedUnutilized,
@@ -168,8 +168,8 @@ func GetDomainResources(ctx context.Context, cluster *core.Cluster, filter PathF
 }
 
 // setInDomainResourceReport creates or iterates higher level structs on the way to the nested
-// location of the db.AZResourceID in the report and assigns the value for resourcesv2.DomainAvailabilityZoneReport.
-func setInDomainResourceReport(filter PathFilter, cluster *core.Cluster, report *resourcesv2.DomainGetResponse, azResourceID db.AZResourceID, domain limitas.DomainMetadata, value resourcesv2.DomainAvailabilityZoneReport) {
+// location of the db.AZResourceID in the report and assigns the value for resourcesv2.DomainAZReport.
+func setInDomainResourceReport(filter PathFilter, cluster *core.Cluster, report *resourcesv2.DomainGetResponse, azResourceID db.AZResourceID, domain limitas.DomainMetadata, value resourcesv2.DomainAZReport) {
 	azResource, aExists := filter.GetAZResourceForID(azResourceID)
 	if !aExists {
 		// defense in depth: an az_resource was deleted in between, so we ignore the data
@@ -221,12 +221,12 @@ func setInDomainResourceReport(filter PathFilter, cluster *core.Cluster, report 
 
 	// check resource level
 	if _, exists := categoryReport.Resources[resource.Name]; !exists {
-		categoryReport.Resources[resource.Name] = resourcesv2.DomainResourceReport{AvailabilityZones: make(map[limes.AvailabilityZone]resourcesv2.DomainAvailabilityZoneReport)}
+		categoryReport.Resources[resource.Name] = resourcesv2.DomainResourceReport{AZs: make(map[limes.AvailabilityZone]resourcesv2.DomainAZReport)}
 	}
 	azReport := categoryReport.Resources[resource.Name]
 
 	// check AZ level
-	azReport.AvailabilityZones[azResource.AvailabilityZone] = value
+	azReport.AZs[azResource.AvailabilityZone] = value
 }
 
 var domainRateReportQuery = sqlext.SimplifyWhitespace(`
@@ -264,7 +264,7 @@ func GetDomainRates(ctx context.Context, cluster *core.Cluster, filter PathFilte
 	query, args := filter.ExpandServiceFilters(domainRateReportQuery)
 	query, args = scope.ExpandScopeFilters(query, args...)
 	err := oblast.MustNewStore[record](oblast.PostgresDialect()).Select(ctx, cluster.DB, query, args...).Foreach(func(r record) error {
-		azr := ratesv2.DomainAvailabilityZoneReport{}
+		azr := ratesv2.DomainAZReport{}
 		if r.UsageAsBigint != "" {
 			v, ok := new(big.Int).SetString(r.UsageAsBigint, 10)
 			if !ok {
@@ -282,9 +282,9 @@ func GetDomainRates(ctx context.Context, cluster *core.Cluster, filter PathFilte
 }
 
 // setInDomainReport creates or iterates higher level structs on the way to the nested
-// location of the db.RateID in the report and assigns the value for ratesv2.DomainAvailabilityZoneReport.
+// location of the db.RateID in the report and assigns the value for ratesv2.DomainAZReport.
 // If this rate should not get set because it does not have usage, this is a no-op.
-func setInDomainRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.DomainGetResponse, rateID db.RateID, domain limitas.DomainMetadata, value ratesv2.DomainAvailabilityZoneReport) {
+func setInDomainRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.DomainGetResponse, rateID db.RateID, domain limitas.DomainMetadata, value ratesv2.DomainAZReport) {
 	rate, rExists := filter.GetRateForID(rateID)
 	if !rExists {
 		// defense in depth: a rate was deleted in between, so we ignore the data
@@ -336,7 +336,7 @@ func setInDomainRateReport(filter PathFilter, cluster *core.Cluster, report *rat
 
 	// check rate level
 	categoryReport.Rates[rate.Name] = ratesv2.DomainRateReport{
-		AvailabilityZones: map[limes.AvailabilityZone]ratesv2.DomainAvailabilityZoneReport{
+		AZs: map[limes.AvailabilityZone]ratesv2.DomainAZReport{
 			liquid.AvailabilityZoneAny: value,
 		},
 	}

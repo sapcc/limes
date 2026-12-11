@@ -151,7 +151,7 @@ func GetClusterResources(ctx context.Context, cluster *core.Cluster, filter Path
 
 		scrapedAtRFC := options.Map(r.ScrapedAt, limitas.IntoRFC3339EncodedTime)
 
-		setInClusterResourceReport(filter, cluster, &result, r.AZResourceID, scrapedAtRFC, resourcesv2.ClusterAvailabilityZoneReport{
+		setInClusterResourceReport(filter, cluster, &result, r.AZResourceID, scrapedAtRFC, resourcesv2.ClusterAZReport{
 			Capacity:                     capacity,
 			RawCapacity:                  r.RawCapacity,
 			Usage:                        r.Usage,
@@ -169,7 +169,7 @@ func GetClusterResources(ctx context.Context, cluster *core.Cluster, filter Path
 
 // setInClusterResourceReport creates or iterates higher level structs on the way to the nested
 // location of the db.AZResourceID in the report and assigns the value for resourcesv2.ClusterAvailabilityZoneReport.
-func setInClusterResourceReport(filter PathFilter, cluster *core.Cluster, report *resourcesv2.ClusterGetResponse, azResourceID db.AZResourceID, scrapedAt Option[limitas.RFC3339EncodedTime], value resourcesv2.ClusterAvailabilityZoneReport) {
+func setInClusterResourceReport(filter PathFilter, cluster *core.Cluster, report *resourcesv2.ClusterGetResponse, azResourceID db.AZResourceID, scrapedAt Option[limitas.RFC3339EncodedTime], value resourcesv2.ClusterAZReport) {
 	azResource, aExists := filter.GetAZResourceForID(azResourceID)
 	if !aExists {
 		// defense in depth: an az_resource was deleted in between, so we ignore the data
@@ -213,12 +213,12 @@ func setInClusterResourceReport(filter PathFilter, cluster *core.Cluster, report
 
 	// check resource level
 	if _, exists := categoryReport.Resources[resource.Name]; !exists {
-		categoryReport.Resources[resource.Name] = resourcesv2.ClusterResourceReport{AvailabilityZones: make(map[limes.AvailabilityZone]resourcesv2.ClusterAvailabilityZoneReport)}
+		categoryReport.Resources[resource.Name] = resourcesv2.ClusterResourceReport{AZs: make(map[limes.AvailabilityZone]resourcesv2.ClusterAZReport)}
 	}
 	azReport := categoryReport.Resources[resource.Name]
 
 	// check AZ level
-	azReport.AvailabilityZones[azResource.AvailabilityZone] = value
+	azReport.AZs[azResource.AvailabilityZone] = value
 }
 
 var clusterRateReportQuery = sqlext.SimplifyWhitespace(`
@@ -248,7 +248,7 @@ func GetClusterRates(ctx context.Context, cluster *core.Cluster, filter PathFilt
 	}
 	query, args := filter.ExpandServiceFilters(clusterRateReportQuery)
 	err := oblast.MustNewStore[record](oblast.PostgresDialect()).Select(ctx, cluster.DB, query, args...).Foreach(func(r record) error {
-		azr := ratesv2.ClusterAvailabilityZoneReport{}
+		azr := ratesv2.ClusterAZReport{}
 		if r.UsageAsBigint != "" {
 			v, ok := new(big.Int).SetString(r.UsageAsBigint, 10)
 			if !ok {
@@ -265,7 +265,7 @@ func GetClusterRates(ctx context.Context, cluster *core.Cluster, filter PathFilt
 // setInClusterRateReport creates or iterates higher level structs on the way to the nested
 // location of the db.RateID in the report and assigns the value for ratesv2.ClusterAvailabilityZoneReport.
 // If this rate should not get set because it does not have usage, this is a no-op.
-func setInClusterRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.ClusterGetResponse, rateID db.RateID, value ratesv2.ClusterAvailabilityZoneReport) {
+func setInClusterRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.ClusterGetResponse, rateID db.RateID, value ratesv2.ClusterAZReport) {
 	rate, rExists := filter.GetRateForID(rateID)
 	if !rExists {
 		// defense in depth: a rate was deleted in between, so we ignore the data
@@ -308,7 +308,7 @@ func setInClusterRateReport(filter PathFilter, cluster *core.Cluster, report *ra
 
 	// check rate level
 	categoryReport.Rates[rate.Name] = ratesv2.ClusterRateReport{
-		AvailabilityZones: map[limes.AvailabilityZone]ratesv2.ClusterAvailabilityZoneReport{
+		AZs: map[limes.AvailabilityZone]ratesv2.ClusterAZReport{
 			liquid.AvailabilityZoneAny: value,
 		},
 	}

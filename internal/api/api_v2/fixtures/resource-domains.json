@@ -101,7 +101,7 @@
                 "first": {
                   "resources": {
                     "things": {
-                      "availabilityZones": {
+                      "azs": {
                         "any": {
                           "usage": 5,
                           "physicalUsage": 2
@@ -113,7 +113,7 @@
                 "foo_category": {
                   "resources": {
                     "capacity": {
-                      "availabilityZones": {
+                      "azs": {
                         "any": {
                           "usage": 10,
                           "committedConfirmedUnutilized": 0,
@@ -149,7 +149,7 @@
                 "foo_category": {
                   "resources": {
                     "capacity": {
-                      "availabilityZones": {
+                      "azs": {
                         "any": {
                           "usage": 10,
                           "committedConfirmedUnutilized": 0,
@@ -177,7 +177,7 @@
                 "second": {
                   "resources": {
                     "things": {
-                      "availabilityZones": {
+                      "azs": {
                         "any": {
                           "usage": 5,
                           "physicalUsage": 2
@@ -203,7 +203,7 @@
                 "first": {
                   "resources": {
                     "things": {
-                      "availabilityZones": {
+                      "azs": {
                         "any": {
                           "usage": 10,
                           "physicalUsage": 4
@@ -215,7 +215,7 @@
                 "foo_category": {
                   "resources": {
                     "capacity": {
-                      "availabilityZones": {
+                      "azs": {
                         "any": {
                           "usage": 20,
                           "committedConfirmedUnutilized": 0,
@@ -267,7 +267,7 @@
                 "foo_category": {
                   "resources": {
                     "capacity": {
-                      "availabilityZones": {
+                      "azs": {
                         "any": {
                           "usage": 20,
                           "committedConfirmedUnutilized": 0,
@@ -295,7 +295,7 @@
                 "second": {
                   "resources": {
                     "things": {
-                      "availabilityZones": {
+                      "azs": {
                         "any": {
                           "usage": 10,
                           "physicalUsage": 4

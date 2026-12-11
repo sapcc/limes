@@ -9,6 +9,11 @@ import (
 	"github.com/sapcc/go-api-declarations/limitas"
 )
 
+// InfoReportOptions contains query parameter options for GET /v2/rates/info.
+type InfoReportOptions struct {
+	limitas.GenericInfoReportOptions
+}
+
 // ReportOptions contains query parameter options for rate reports.
 // It appears in type [ClusterReportOptions], [DomainReportOptions] and [ProjectReportOptions].
 type ReportOptions struct {

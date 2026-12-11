@@ -16,7 +16,7 @@ import (
 // This can only contain summed data from project level.
 type DomainGetResponse struct {
 	// InfoReport is what GET /v2/rates/info would report.
-	// It is only returned when the respective query option with=info is set.
+	// Omitted unless the query option with=info is set.
 	InfoReport    Option[InfoReport]                  `json:"info,omitzero"`
 	DomainReports map[limitas.DomainUUID]DomainReport `json:"domains"`
 }
@@ -53,14 +53,14 @@ type DomainCategoryReport struct {
 // DomainRateReport contains domain-wide dynamic rate data for a single rate.
 // It appears in [DomainCategoryReport].
 //
-// The set of keys in the AvailabilityZones field depends on the rate's topology, as described in the documentation for type [Topology].
+// The set of keys in the AZs field depends on the rate's topology, as described in the documentation for type [limitas.Topology].
 type DomainRateReport struct {
-	AvailabilityZones map[limitas.AvailabilityZone]DomainAvailabilityZoneReport `json:"availabilityZones"`
+	AZs map[limitas.AvailabilityZone]DomainAZReport `json:"azs"`
 }
 
-// DomainAvailabilityZoneReport contains domain-wide dynamic rate data for a single rate in a single availability zone.
+// DomainAZReport contains domain-wide dynamic rate data for a single rate in a single availability zone.
 // It appears in [DomainRateReport].
-type DomainAvailabilityZoneReport struct {
-	// If the rate does not report usage, this field will contain None.
+type DomainAZReport struct {
+	// Sum over all projects. Omitted if the rate does not report usage (see [RateInfoReport.HasUsage]).
 	Usage Option[*big.Int] `json:"usage,omitzero"`
 }
