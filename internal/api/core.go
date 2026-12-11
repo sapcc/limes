@@ -112,6 +112,9 @@ func (p *v1Provider) AddTo(c *httpapi.Composer) {
 	resRouter.Methods("GET").Path("/clusters/current").HandlerFunc(p.GetCluster)
 	ratesRouter.Methods("GET").Path("/clusters/current").HandlerFunc(p.GetClusterRates)
 
+	resRouter.Methods("GET").Path("/name-mapping").HandlerFunc(p.GetResourceNameMapping)
+	ratesRouter.Methods("GET").Path("/name-mapping").HandlerFunc(p.GetRateNameMapping)
+
 	resRouter.Methods("GET").Path("/inconsistencies").HandlerFunc(p.ListInconsistencies)
 	resRouter.Methods("GET").Path("/admin/scrape-errors").HandlerFunc(p.ListScrapeErrors)
 	ratesRouter.Methods("GET").Path("/admin/scrape-errors").HandlerFunc(p.ListRateScrapeErrors)

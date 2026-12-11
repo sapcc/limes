@@ -163,6 +163,37 @@ All GET endpoints accept the following optional query arguments:
 
 ## Endpoints
 
+### GET /v1/name-mapping
+
+Returns a mapping between V1 API resource names and V2 API resource names. This is useful for clients that need to
+migrate to the V2 API. The V2 names are the internal identifiers used by the LIQUID protocol and the V2 API.
+
+Accessible with any token that has at least basic cluster-level read access.
+
+Returns 200 (OK) on success. Result is a JSON document like:
+
+```json
+{
+  "resources": [
+    {
+      "v1_service_name": "compute",
+      "v1_resource_name": "instances",
+      "v2_service_name": "nova",
+      "v2_resource_name": "instances"
+    },
+    {
+      "v1_service_name": "compute",
+      "v1_resource_name": "cores",
+      "v2_service_name": "nova",
+      "v2_resource_name": "cores"
+    }
+  ]
+}
+```
+
+The list contains one entry for each known resource. Entries are sorted by V1 service name, then V1 resource name.
+When no renaming is configured for a resource, the V1 and V2 names are identical.
+
 ### GET /v1/clusters/current
 
 _Historical note: Multi-cluster support was removed from Limes._ It used to be possible to `GET /v1/clusters` and `GET
