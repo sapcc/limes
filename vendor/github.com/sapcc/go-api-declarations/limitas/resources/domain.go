@@ -67,7 +67,7 @@ type DomainAZReport struct {
 	// Sum of all commitment amounts over all projects in this domain, grouped by status and duration.
 	// It is populated sparsely, so that only status and durations which exist will appear.
 	// Omitted unless the query option with=commitmentStats is set, and the resource has commitments.
-	Committed map[CommitmentStatus]map[CommitmentDuration]uint64 `json:"committed,omitempty"`
+	Committed map[CommitmentStatus]map[CommitmentDuration]uint64 `json:"committed,omitzero"`
 
 	// The total amount of unutilized confirmed commitments, defined as the sum of max(0, sum(Committed[Confirmed]) - Usage) over all projects in this domain.
 	// This is not the same as evaluating the same formula with cluster-level data, because commitments in one project cannot cover usage in another project.

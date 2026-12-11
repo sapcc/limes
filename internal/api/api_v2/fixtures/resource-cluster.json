@@ -9,7 +9,6 @@
         "displayName": "First",
         "services": {
           "first": {
-
             "displayName": "First",
             "categories": {
               "first": {
@@ -19,7 +18,6 @@
                     "displayName": "Things",
                     "unit": "piece",
                     "topology": "flat",
-
                     "hasQuota": true
                   }
                 }
@@ -31,7 +29,6 @@
                     "displayName": "Capacity",
                     "unit": "B",
                     "topology": "az-aware",
-
                     "hasQuota": true,
                     "commitmentCreationRuleset": {
                       "durations": [
@@ -50,7 +47,6 @@
         "displayName": "Second",
         "services": {
           "second": {
-
             "displayName": "Second",
             "categories": {
               "foo_category": {
@@ -60,7 +56,6 @@
                     "displayName": "Capacity",
                     "unit": "B",
                     "topology": "az-aware",
-
                     "hasQuota": true,
                     "commitmentCreationRuleset": {
                       "durations": [
@@ -78,7 +73,6 @@
                     "displayName": "Things",
                     "unit": "piece",
                     "topology": "flat",
-
                     "hasQuota": true
                   }
                 }
@@ -117,14 +111,11 @@
                       "any": {
                         "capacity": 0,
                         "rawCapacity": 0,
-                        "usage": 30,
-                        "usageUncommitted": 30,
-                        "committedConfirmedUnutilized": 0
+                        "usage": 30
                       },
                       "az-one": {
                         "capacity": 2000,
                         "rawCapacity": 1000,
-
                         "usage": 30,
                         "usageUncommitted": 20,
                         "committedConfirmedUnutilized": 0,
@@ -151,7 +142,6 @@
                       "az-two": {
                         "capacity": 2000,
                         "rawCapacity": 1000,
-
                         "usage": 30,
                         "usageUncommitted": 20,
                         "committedConfirmedUnutilized": 40,
@@ -164,9 +154,7 @@
                       "unknown": {
                         "capacity": 0,
                         "rawCapacity": 0,
-                        "usage": 30,
-                        "usageUncommitted": 30,
-                        "committedConfirmedUnutilized": 0
+                        "usage": 30
                       }
                     }
                   }
@@ -188,30 +176,22 @@
                       "any": {
                         "capacity": 0,
                         "rawCapacity": 0,
-                        "usage": 30,
-                        "usageUncommitted": 30,
-                        "committedConfirmedUnutilized": 0
+                        "usage": 30
                       },
                       "az-one": {
                         "capacity": 500,
                         "rawCapacity": 500,
-                        "usage": 30,
-                        "usageUncommitted": 30,
-                        "committedConfirmedUnutilized": 0
+                        "usage": 30
                       },
                       "az-two": {
                         "capacity": 500,
                         "rawCapacity": 500,
-                        "usage": 30,
-                        "usageUncommitted": 30,
-                        "committedConfirmedUnutilized": 0
+                        "usage": 30
                       },
                       "unknown": {
                         "capacity": 0,
                         "rawCapacity": 0,
-                        "usage": 30,
-                        "usageUncommitted": 30,
-                        "committedConfirmedUnutilized": 0
+                        "usage": 30
                       }
                     }
                   }

@@ -69,7 +69,7 @@ type ClusterAZReport struct {
 	RawCapacity uint64 `json:"rawCapacity"`
 	// A JSON-encoded list of [liquid.Subcapacity] instances describing distinct chunks of capacity.
 	// Omitted unless the query option with=subcapacities is set, or if the resource does not report subcapacities.
-	Subcapacities json.RawMessage `json:"subcapacities,omitempty"` // TODO (for later): a concrete type that documents the unmarshaling semantics, e.g. limitas.JSONPayload[[]liquid.Subcapacity]; same for subresources
+	Subcapacities json.RawMessage `json:"subcapacities,omitzero"` // TODO (for later): a concrete type that documents the unmarshaling semantics, e.g. limitas.JSONPayload[[]liquid.Subcapacity]; same for subresources
 
 	// Sum over all projects.
 	Usage uint64 `json:"usage"`
@@ -79,7 +79,7 @@ type ClusterAZReport struct {
 	// Sum of all commitment amounts over all projects, grouped by status and duration.
 	// It is populated sparsely, so that only status and durations which exist will appear.
 	// Omitted unless the query option with=commitmentStats is set, and the resource has commitments.
-	Committed map[CommitmentStatus]map[CommitmentDuration]uint64 `json:"committed,omitempty"`
+	Committed map[CommitmentStatus]map[CommitmentDuration]uint64 `json:"committed,omitzero"`
 
 	// The total amount of unutilized confirmed commitments, defined as the sum of max(0, sum(Committed[Confirmed]) - Usage) over all projects.
 	// This is not the same as evaluating the same formula with cluster-level data, because commitments in one project cannot cover usage in another project.

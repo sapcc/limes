@@ -24,6 +24,7 @@ import (
 
 	"github.com/sapcc/limes/internal/core"
 	"github.com/sapcc/limes/internal/db"
+	"github.com/sapcc/limes/internal/util"
 )
 
 var clusterResourceReportQuery = sqlext.SimplifyWhitespace(db.ExpandEnumPlaceholders(`
@@ -139,13 +140,11 @@ func GetClusterResources(ctx context.Context, cluster *core.Cluster, filter Path
 				return fmt.Errorf("while parsing DB commitment stats for %s: %w", azResource.Path, err)
 			}
 
-			// do not report commitment stats if the resource does not allow new commitments in any domains
-			// (however, if there are pre-existing commitments, report those in the usual way until they all expire or are deleted)
-			commitmentBehavior := cluster.CommitmentBehaviorForResourcePath(azResource.Path.Resource())
-			if len(commitmentBehavior.ForCluster().Durations) == 0 && len(committed) == 0 {
+			// we leave it nil to be empty in the report
+			if len(committed) == 0 {
 				committed = nil
-				r.UsageUncommitted = None[uint64]()
 				r.CommittedConfirmedUnutilized = None[uint64]()
+				r.UsageUncommitted = None[uint64]()
 			}
 		}
 
@@ -159,7 +158,7 @@ func GetClusterResources(ctx context.Context, cluster *core.Cluster, filter Path
 			CommittedConfirmedUnutilized: r.CommittedConfirmedUnutilized,
 			UsageUncommitted:             r.UsageUncommitted,
 			PhysicalUsage:                r.PhysicalUsage,
-			Subcapacities:                json.RawMessage(r.Subcapacities),
+			Subcapacities:                util.StringToJSONRawMessage(r.Subcapacities),
 		})
 		return nil
 	})

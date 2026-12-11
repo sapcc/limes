@@ -120,11 +120,10 @@ type Commitment struct {
 	// If a commitment moves between projects, it will appear as being deleted in the source project and again as being created in the target project.
 	UUID CommitmentUUID `json:"uuid"`
 
-	// These two status fields communicate one of three possibilities:
-	//   - If OldStatus.IsNone() and NewStatus.IsSome(), the commitment is being created (or moved to this location).
-	//   - If OldStatus.IsSome() and NewStatus.IsNone(), the commitment is being deleted (or moved away from this location).
-	//   - If OldStatus.IsSome() and NewStatus.IsSome(), the commitment is only changing its status (e.g. from "confirmed" to "expired" when ExpiresAt has passed).
+	// If None, a new commitment is being created. If Some, an existing commitment is being updated.
 	OldStatus Option[CommitmentStatus] `json:"oldStatus"`
+	// None currently has the same meaning as Some(CommitmentStatusDeleted) here.
+	// TODO: remove the Option type once Limes has been updated to emit CommitmentStatusDeleted instead
 	NewStatus Option[CommitmentStatus] `json:"newStatus"`
 
 	Amount uint64 `json:"amount"`
@@ -158,6 +157,7 @@ func (c Commitment) Clone() Commitment {
 //	start = "confirmed"                             // commitment that takes effect right away (ConfirmBy = nil)
 //	anyNonFinal -> "expired" = final                // commitment stops taking effect after ExpiresAt
 //	anyNonFinal -> "superseded" = final             // commitment stops taking effect if replaced by other commitments
+//	anyNonFinal -> "deleted" = final                // commitment stops taking effect because of operator-initiated deletion
 type CommitmentStatus string
 
 const (
@@ -177,12 +177,15 @@ const (
 	// CommitmentStatusExpired means that the commitment is no longer being honored by the cloud because its lifetime has expired.
 	// Expired commitments can be renewed by the user manually, but that involves creating a new commitment separately, such that ConfirmBy of the new commitment is equal to ExpiresAt of the old commitment.
 	CommitmentStatusExpired CommitmentStatus = "expired"
+	// CommitmentStatusDeleted means that the commitment has been deleted by an operator.
+	// This operation is usually restricted to cloud admins, but regular users may also be allowed to annul recently created commitments e.g. to correct mistakes in data entry.
+	CommitmentStatusDeleted CommitmentStatus = "deleted"
 )
 
 // IsValid returns whether the given status is one of the predefined enum variants.
 func (s CommitmentStatus) IsValid() bool {
 	switch s {
-	case CommitmentStatusPlanned, CommitmentStatusPending, CommitmentStatusConfirmed, CommitmentStatusSuperseded, CommitmentStatusExpired:
+	case CommitmentStatusPlanned, CommitmentStatusPending, CommitmentStatusConfirmed, CommitmentStatusSuperseded, CommitmentStatusExpired, CommitmentStatusDeleted:
 		return true
 	default:
 		return false
@@ -213,6 +216,7 @@ func (req CommitmentChangeRequest) RequiresConfirmation() bool {
 
 			// otherwise, confirmation is required except if the changes can be explained by the following types of status changes:
 			//   - confirmed -> expired (based on a pre-determined schedule that was known at confirmation time)
+			//   - confirmed -> deleted (user was allowed, or cloud admin demanded, an early cancellation)
 			var (
 				// NOTE: This algorithm is purposefully written to never use subtractions.
 				// If the totals values provided in the request are incorrect, subtractions could overflow below zero.
@@ -221,7 +225,7 @@ func (req CommitmentChangeRequest) RequiresConfirmation() bool {
 				expectedConfirmedReduction uint64 = 0
 			)
 			for _, c := range rc.Commitments {
-				if c.OldStatus == Some(CommitmentStatusConfirmed) && (c.NewStatus == Some(CommitmentStatusExpired) || c.NewStatus == None[CommitmentStatus]()) {
+				if c.OldStatus == Some(CommitmentStatusConfirmed) && (c.NewStatus == Some(CommitmentStatusExpired) || c.NewStatus == Some(CommitmentStatusDeleted) || c.NewStatus == None[CommitmentStatus]()) {
 					expectedConfirmedReduction += c.Amount
 				}
 			}

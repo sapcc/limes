@@ -131,7 +131,7 @@ github.com/rabbitmq/amqp091-go
 ## explicit; go 1.13
 github.com/rs/cors
 github.com/rs/cors/internal
-# github.com/sapcc/go-api-declarations v1.25.2-0.20261211124343-ba08dadb3399
+# github.com/sapcc/go-api-declarations v1.25.2-0.20261211140136-e779980a7c00
 ## explicit; go 1.27
 github.com/sapcc/go-api-declarations/bininfo
 github.com/sapcc/go-api-declarations/cadf

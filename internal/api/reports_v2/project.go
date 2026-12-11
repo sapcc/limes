@@ -155,10 +155,8 @@ func GetProjectResources(ctx context.Context, cluster *core.Cluster, filter Path
 				return fmt.Errorf("while parsing DB commitment stats for %s: %w", azResource.Path, err)
 			}
 
-			// do not report commitment stats if the resource does not allow new commitments in this domain
-			// (however, if there are pre-existing commitments, report those in the usual way until they all expire or are deleted)
-			commitmentBehavior := cluster.CommitmentBehaviorForResourcePath(azResource.Path.Resource())
-			if len(commitmentBehavior.ForDomain(r.DomainName).Durations) == 0 && len(committed) == 0 {
+			// we leave it nil to be empty in the report
+			if len(committed) == 0 {
 				committed = nil
 			}
 		}
@@ -179,7 +177,7 @@ func GetProjectResources(ctx context.Context, cluster *core.Cluster, filter Path
 			Committed:       committed,
 			PhysicalUsage:   r.PhysicalUsage,
 			HistoricalUsage: historicalUsage,
-			Subresources:    json.RawMessage(r.Subresources),
+			Subresources:    util.StringToJSONRawMessage(r.Subresources),
 		})
 		return nil
 	})
