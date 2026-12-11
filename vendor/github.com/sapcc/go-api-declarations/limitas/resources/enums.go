@@ -38,7 +38,7 @@ const (
 	CommitmentStatusConfirmed  CommitmentStatus = liquid.CommitmentStatusConfirmed
 	CommitmentStatusSuperseded CommitmentStatus = liquid.CommitmentStatusSuperseded
 	CommitmentStatusExpired    CommitmentStatus = liquid.CommitmentStatusExpired
-	CommitmentStatusDeleted    CommitmentStatus = "deleted" // TODO: once #117 is approved and merged, merge it into this feature branch and make this into an alias of liquid.CommitmentStatusDeleted
+	CommitmentStatusDeleted    CommitmentStatus = liquid.CommitmentStatusDeleted
 )
 
 // CommitmentTransferStatus is an enum containing the possible values of [Commitment.TransferStatus].

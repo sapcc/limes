@@ -22,13 +22,13 @@ type Commitment struct {
 	Amount   uint64             `json:"amount"`
 	Duration CommitmentDuration `json:"duration"`
 
-	ProjectUUID      limitas.ProjectUUID      `json:"projectUUID,omitempty"`
+	ProjectUUID      limitas.ProjectUUID      `json:"projectUUID,omitzero"`
 	ServiceName      limitas.ServiceName      `json:"service"`
 	ResourceName     limitas.ResourceName     `json:"resource"`
 	AvailabilityZone limitas.AvailabilityZone `json:"availabilityZone"`
 
 	Status         CommitmentStatus         `json:"status"`
-	TransferStatus CommitmentTransferStatus `json:"transferStatus,omitempty"`
+	TransferStatus CommitmentTransferStatus `json:"transferStatus,omitzero"`
 	// Omitted if TransferStatus is empty ([TransferStatusNone]).
 	TransferToken Option[string] `json:"transferToken,omitzero"`
 	// Omitted if TransferStatus is empty ([TransferStatusNone]).
@@ -36,12 +36,12 @@ type Commitment struct {
 
 	CreatedAt limitas.RFC3339EncodedTime `json:"createdAt"`
 	// The ID of the Keystone user who created this commitment.
-	CreatorUUID string `json:"creatorUUID,omitempty"`
+	CreatorUUID string `json:"creatorUUID,omitzero"`
 	// A human-readable description of the Keystone user who created this commitment, in the form `userName@userDomainName`, intended for informational displays only.
-	CreatorName string `json:"creatorName,omitempty"`
+	CreatorName string `json:"creatorName,omitzero"`
 
 	// Whether the commitment can be deleted by the user who issued the request whose response includes this object.
-	CanBeDeleted bool `json:"canBeDeleted,omitempty"`
+	CanBeDeleted bool `json:"canBeDeleted,omitzero"`
 	// Omitted if the commitment was created in [CommitmentStatusConfirmed].
 	ConfirmBy Option[limitas.RFC3339EncodedTime] `json:"confirmBy,omitzero"`
 	// Omitted if the commitment is in [CommitmentStatusPlanned] or [CommitmentStatusPending].
@@ -53,9 +53,9 @@ type Commitment struct {
 
 	// If true, a mail notification will be set to the project owners when the commitment is confirmed.
 	// Cannot be true if ConfirmBy is empty.
-	NotifyOnConfirm bool `json:"notifyOnConfirm,omitempty"`
+	NotifyOnConfirm bool `json:"notifyOnConfirm,omitzero"`
 	// Whether a followup commitment was created through the renew operation.
-	WasRenewed bool `json:"wasRenewed,omitempty"`
+	WasRenewed bool `json:"wasRenewed,omitzero"`
 }
 
 // CommitmentRequest is the request payload format for POST /v2/resources/commitments/new.
@@ -67,7 +67,7 @@ type Commitment struct {
 // See documentation on [Commitment] for the semantics of all fields.
 // Documentation on this type's fields only mentions specifics related to the commitment creation process.
 type CommitmentRequest struct {
-	DryRun bool `json:"dryRun,omitempty"`
+	DryRun bool `json:"dryRun,omitzero"`
 
 	Amount uint64 `json:"amount"`
 	// Duration must be one of the values that appear in the [ResourceInfoReport].
@@ -83,7 +83,7 @@ type CommitmentRequest struct {
 	// Must be filled for [CommitmentStatusPlanned], and omitted otherwise.
 	ConfirmBy Option[limitas.RFC3339EncodedTime] `json:"confirmBy,omitzero"`
 	// Must be omitted for [CommitmentStatusConfirmed].
-	NotifyOnConfirm bool `json:"notifyOnConfirm,omitempty"`
+	NotifyOnConfirm bool `json:"notifyOnConfirm,omitzero"`
 }
 
 // CommitmentPatchRequest is the request payload format for PATCH /v2/resources/commitments/:uuid.
@@ -100,16 +100,15 @@ type CommitmentSplitRequest struct {
 }
 
 // CommitmentMergeRequest is the request payload format for POST /v2/resources/commitments/merge.
-//
-// All referenced commitments must belong to the same project, resource and availability zone.
 type CommitmentMergeRequest struct {
+	// Must all belong to the same project, resource and availability zone.
 	CommitmentUUIDs []CommitmentUUID `json:"commitmentUUIDs"`
 }
 
 // CommitmentRenewRequest is the request payload format for POST /v2/resources/commitments/:uuid/renew.
 type CommitmentRenewRequest struct {
 	Duration        CommitmentDuration `json:"duration"`
-	NotifyOnConfirm bool               `json:"notifyOnConfirm,omitempty"`
+	NotifyOnConfirm bool               `json:"notifyOnConfirm,omitzero"`
 }
 
 // CommitmentReceiveRequest is the request payload format for POST /v2/resources/commitments/:uuid/receive.
@@ -119,7 +118,7 @@ type CommitmentReceiveRequest struct {
 
 	// Must contain the value of the same name from the commitment.
 	// May be omitted if the requester has access to list commitments in the source project.
-	TransferToken string `json:"transferToken,omitempty"`
+	TransferToken string `json:"transferToken,omitzero"`
 
 	// May be set to any non-zero value smaller than the commitment's amount.
 	// If set, the commitment will be split and only this portion will be transferred.
@@ -157,9 +156,9 @@ type CommitmentConversionRule struct {
 	TargetResourceName limitas.ResourceName `json:"targetResource"`
 	// If true, the reverse conversion (from the target resource back to the source resource) is forbidden.
 	// This attribute is only provided for convenience, since the reverse rule appears on the target resource as well (if it exists).
-	Irreversible bool `json:"irreversible,omitempty"`
+	Irreversible bool `json:"irreversible,omitzero"`
 
 	FromAmount    uint64 `json:"from"`
 	ToAmount      uint64 `json:"to"`
-	AllowRounding bool   `json:"allowRounding,omitempty"`
+	AllowRounding bool   `json:"allowRounding,omitzero"`
 }

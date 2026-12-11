@@ -54,3 +54,14 @@ const CommitmentStatusDeleted liquid.CommitmentStatus = "deleted"
 
 // util.SQLFilterNoop is used to replace a filter string in an SQL with a noop.
 const SQLFilterNoop = "TRUE = TRUE"
+
+////////////////////////////////////////////////////////////////////////////////
+
+// StringToJSONRawMessage converts a string to a json.RawMessage.
+// If the string is empty, it returns nil - this is important for omitzero to behave correctly.
+func StringToJSONRawMessage(data string) json.RawMessage {
+	if data == "" {
+		return nil
+	}
+	return json.RawMessage(data)
+}

@@ -54,5 +54,5 @@ type ResourceInfoReport struct {
 	CommitmentCreationRuleset Option[CommitmentCreationRuleset] `json:"commitmentCreationRuleset,omitzero"`
 
 	// Omitted if conversions are not allowed for commitments in this resource.
-	CommitmentConversionRules []CommitmentConversionRule `json:"commitmentConversionRules,omitempty"`
+	CommitmentConversionRules []CommitmentConversionRule `json:"commitmentConversionRules,omitzero"`
 }

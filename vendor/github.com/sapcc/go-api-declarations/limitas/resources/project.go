@@ -86,12 +86,12 @@ type ProjectAZReport struct {
 	PhysicalUsage Option[uint64] `json:"physicalUsage,omitzero"`
 	// A JSON-encoded list of [liquid.Subresource] instances describing distinct chunks of usage.
 	// Omitted unless the query option with=subresources is set, or if the resource does not report subresources.
-	Subresources json.RawMessage `json:"subresources,omitempty"`
+	Subresources json.RawMessage `json:"subresources,omitzero"`
 
 	// Sum of all commitment amounts, grouped by status and duration.
 	// It is populated sparsely, so that only status and durations which exist will appear.
 	// Omitted unless the query option with=commitmentStats is set, and the resource has commitments.
-	Committed map[CommitmentStatus]map[CommitmentDuration]uint64 `json:"committed,omitempty"`
+	Committed map[CommitmentStatus]map[CommitmentDuration]uint64 `json:"committed,omitzero"`
 
 	// The quota value assigned by Limes.
 	// It might differ from what is being enforced in the service, if a new value computed by Limes has not been applied yet.
