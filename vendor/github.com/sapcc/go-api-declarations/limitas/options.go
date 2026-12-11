@@ -18,8 +18,8 @@ type GenericReportOptions struct {
 	WithInfo bool `q:"with,value:info"`
 }
 
-// InfoReportOptions contains query parameter options that are shared between the GET /info endpoints of the resources and rates API.
-type InfoReportOptions struct { // TODO: do we want to instantiate {resourcesv2,ratesv2}.InfoReportOptions for futureproofing? -> yes
+// GenericInfoReportOptions contains query parameter options that are shared between the GET /info endpoints of the resources and rates API.
+type GenericInfoReportOptions struct {
 	// If set, process the request as though the requester's token was scoped to this domain.
 	// This typically requires elevated privilege, i.e. a cloud-admin token.
 	// May not be set if ProjectUUID is also set.

@@ -109,7 +109,7 @@
                     "first": {
                       "resources": {
                         "things": {
-                          "availabilityZones": {
+                          "azs": {
                             "any": {
                               "usage": 5,
                               "quota": 50,
@@ -128,7 +128,7 @@
                     "foo_category": {
                       "resources": {
                         "capacity": {
-                          "availabilityZones": {
+                          "azs": {
                             "any": {
                               "usage": 10,
                               "quota": 100,
@@ -190,7 +190,7 @@
                     "foo_category": {
                       "resources": {
                         "capacity": {
-                          "availabilityZones": {
+                          "azs": {
                             "any": {
                               "usage": 10,
                               "quota": 100,
@@ -235,7 +235,7 @@
                     "second": {
                       "resources": {
                         "things": {
-                          "availabilityZones": {
+                          "azs": {
                             "any": {
                               "usage": 5,
                               "quota": 50,
@@ -278,7 +278,7 @@
                     "first": {
                       "resources": {
                         "things": {
-                          "availabilityZones": {
+                          "azs": {
                             "any": {
                               "usage": 5,
                               "quota": 50,
@@ -297,7 +297,7 @@
                     "foo_category": {
                       "resources": {
                         "capacity": {
-                          "availabilityZones": {
+                          "azs": {
                             "any": {
                               "usage": 10,
                               "quota": 100,
@@ -370,7 +370,7 @@
                     "foo_category": {
                       "resources": {
                         "capacity": {
-                          "availabilityZones": {
+                          "azs": {
                             "any": {
                               "usage": 10,
                               "quota": 100,
@@ -415,7 +415,7 @@
                     "second": {
                       "resources": {
                         "things": {
-                          "availabilityZones": {
+                          "azs": {
                             "any": {
                               "usage": 5,
                               "quota": 50,
@@ -454,7 +454,7 @@
                     "first": {
                       "resources": {
                         "things": {
-                          "availabilityZones": {
+                          "azs": {
                             "any": {
                               "usage": 5,
                               "quota": 50,
@@ -473,7 +473,7 @@
                     "foo_category": {
                       "resources": {
                         "capacity": {
-                          "availabilityZones": {
+                          "azs": {
                             "any": {
                               "usage": 10,
                               "quota": 100,
@@ -535,7 +535,7 @@
                     "foo_category": {
                       "resources": {
                         "capacity": {
-                          "availabilityZones": {
+                          "azs": {
                             "any": {
                               "usage": 10,
                               "quota": 100,
@@ -580,7 +580,7 @@
                     "second": {
                       "resources": {
                         "things": {
-                          "availabilityZones": {
+                          "azs": {
                             "any": {
                               "usage": 5,
                               "quota": 50,

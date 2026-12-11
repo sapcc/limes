@@ -128,11 +128,11 @@ func setInAvailabilityReport(sis core.ServiceInfoReader, cluster *core.Cluster, 
 	categoryReport := serviceReport.Categories[categoryName]
 
 	if _, exists := categoryReport.Resources[resource.Name]; !exists {
-		categoryReport.Resources[resource.Name] = resourcesv2.ResourceAvailabilityReport{AvailabilityZones: make(map[limes.AvailabilityZone]resourcesv2.AZResourceAvailabilityReport)}
+		categoryReport.Resources[resource.Name] = resourcesv2.ResourceAvailabilityReport{AZs: make(map[limes.AvailabilityZone]resourcesv2.AZAvailabilityReport)}
 	}
 	resReport := categoryReport.Resources[resource.Name]
 
-	resReport.AvailabilityZones[azResource.AvailabilityZone] = resourcesv2.AZResourceAvailabilityReport{
+	resReport.AZs[azResource.AvailabilityZone] = resourcesv2.AZAvailabilityReport{
 		AvailableCapacity: available,
 	}
 }

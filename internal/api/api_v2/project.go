@@ -13,6 +13,7 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/sapcc/go-api-declarations/cadf"
 	limesrates "github.com/sapcc/go-api-declarations/limes/rates"
+	"github.com/sapcc/go-api-declarations/limitas"
 	ratesv2 "github.com/sapcc/go-api-declarations/limitas/rates"
 	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/liquid"
@@ -214,7 +215,7 @@ func (p *v2Provider) handlePatchResourcesProject(r *http.Request, token *gopherp
 		if err != nil {
 			return none, err
 		}
-		projectResource.MaxQuotaFromOutsideAdmin = newValueUnconverted.AsOption()
+		projectResource.MaxQuotaFromOutsideAdmin = uint64OrNegativeOneAsOption(newValueUnconverted)
 	}
 
 	// early return or update
@@ -275,15 +276,15 @@ func (p *v2Provider) handlePatchRatesProject(r *http.Request, token *gopherpolic
 	}
 
 	// extract the AZ-level patch (only "any" is supported for now)
-	if len(req.AvailabilityZones) == 0 {
+	if len(req.AZs) == 0 {
 		return none, nil
 	}
-	for az := range req.AvailabilityZones {
+	for az := range req.AZs {
 		if az != liquid.AvailabilityZoneAny {
 			return none, respondwith.CustomStatus(http.StatusBadRequest, fmt.Errorf("only AZ %q is currently supported", liquid.AvailabilityZoneAny))
 		}
 	}
-	azPatch := req.AvailabilityZones[liquid.AvailabilityZoneAny]
+	azPatch := req.AZs[liquid.AvailabilityZoneAny]
 
 	_, sExists := sis.GetServiceForType(serviceType)
 	if !sExists {
@@ -300,10 +301,10 @@ func (p *v2Provider) handlePatchRatesProject(r *http.Request, token *gopherpolic
 		}
 		return none, respondwith.CustomStatus(http.StatusBadRequest, errors.New("limit must be set when window is set"))
 	}
-	if limit.AsOption().IsSome() && azPatch.Window.IsNone() {
+	if !limit.IsInfinite && azPatch.Window.IsNone() {
 		return none, respondwith.CustomStatus(http.StatusBadRequest, errors.New("window must be set when limit != -1"))
 	}
-	if limit.AsOption().IsNone() && azPatch.Window.IsSome() {
+	if limit.IsInfinite && azPatch.Window.IsSome() {
 		return none, respondwith.CustomStatus(http.StatusBadRequest, errors.New("window must not be set when limit == -1"))
 	}
 	serviceConfig, cExists := p.Cluster.Config.GetLiquidConfigurationForType(serviceType)
@@ -330,7 +331,7 @@ func (p *v2Provider) handlePatchRatesProject(r *http.Request, token *gopherpolic
 	// modifications
 	oldLimit := projectRate.Limit
 	oldWindow := projectRate.Window
-	projectRate.Limit = limit.AsOption()
+	projectRate.Limit = uint64OrNegativeOneAsOption(limit)
 	projectRate.Window = azPatch.Window
 
 	// early return or insert/update
@@ -373,4 +374,11 @@ func (p *v2Provider) handlePatchRatesProject(r *http.Request, token *gopherpolic
 	})
 
 	return none, nil
+}
+
+func uint64OrNegativeOneAsOption(value limitas.Uint64OrNegativeOne) Option[uint64] {
+	if value.IsInfinite {
+		return None[uint64]()
+	}
+	return Some(value.Value)
 }

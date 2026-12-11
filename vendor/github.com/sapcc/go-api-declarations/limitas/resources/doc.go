@@ -8,7 +8,7 @@
 //
 // Returns information about the cluster's resources.
 // Without a cloud-admin token, the result is limited to those resources that are accessible in projects at or below the authenticated token scope.
-//   - Accepts query parameter options as described by the type [limitas.InfoReportOptions].
+//   - Accepts query parameter options as described by the type [InfoReportOptions].
 //   - On success, the response body payload will be of type [InfoReport].
 //
 // # Endpoint: GET /v2/resources/cluster
@@ -25,7 +25,7 @@
 //   - Accepts query parameter options as described by the type [DomainReportOptions].
 //   - On success, the response body payload will be of type [DomainGetResponse].
 //
-// # Endpoint: GET /v2/resources/domains/:domain_uuid // TODO: camelCase for all URL path parameters
+// # Endpoint: GET /v2/resources/domains/:domainUUID
 //
 // Returns a report with all dynamic resource data for the specific domain.
 // Requires a cloud-admin token, or a domain-scoped token for the requested domain.
@@ -39,14 +39,14 @@
 //   - Accepts query parameter options as described by the type [ProjectReportOptions].
 //   - On success, the response body payload will be of type [ProjectGetResponse].
 //
-// # Endpoint: GET /v2/resources/projects/:project_uuid
+// # Endpoint: GET /v2/resources/projects/:projectUUID
 //
 // Returns a report with all dynamic resource data for one project.
 // Requires a project-scoped token for the requested project, or a token of any scope that includes this project.
 //   - Accepts query parameter options as described by the type [ProjectReportOptions].
 //   - On success, the response body payload will be of type [ProjectGetResponse].
 //
-// # Endpoint: PATCH /v2/resources/:service_name/:resource_name/projects/:project_uuid
+// # Endpoint: PATCH /v2/resources/:serviceName/:resourceName/projects/:projectUUID
 //
 // Updates user-specified constraints for a single resource within a single project.
 // Requires a project-scoped token for the requested project, or a token of any scope that includes this project.

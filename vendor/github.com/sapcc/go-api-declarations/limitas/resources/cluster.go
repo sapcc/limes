@@ -16,7 +16,7 @@ import (
 // This can contain summed data from project level or data only available on cluster level.
 type ClusterGetResponse struct {
 	// InfoReport is what GET /v2/resources/info would report.
-	// It is only returned when the respective query option with=info is set.
+	// Omitted unless the query option with=info is set.
 	InfoReport    Option[InfoReport] `json:"info,omitzero"`
 	ClusterReport ClusterReport      `json:"clusterReport"`
 }
@@ -41,7 +41,7 @@ type ClusterAreaReport struct {
 type ClusterServiceReport struct {
 	// ScrapedAt is the most recent time at which capacity and usage data for this service within this
 	// cluster was successfully collected from the backend, or None if no usage data has been collected yet.
-	// It is only returned when the respective query option with=timing is set.
+	// Omitted unless the query option with=timing is set.
 	ScrapedAt  Option[limitas.RFC3339EncodedTime]             `json:"scrapedAt,omitzero"`
 	Categories map[limitas.CategoryName]ClusterCategoryReport `json:"categories"`
 }
@@ -56,14 +56,14 @@ type ClusterCategoryReport struct {
 // ClusterResourceReport contains cluster-wide dynamic resource data for a single resource.
 // It appears in [ClusterCategoryReport].
 //
-// The set of keys in the AvailabilityZones field depends on the resource's topology, as described in the documentation for type [Topology].
+// The set of keys in the AZs field depends on the resource's topology, as described in the documentation for type [limitas.Topology].
 type ClusterResourceReport struct {
-	AvailabilityZones map[limitas.AvailabilityZone]ClusterAvailabilityZoneReport `json:"availabilityZones"`
+	AZs map[limitas.AvailabilityZone]ClusterAZReport `json:"azs"`
 }
 
-// ClusterAvailabilityZoneReport contains cluster-wide dynamic resource data for a single resource in a single availability zone.
+// ClusterAZReport contains cluster-wide dynamic resource data for a single resource in a single availability zone.
 // It appears in [ClusterResourceReport].
-type ClusterAvailabilityZoneReport struct {
+type ClusterAZReport struct {
 	// Capacity is what Limes considers the usable amount of this resource.
 	// It is calculated as RawCapacity*OvercommitFactor, where OvercommitFactor=1 when not configured.
 	Capacity uint64 `json:"capacity"`
@@ -73,23 +73,23 @@ type ClusterAvailabilityZoneReport struct {
 	Usage uint64 `json:"usage"`
 	// Committed is the sum of committed amounts across all projects grouped by their Status and then CommitmentDuration.
 	// It is populated sparsely, so that only status and durations which exist will appear .
-	// It is only returned when the resource supports commitments. (TODO: incorrect, also when there are existing commitments, even if no new allowed)
-	// It is only returned when the respective query option with=commitmentStats is set.
+	// Omitted unless the resource supports commitments. (TODO: incorrect, also when there are existing commitments, even if no new allowed)
+	// Omitted unless the query option with=commitmentStats is set.
 	Committed map[CommitmentStatus]map[CommitmentDuration]uint64 `json:"committed,omitempty"`
 	// CommittedConfirmedUnutilized is the sum of max(0, CommittedConfirmed - Usage) for each project in this cluster.
 	// If computed as sum of CommittedConfirmed - sum of Usage, the result is semantically wrong (commitments cannot cover other projects).
-	// It is only returned when the resource supports commitments.
-	// It is only returned when the respective query option with=commitmentStats is set.
+	// Omitted unless the resource supports commitments.
+	// Omitted unless the query option with=commitmentStats is set.
 	CommittedConfirmedUnutilized Option[uint64] `json:"committedConfirmedUnutilized,omitzero"`
 	// UsageUncommitted can also be derived as sum of max(0, Usage - (Committed.Values().Sum() - CommittedConfirmedUnutilized)).
 	// so this is only reported for convenience purposes.
-	// It is only returned when the resource supports commitments.
-	// It is only returned when the respective query option with=commitmentStats is set.
+	// Omitted unless the resource supports commitments.
+	// Omitted unless the query option with=commitmentStats is set.
 	UsageUncommitted Option[uint64] `json:"usageUncommitted,omitzero"`
 	// PhysicalUsage is collected per project and then summed, same as Usage.
 	PhysicalUsage Option[uint64] `json:"physicalUsage,omitzero"`
 	// Subcapacities is formatted as json.RawMessage for convenience for reading from the database.
 	// The content will be a marshalled []liquid.Subcapacity.
-	// It is only returned when the respective query option with=subcapacities is set.
+	// Omitted unless the query option with=subcapacities is set.
 	Subcapacities json.RawMessage `json:"subcapacities,omitempty"`
 }

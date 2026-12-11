@@ -8,8 +8,6 @@ import (
 	"encoding/json/v2"
 	"fmt"
 	"time"
-
-	. "go.xyrillian.de/gg/option"
 )
 
 // RFC3339EncodedTime is a [time.Time] that marshals into JSON as RFC3339 timestamp.
@@ -53,18 +51,19 @@ func FromRFC3339EncodedTime(t RFC3339EncodedTime) time.Time {
 // Uint64OrNegativeOne is like uint64, but allows -1 as a sentinel value to indicate an infinite value.
 // Within the Limitas API, this type is used when setting properties, and always appears wrapped into an additional [Option], such that:
 //
-//   - An unsigned integer N, unmarshaling into Some(Some(N), means "set the value to N".
-//   - The integer value -1, unmarshaling into Some(None()), means "set the value to infinity".
-//   - The null value (or omission of the field), unmarshaling into None(), means "leave the value unchanged".
+//   - An unsigned integer N means "set the value to N".
+//   - The integer value -1 means "set the value to infinity".
+//   - The null value (or omission of the field), unmarshaling as None(), means "leave the value unchanged".
 //
 // When reading back the value of the property later, Option[uint64] is used instead, with null/None meaning "infinity".
 //
 // All integer values < -1 will fail parsing.
 //
 // [Option]: https://pkg.go.dev/go.xyrillian.de/gg/option#Option
-type Uint64OrNegativeOne Option[uint64]
-
-// TODO: spelling out the semantics in the docstring shows that this type is somewhat ugly, esp. the semantic difference for null/None between reading and writing -> change internal structure from Option[uint64] to explicit struct to reduce confusion
+type Uint64OrNegativeOne struct {
+	IsInfinite bool   // if true, encodes as -1 (and Value is ignored)
+	Value      uint64 // otherwise encodes as this value
+}
 
 // UnmarshalJSONFrom implements the [json.UnmarshalerFrom] interface.
 func (t *Uint64OrNegativeOne) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
@@ -79,7 +78,7 @@ func (t *Uint64OrNegativeOne) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 	// option 1: uint64
 	positiveValue, err := token.Uint()
 	if err == nil {
-		*t = Uint64OrNegativeOne(Some(positiveValue))
+		*t = Uint64OrNegativeOne{Value: positiveValue}
 		return nil
 	}
 
@@ -89,28 +88,22 @@ func (t *Uint64OrNegativeOne) UnmarshalJSONFrom(dec *jsontext.Decoder) error {
 		return err
 	}
 	if negativeValue == 0 {
-		*t = Uint64OrNegativeOne(Some(uint64(negativeValue)))
+		*t = Uint64OrNegativeOne{Value: 0}
 		return nil
 	}
 	if negativeValue < -1 {
 		return fmt.Errorf("Uint64OrNegativeOne must be >= -1 (was %d)", negativeValue)
 	}
-	*t = Uint64OrNegativeOne(None[uint64]())
+	*t = Uint64OrNegativeOne{IsInfinite: true}
 	return nil
 }
 
 // MarshalJSONTo implements the [json.MarshalerTo] interface.
 func (t Uint64OrNegativeOne) MarshalJSONTo(enc *jsontext.Encoder) error {
-	if value, ok := t.AsOption().Unpack(); ok {
-		return json.MarshalEncode(enc, value)
+	if t.IsInfinite {
+		return enc.WriteToken(jsontext.Int(-1))
 	}
-	return enc.WriteToken(jsontext.Int(-1))
-}
-
-// AsOption converts the value to an Option[uint64]:
-// None represents "infinite / no limit" (-1 on the wire).
-func (t Uint64OrNegativeOne) AsOption() Option[uint64] {
-	return Option[uint64](t)
+	return json.MarshalEncode(enc, t.Value)
 }
 
 var (

@@ -98,8 +98,9 @@
 //
 // The documentation for an endpoint may refer to a request body being expected or a response body being generated on success.
 // In all such cases, the request or response body will be encoded as "Content-Type: application/json".
-// The structure of the payload must conform to how the referenced Go type would be serialized by the Go standard library's "encoding/json" package. (TODO: specify encoding/json/v2 instead, also set RejectUnknownMembers)
-// Specifically, omitting a field in a request type will use the [zero value] for that field, which will result in status 400 (Bad Request) for all fields not marked as omitempty or omitzero.
+// The structure of the payload must conform to how the referenced Go type would be serialized by the Go standard library's [encoding/json/v2] package with the [json.RejectUnknownMembers] option enabled.
+// Specifically, omitting a field in a request type will use the [zero value] for that field, which is forbidden for the vast majority of fields and will result in status 400 (Bad Request).
+// Fields that the client may omit in request bodies are marked as omitempty or omitzero. // TODO: switch everything to omitzero?
 //
 // The documentation for an endpoint may refer to a Go type that encodes acceptable query parameter options.
 // In all such cases, Limes will parse the query part of the request URL into that type using [opts.ParseQueryString], following the rules documented there.
@@ -112,6 +113,7 @@
 // When producing a successful response, the status code shall be 200 (OK) unless noted otherwise.
 // When producing an error response (with a status code between 400 and 599), Limes will include a response body of "Content-Type: text/plain" to indicate the error.
 //
+// [encoding/json/v2]: https://pkg.go.dev/encoding/json/v2
 // [Limes]: https://github.com/sapcc/limes
 // [Keystone documentation]: https://docs.openstack.org/keystone/latest/admin/identity-concepts.html
 // [Keystone token]: https://docs.openstack.org/api-ref/identity/v3/index.html#password-authentication-with-scoped-authorization
@@ -121,52 +123,15 @@
 package limitas
 
 import (
-	"github.com/sapcc/go-api-declarations/liquid"
+	"encoding/json/v2"
+
 	"github.com/sapcc/go-api-declarations/opts"
 )
 
-// force import to make docstring links work
-var _ = opts.BuildQueryString
-
-// AreaName identifies an area, that is: a set of services.
-// This grouping is purely informational, cf. the package-level documentation for details.
-//
-// This type is used to distinguish area names from other types of string values in structs and function signatures.
-type AreaName string
-
-// ServiceName identifies a backend service that can have resources or rates.
-//
-// This type is used to distinguish service names from other types of string values in structs and function signatures.
-type ServiceName string
-
-// CategoryName identifies a category, that is: a set of resources and rates within a service.
-// This grouping is purely informational, cf. the package-level documentation for details.
-//
-// This type is used to distinguish category names from other types of string values in structs and function signatures.
-type CategoryName = liquid.CategoryName
-
-// ResourceName identifies a resource within a service.
-//
-// This type is used to distinguish resource names from other types of string values in structs and function signatures.
-type ResourceName = liquid.ResourceName
-
-// RateName identifies a rate within a service.
-//
-// This type is used to distinguish rate names from other types of string values in structs and function signatures.
-type RateName = liquid.RateName
-
-// DomainUUID identifies a Keystone domain.
-// It appears in type [DomainMetadata].
-// Values of this type are called "domain_id" in other OpenStack services, but we call it UUID instead to distinguish it from integer IDs that Limes uses internally.
-//
-// This type is used to distinguish domain UUIDs from other types of string values in structs and function signatures.
-type DomainUUID string
-
-// ProjectUUID identifies a project known to Keystone.
-// It appears in type [ProjectMetadata].
-// Values of this type are called "project_id" in other OpenStack services, but we call it UUID instead to distinguish it from integer IDs that Limes uses internally.
-//
-// This type is used to distinguish project UUIDs from other types of string values in structs and function signatures.
-type ProjectUUID = liquid.ProjectUUID
+// force imports to make docstring links work
+var (
+	_ = opts.BuildQueryString
+	_ = json.RejectUnknownMembers
+)
 
 // TODO: general reminder, docstrings for report structs and their contents not reviewed yet (except for the generic Area-Service-Category-Resource/Rate structure levels)

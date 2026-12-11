@@ -14,7 +14,7 @@ import (
 // This can only contain summed data from project level.
 type DomainGetResponse struct {
 	// InfoReport is what GET /v2/resources/info would report.
-	// It is only returned when the respective query option with=info is set.
+	// Omitted unless the query option with=info is set.
 	InfoReport    Option[InfoReport]                  `json:"info,omitzero"`
 	DomainReports map[limitas.DomainUUID]DomainReport `json:"domains"`
 }
@@ -51,30 +51,30 @@ type DomainCategoryReport struct {
 // DomainResourceReport contains domain-wide dynamic resource data for a single resource.
 // It appears in [DomainCategoryReport].
 //
-// The set of keys in the AvailabilityZones field depends on the resource's topology, as described in the documentation for type [Topology].
+// The set of keys in the AZs field depends on the resource's topology, as described in the documentation for type [limitas.Topology].
 type DomainResourceReport struct {
-	AvailabilityZones map[limitas.AvailabilityZone]DomainAvailabilityZoneReport `json:"availabilityZones"`
+	AZs map[limitas.AvailabilityZone]DomainAZReport `json:"azs"`
 }
 
-// DomainAvailabilityZoneReport contains domain-wide dynamic resource data for a single resource in a single availability zone.
+// DomainAZReport contains domain-wide dynamic resource data for a single resource in a single availability zone.
 // It appears in [DomainResourceReport].
-type DomainAvailabilityZoneReport struct {
+type DomainAZReport struct {
 	// Usage is the sum of the usages across projects in this domain as reported by the service.
 	Usage uint64 `json:"usage"`
 	// Committed is the sum of committed amounts across projects in this domain grouped by their Status and then CommitmentDuration.
 	// It is populated sparsely, so that only status and durations which exist will appear.
-	// It is only returned when the resource supports commitments.
-	// It is only returned when the respective query option with=commitmentStats is set.
+	// Omitted unless the resource supports commitments.
+	// Omitted unless the query option with=commitmentStats is set.
 	Committed map[CommitmentStatus]map[CommitmentDuration]uint64 `json:"committed,omitempty"`
 	// CommittedConfirmedUnutilized is the sum of max(0, CommittedConfirmed - Usage) for each project in this domain.
 	// If computed as sum of CommittedConfirmed - sum of Usage, the result is semantically wrong (commitments cannot cover other projects).
-	// It is only returned when the resource supports commitments.
-	// It is only returned when the respective query option with=commitmentStats is set.
+	// Omitted unless the resource supports commitments.
+	// Omitted unless the query option with=commitmentStats is set.
 	CommittedConfirmedUnutilized Option[uint64] `json:"committedConfirmedUnutilized,omitzero"`
 	// UsageUncommitted can also be derived as sum of max(0, Usage - (Committed.Values().Sum() - CommittedConfirmedUnutilized)).
 	// so this is only reported for convenience purposes.
-	// It is only returned when the resource supports commitments.
-	// It is only returned when the respective query option with=commitmentStats is set.
+	// Omitted unless the resource supports commitments.
+	// Omitted unless the query option with=commitmentStats is set.
 	UsageUncommitted Option[uint64] `json:"usageUncommitted,omitzero"`
 	// PhysicalUsage is collected per project and then summed, same as Usage.
 	PhysicalUsage Option[uint64] `json:"physicalUsage,omitzero"`

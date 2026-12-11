@@ -99,7 +99,7 @@
               "first": {
                 "resources": {
                   "things": {
-                    "availabilityZones": {
+                    "azs": {
                       "any": {
                         "capacity": 0,
                         "rawCapacity": 0,
@@ -113,7 +113,7 @@
               "foo_category": {
                 "resources": {
                   "capacity": {
-                    "availabilityZones": {
+                    "azs": {
                       "any": {
                         "capacity": 0,
                         "rawCapacity": 0,
@@ -184,7 +184,7 @@
               "foo_category": {
                 "resources": {
                   "capacity": {
-                    "availabilityZones": {
+                    "azs": {
                       "any": {
                         "capacity": 0,
                         "rawCapacity": 0,
@@ -220,7 +220,7 @@
               "second": {
                 "resources": {
                   "things": {
-                    "availabilityZones": {
+                    "azs": {
                       "any": {
                         "capacity": 0,
                         "rawCapacity": 0,
