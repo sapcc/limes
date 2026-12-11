@@ -33,7 +33,7 @@
                     "topology": "az-aware",
 
                     "hasQuota": true,
-                    "commitmentConfig": {
+                    "commitmentCreationRuleset": {
                       "durations": [
                         "1 year",
                         "3 years"
@@ -62,7 +62,7 @@
                     "topology": "az-aware",
 
                     "hasQuota": true,
-                    "commitmentConfig": {
+                    "commitmentCreationRuleset": {
                       "durations": [
                         "1 year",
                         "3 years"

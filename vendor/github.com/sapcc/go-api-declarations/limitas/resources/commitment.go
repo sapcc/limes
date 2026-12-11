@@ -15,9 +15,10 @@ type CommitmentList struct {
 }
 
 // Commitment is the response payload format for GET /v2/resources/commitments/:uuid and several endpoints that create or modify commitments.
+//
+// Please refer to the package documentation on the parent package for an introduction into the semantics of commitments.
 type Commitment struct {
-	UUID CommitmentUUID `json:"uuid"`
-	// Amount refers to the amount of resource that is committed, in terms of the unit of the committed resource.
+	UUID     CommitmentUUID     `json:"uuid"`
 	Amount   uint64             `json:"amount"`
 	Duration CommitmentDuration `json:"duration"`
 
@@ -26,47 +27,50 @@ type Commitment struct {
 	ResourceName     limitas.ResourceName     `json:"resource"`
 	AvailabilityZone limitas.AvailabilityZone `json:"availabilityZone"`
 
-	Status CommitmentStatus `json:"status"`
-	// TransferStatus, TransferToken and TransferStartedAt are only shown while the commitment is marked for transfer.
-	TransferStatus    CommitmentTransferStatus           `json:"transferStatus,omitempty"`
-	TransferToken     Option[string]                     `json:"transferToken,omitzero"`
+	Status         CommitmentStatus         `json:"status"`
+	TransferStatus CommitmentTransferStatus `json:"transferStatus,omitempty"`
+	// Omitted if TransferStatus is empty ([TransferStatusNone]).
+	TransferToken Option[string] `json:"transferToken,omitzero"`
+	// Omitted if TransferStatus is empty ([TransferStatusNone]).
 	TransferStartedAt Option[limitas.RFC3339EncodedTime] `json:"transferStartedAt,omitzero"`
 
 	CreatedAt limitas.RFC3339EncodedTime `json:"createdAt"`
-	// CreatorUUID and CreatorName identify the user who created this commitment.
-	// CreatorName is in the format `fmt.Sprintf("%s@%s", userName, userDomainName)`and intended for informational displays only.
+	// The ID of the Keystone user who created this commitment.
 	CreatorUUID string `json:"creatorUUID,omitempty"`
+	// A human-readable description of the Keystone user who created this commitment, in the form `userName@userDomainName`, intended for informational displays only.
 	CreatorName string `json:"creatorName,omitempty"`
-	// CanBeDeleted will be true if the commitment can be deleted by the same user who saw this object in response to a GET query.
-	// As of this writing, commitments are deletable if they are at most 24 hours old and have never been transferred.
+
+	// Whether the commitment can be deleted by the user who issued the request whose response includes this object.
 	CanBeDeleted bool `json:"canBeDeleted,omitempty"`
-	// ConfirmBy is unset if and only if the commitment was created in status "confirmed".
+	// Omitted if the commitment was created in [CommitmentStatusConfirmed].
 	ConfirmBy Option[limitas.RFC3339EncodedTime] `json:"confirmBy,omitzero"`
-	// ConfirmedAt is only filled after the commitment was confirmed.
+	// Omitted if the commitment is in [CommitmentStatusPlanned] or [CommitmentStatusPending].
 	ConfirmedAt Option[limitas.RFC3339EncodedTime] `json:"confirmedAt,omitzero"`
-	ExpiresAt   limitas.RFC3339EncodedTime         `json:"expiresAt"`
-	// UpdatedAt is updated at least every time any field of this type changes.
+	// The time at which the commitment will enter into [CommitmentStatusExpired] if it is not in another obsolete status at that point.
+	ExpiresAt limitas.RFC3339EncodedTime `json:"expiresAt"`
+	// When any field in this type has changed most recently.
 	UpdatedAt limitas.RFC3339EncodedTime `json:"updatedAt"`
 
-	// NotifyOnConfirm can only be set if ConfirmBy is filled.
 	// If true, a mail notification will be set to the project owners when the commitment is confirmed.
+	// Cannot be true if ConfirmBy is empty.
 	NotifyOnConfirm bool `json:"notifyOnConfirm,omitempty"`
-	// WasRenewed indicates whether this commitment has been renewed.
-	// This means that a new commitment was created that will be confirmed when this commitment is set to expire.
+	// Whether a followup commitment was created through the renew operation.
 	WasRenewed bool `json:"wasRenewed,omitempty"`
 }
 
 // CommitmentRequest is the request payload format for POST /v2/resources/commitments/new.
 //
+// If the DryRun flag is set, the request will not have any side effects: No data will be saved in the system.
+// The response from a dry run will be identical to if a commitment had actually been created,
+// except that the UUID will be set to a dummy value.
+//
 // See documentation on [Commitment] for the semantics of all fields.
 // Documentation on this type's fields only mentions specifics related to the commitment creation process.
 type CommitmentRequest struct {
-	// DryRun can be set to true to avoid any side effects: No data will be saved in the system.
-	// The response from a dry run will be identical to if a commitment had actually been created,
-	// except that the UUID will be set to a dummy value.
-	DryRun bool   `json:"dryRun,omitempty"`
+	DryRun bool `json:"dryRun,omitempty"`
+
 	Amount uint64 `json:"amount"`
-	// Duration must be one of the values that appear in the resource's [ResourceInfoReport].
+	// Duration must be one of the values that appear in the [ResourceInfoReport].
 	Duration CommitmentDuration `json:"duration"`
 
 	ProjectUUID      limitas.ProjectUUID      `json:"projectUUID"`
@@ -74,15 +78,11 @@ type CommitmentRequest struct {
 	ResourceName     limitas.ResourceName     `json:"resource"`
 	AvailabilityZone limitas.AvailabilityZone `json:"availabilityZone"`
 
-	// Status must be one of:
-	//   - [CommitmentStatusPlanned]
-	//   - [CommitmentStatusPending]
-	//   - [CommitmentStatusConfirmed]
+	// Must be one of [CommitmentStatusPlanned], [CommitmentStatusPending] or [CommitmentStatusConfirmed].
 	Status CommitmentStatus `json:"status"`
-	// ConfirmBy must be set for status "planned", and may not be set otherwise.
-	// Commitments created in status "pending" will have a ConfirmBy value equal to the current time.
+	// Must be filled for [CommitmentStatusPlanned], and omitted otherwise.
 	ConfirmBy Option[limitas.RFC3339EncodedTime] `json:"confirmBy,omitzero"`
-	// NotifyOnConfirm may not be set for commitments that are created in status "confirmed".
+	// Must be omitted for [CommitmentStatusConfirmed].
 	NotifyOnConfirm bool `json:"notifyOnConfirm,omitempty"`
 }
 
@@ -90,7 +90,8 @@ type CommitmentRequest struct {
 // The current implementation will reject requests where more than one field is set at once.
 type CommitmentPatchRequest struct {
 	TransferStatus Option[CommitmentTransferStatus] `json:"transferStatus,omitzero"`
-	Duration       Option[CommitmentDuration]       `json:"duration,omitzero"` // may only be used to increase duration, not decrease it
+	// If set, may only be used to increase duration, not decrease it.
+	Duration Option[CommitmentDuration] `json:"duration,omitzero"`
 }
 
 // CommitmentSplitRequest is the request payload format for POST /v2/resources/commitments/:uuid/split.
@@ -117,11 +118,11 @@ type CommitmentReceiveRequest struct {
 	TargetProjectUUID limitas.ProjectUUID `json:"targetProjectUUID"`
 
 	// Must contain the value of the same name from the commitment.
-	// May be left empty if the requester has access to list commitments in the source project.
+	// May be omitted if the requester has access to list commitments in the source project.
 	TransferToken string `json:"transferToken,omitempty"`
 
-	// If set to an amount smaller than the commitment's amount,
-	// the commitment will be split and only this portion will be transferred.
+	// May be set to any non-zero value smaller than the commitment's amount.
+	// If set, the commitment will be split and only this portion will be transferred.
 	Amount Option[uint64] `json:"amount,omitzero"`
 }
 
@@ -131,12 +132,34 @@ type CommitmentConvertRequest struct {
 	TargetResourceName limitas.ResourceName `json:"targetResource"`
 }
 
-// CommitmentConfiguration describes how commitments are configured for a given resource.
-//
-// This appears as a field on resource reports, if the respective resource allows commitments.
-type CommitmentConfiguration struct {
-	// Allowed durations for commitments on this resource.
+// CommitmentCreationRuleset describes how commitments can be created for a given resource.
+// It appears in [ResourceInfoReport], if the respective resource allows creating commitments.
+type CommitmentCreationRuleset struct {
+	// [CommitmentRequest.Duration] must be set to one of these values.
 	Durations []CommitmentDuration `json:"durations"`
-	// If shown, commitments must be created with `confirm_by` at or after this timestamp.
+	// If present, [CommitmentRequest.ConfirmBy] must be set to this or any later time.
 	MinConfirmBy Option[limitas.RFC3339EncodedTime] `json:"minConfirmBy,omitzero"`
+}
+
+// CommitmentConversionRule describes how commitments for one resource can be converted to another resource.
+// It appears in [ResourceInfoReport].
+//
+// The conversion rate is represented as an integer fraction:
+// For example, "FromAmount = 2" and "ToAmount = 3" corresponds to a 2:3 conversion rate,
+// so a commitment with Amount = 10 on the source resource could be converted to a commitment with Amount = 15 on the target resource.
+//
+// If AllowRounding is false, conversions are only allowed if the target amount comes out to a clean integer.
+// If AllowRounding is true, conversions will always be allowed, and round down the target amount if necessary.
+// For example, with the 2:3 conversion rate from above, a source amount of 9 would correspond to a target amount of 9 * 3 / 2 = 13.5,
+// so the conversion would be forbidden without AllowRounding, but result in a commitment with Amount = 13 with AllowRounding.
+type CommitmentConversionRule struct {
+	TargetServiceName  limitas.ServiceName  `json:"targetService"`
+	TargetResourceName limitas.ResourceName `json:"targetResource"`
+	// If true, the reverse conversion (from the target resource back to the source resource) is forbidden.
+	// This attribute is only provided for convenience, since the reverse rule appears on the target resource as well (if it exists).
+	Irreversible bool `json:"irreversible,omitempty"`
+
+	FromAmount    uint64 `json:"from"`
+	ToAmount      uint64 `json:"to"`
+	AllowRounding bool   `json:"allowRounding,omitempty"`
 }

@@ -11,7 +11,7 @@ require (
 	github.com/prometheus/client_golang v1.25.0
 	github.com/prometheus/common v0.74.0
 	github.com/rs/cors v1.11.1
-	github.com/sapcc/go-api-declarations v1.25.2-0.20261210151017-813003f26cb4
+	github.com/sapcc/go-api-declarations v1.25.2-0.20261211124343-ba08dadb3399
 	github.com/sapcc/go-bits v0.0.0-20261207105343-eebd8c4cbfc2
 	github.com/sergi/go-diff v1.4.5
 	go.xyrillian.de/gg v1.22.0
