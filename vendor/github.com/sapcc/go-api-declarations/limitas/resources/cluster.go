@@ -39,11 +39,12 @@ type ClusterAreaReport struct {
 // (that are not excluded by requested filters).
 // It appears in [ClusterAreaReport].
 type ClusterServiceReport struct {
-	// ScrapedAt is the most recent time at which capacity and usage data for this service within this
-	// cluster was successfully collected from the backend, or None if no usage data has been collected yet.
-	// Omitted unless the query option with=timing is set.
-	ScrapedAt  Option[limitas.RFC3339EncodedTime]             `json:"scrapedAt,omitzero"`
 	Categories map[limitas.CategoryName]ClusterCategoryReport `json:"categories"`
+
+	// When the data in this report was collected from the backend, or None if no usage data has been collected yet.
+	// This only applies to natively cluster-wide data (e.g. capacity), not to data aggregated across projects (e.g. usage).
+	// Omitted unless the query option with=timing is set.
+	ScrapedAt Option[limitas.RFC3339EncodedTime] `json:"scrapedAt,omitzero"`
 }
 
 // ClusterCategoryReport contains cluster-wide dynamic resource data for all resources within one category of a particular service
@@ -64,32 +65,29 @@ type ClusterResourceReport struct {
 // ClusterAZReport contains cluster-wide dynamic resource data for a single resource in a single availability zone.
 // It appears in [ClusterResourceReport].
 type ClusterAZReport struct {
-	// Capacity is what Limes considers the usable amount of this resource.
-	// It is calculated as RawCapacity*OvercommitFactor, where OvercommitFactor=1 when not configured.
-	Capacity uint64 `json:"capacity"`
-	// RawCapacity is what the service reports as capacity for this resource.
+	Capacity    uint64 `json:"capacity"`
 	RawCapacity uint64 `json:"rawCapacity"`
-	// Usage is the sum of the usages across all projects as reported by the service.
+	// A JSON-encoded list of [liquid.Subcapacity] instances describing distinct chunks of capacity.
+	// Omitted unless the query option with=subcapacities is set, or if the resource does not report subcapacities.
+	Subcapacities json.RawMessage `json:"subcapacities,omitempty"` // TODO (for later): a concrete type that documents the unmarshaling semantics, e.g. limitas.JSONPayload[[]liquid.Subcapacity]; same for subresources
+
+	// Sum over all projects.
 	Usage uint64 `json:"usage"`
-	// Committed is the sum of committed amounts across all projects grouped by their Status and then CommitmentDuration.
-	// It is populated sparsely, so that only status and durations which exist will appear .
-	// Omitted unless the resource supports commitments. (TODO: incorrect, also when there are existing commitments, even if no new allowed)
-	// Omitted unless the query option with=commitmentStats is set.
-	Committed map[CommitmentStatus]map[CommitmentDuration]uint64 `json:"committed,omitempty"`
-	// CommittedConfirmedUnutilized is the sum of max(0, CommittedConfirmed - Usage) for each project in this cluster.
-	// If computed as sum of CommittedConfirmed - sum of Usage, the result is semantically wrong (commitments cannot cover other projects).
-	// Omitted unless the resource supports commitments.
-	// Omitted unless the query option with=commitmentStats is set.
-	CommittedConfirmedUnutilized Option[uint64] `json:"committedConfirmedUnutilized,omitzero"`
-	// UsageUncommitted can also be derived as sum of max(0, Usage - (Committed.Values().Sum() - CommittedConfirmedUnutilized)).
-	// so this is only reported for convenience purposes.
-	// Omitted unless the resource supports commitments.
-	// Omitted unless the query option with=commitmentStats is set.
-	UsageUncommitted Option[uint64] `json:"usageUncommitted,omitzero"`
-	// PhysicalUsage is collected per project and then summed, same as Usage.
+	// Sum over all projects. Omitted if the resource does not report physical usage.
 	PhysicalUsage Option[uint64] `json:"physicalUsage,omitzero"`
-	// Subcapacities is formatted as json.RawMessage for convenience for reading from the database.
-	// The content will be a marshalled []liquid.Subcapacity.
-	// Omitted unless the query option with=subcapacities is set.
-	Subcapacities json.RawMessage `json:"subcapacities,omitempty"`
+
+	// Sum of all commitment amounts over all projects, grouped by status and duration.
+	// It is populated sparsely, so that only status and durations which exist will appear.
+	// Omitted unless the query option with=commitmentStats is set, and the resource has commitments.
+	Committed map[CommitmentStatus]map[CommitmentDuration]uint64 `json:"committed,omitempty"`
+
+	// The total amount of unutilized confirmed commitments, defined as the sum of max(0, sum(Committed[Confirmed]) - Usage) over all projects.
+	// This is not the same as evaluating the same formula with cluster-level data, because commitments in one project cannot cover usage in another project.
+	// Omitted unless the query option with=commitmentStats is set, and the resource has commitments.
+	CommittedConfirmedUnutilized Option[uint64] `json:"committedConfirmedUnutilized,omitzero"`
+
+	// The total amount of usage not covered by a commitment, defined as max(0, Usage - (sum(Committed[Confirmed]) - CommittedConfirmedUnutilized)).
+	// This value can thus be derived from the other values and is only included for convenience.
+	// Omitted unless the query option with=commitmentStats is set, and the resource has commitments.
+	UsageUncommitted Option[uint64] `json:"usageUncommitted,omitzero"`
 }

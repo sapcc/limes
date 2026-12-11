@@ -100,7 +100,7 @@
 // In all such cases, the request or response body will be encoded as "Content-Type: application/json".
 // The structure of the payload must conform to how the referenced Go type would be serialized by the Go standard library's [encoding/json/v2] package with the [json.RejectUnknownMembers] option enabled.
 // Specifically, omitting a field in a request type will use the [zero value] for that field, which is forbidden for the vast majority of fields and will result in status 400 (Bad Request).
-// Fields that the client may omit in request bodies are marked as omitempty or omitzero. // TODO: switch everything to omitzero?
+// Fields that the client may omit in request bodies are marked as omitempty or omitzero. // TODO: switch everything to omitzero? -> yes
 //
 // The documentation for an endpoint may refer to a Go type that encodes acceptable query parameter options.
 // In all such cases, Limes will parse the query part of the request URL into that type using [opts.ParseQueryString], following the rules documented there.
@@ -133,5 +133,3 @@ var (
 	_ = opts.BuildQueryString
 	_ = json.RejectUnknownMembers
 )
-
-// TODO: general reminder, docstrings for report structs and their contents not reviewed yet (except for the generic Area-Service-Category-Resource/Rate structure levels)

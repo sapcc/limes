@@ -141,11 +141,11 @@ func (b ScopedCommitmentBehavior) ForAPI(now time.Time) Option[limesresources.Co
 }
 
 // ForV2API converts this behavior into its v2-API representation.
-func (b ScopedCommitmentBehavior) ForV2API(now time.Time) Option[resourcesv2.CommitmentConfiguration] {
+func (b ScopedCommitmentBehavior) ForV2API(now time.Time) Option[resourcesv2.CommitmentCreationRuleset] {
 	if len(b.Durations) == 0 {
-		return None[resourcesv2.CommitmentConfiguration]()
+		return None[resourcesv2.CommitmentCreationRuleset]()
 	}
-	result := resourcesv2.CommitmentConfiguration{
+	result := resourcesv2.CommitmentCreationRuleset{
 		Durations: b.Durations,
 	}
 	if date, ok := b.MinConfirmDate.Unpack(); ok && date.After(now) {

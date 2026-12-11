@@ -63,5 +63,7 @@ type ClusterAZReport struct {
 	// Sum over all projects. Omitted if the rate does not report usage (see [RateInfoReport.HasUsage]).
 	Usage Option[*big.Int] `json:"usage,omitzero"`
 
-	// TODO: global rate limit? (here or in AZInfoReport? it's a config value, not dynamic data)
+	// Omitted if the rate does not have a global rate limit.
+	GlobalLimit  Option[uint64]         `json:"globalLimit,omitzero"`
+	GlobalWindow Option[limitas.Window] `json:"globalWindow,omitzero"`
 }

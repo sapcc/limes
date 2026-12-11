@@ -179,7 +179,7 @@ func TestCommitmentConvertHappyPaths(t *testing.T) {
 		t.Run("managedby="+manager, func(t *testing.T) {
 			s, tr, uuidCapacity, initialCreatedAt, initialExpiresAt, expectedJSON := convertCommitmentSetup(t, manager)
 
-			// convert all 240 GiB of capacity → 3 capacity_80 (from=240, to=3, oneWay)
+			// convert all 240 GiB of capacity → 3 capacity_80 (from=240, to=3, irreversible)
 			s.Clock.StepBy(1 * time.Minute)
 			var uuidCapacity80 liquid.CommitmentUUID
 			expectedJSON["uuid"] = jsonmatch.CaptureField(&uuidCapacity80)

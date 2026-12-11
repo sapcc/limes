@@ -65,40 +65,42 @@ type ProjectCategoryReport struct {
 // The set of keys in the AZs field depends on the resource's topology, as described in the documentation for type [limitas.Topology].
 type ProjectResourceReport struct {
 	AZs map[limitas.AvailabilityZone]ProjectAZReport `json:"azs"`
-	// MaxQuota and ForbidAutogrowth can be set by a project admin.
-	// They are only returned when the query option with=constraints is set.
-	MaxQuota         Option[uint64] `json:"maxQuota,omitzero"`
-	ForbidAutogrowth Option[bool]   `json:"forbidAutogrowth,omitzero"`
+
+	// An upper limit for how much quota will be assigned to this project (as a sum over all AZs).
+	// Omitted unless the query option with=constraints is set.
+	MaxQuota Option[uint64] `json:"maxQuota,omitzero"`
+
+	// If true, automatic quota distribution will never assign more quota than the total amount of all confirmed commitments.
+	// Omitted unless the query option with=constraints is set. With the option, either true or false will be shown explicitly.
+	ForbidAutogrowth Option[bool] `json:"forbidAutogrowth,omitzero"`
 }
 
 // ProjectAZReport contains project-wide dynamic resource data for a single resource in a single availability zone.
 // It appears in [ProjectResourceReport].
 type ProjectAZReport struct {
-	// Usage is the usage in this project as reported by the service.
 	Usage uint64 `json:"usage"`
-	// Quota is the quota value which was calculated in Limes for this availability zone.
-	// It might differ to the value set in the service, when the backend of the service was not yet updated.
-	// Omitted unless the resource has quota.
-	Quota Option[uint64] `json:"quota,omitzero"`
-	// Committed is the sum of committed amounts grouped by their Status and then CommitmentDuration.
-	// It is populated sparsely, so that only status and durations which exist will appear.
-	// Omitted unless the query option with=commitmentStats is set.
-	Committed map[CommitmentStatus]map[CommitmentDuration]uint64 `json:"committed,omitempty"`
-	// PhysicalUsage is usage of physical hardware resources which results from the Usage.
-	// Omitted unless the service reports it.
-	PhysicalUsage Option[uint64] `json:"physicalUsage,omitzero"`
-	// HistoricalUsage are the statistics on which the automatic quota distribution is based on.
-	// Omitted unless automatic quota distribution is configured for this resource.
-	// Omitted unless the query option with=historicalUsage is set.
+	// Historical usage data that is used as the basis for automatic quota distribution.
+	// Omitted unless the query option with=historicalUsage is set, or if quota distribution for this resource does not require it.
 	HistoricalUsage Option[HistoricalUsage] `json:"historicalUsage,omitzero"`
-	// Subresources is formatted as json.RawMessage for convenience for reading from the database.
-	// The content will be a marshalled []liquid.Subresource.
-	// Omitted unless the query option with=subresources is set.
+	// Omitted if the resource does not report physical usage.
+	PhysicalUsage Option[uint64] `json:"physicalUsage,omitzero"`
+	// A JSON-encoded list of [liquid.Subresource] instances describing distinct chunks of usage.
+	// Omitted unless the query option with=subresources is set, or if the resource does not report subresources.
 	Subresources json.RawMessage `json:"subresources,omitempty"`
+
+	// Sum of all commitment amounts, grouped by status and duration.
+	// It is populated sparsely, so that only status and durations which exist will appear.
+	// Omitted unless the query option with=commitmentStats is set, and the resource has commitments.
+	Committed map[CommitmentStatus]map[CommitmentDuration]uint64 `json:"committed,omitempty"`
+
+	// The quota value assigned by Limes.
+	// It might differ from what is being enforced in the service, if a new value computed by Limes has not been applied yet.
+	// Omitted if the resource does not report quota.
+	Quota Option[uint64] `json:"quota,omitzero"`
 }
 
-// HistoricalUsage contains historical summed data for an availability zone.
-// It appears in [ProjectAZReport].
+// HistoricalUsage contains historical project-level usage data for a single resource in a single availability zone.
+// It appears in [ProjectAZReport], but only if quota distribution for this resource requires this data.
 type HistoricalUsage struct {
 	MinUsage uint64         `json:"minUsage"`
 	MaxUsage uint64         `json:"maxUsage"`
@@ -107,6 +109,9 @@ type HistoricalUsage struct {
 
 // ProjectResourcePatchRequest is the request payload format for PATCH /v2/resources/:service_name/:resource_name/projects/:project_uuid.
 type ProjectResourcePatchRequest struct {
-	MaxQuota         Option[limitas.Uint64OrNegativeOne] `json:"maxQuota,omitzero"`         // None means no change, -1 means infinite (remove the MaxQuota)
-	ForbidAutogrowth Option[bool]                        `json:"forbidAutogrowth,omitzero"` // None means no change
+	// Omit this field to leave the limit unchanged, or set it to infinite ("-1") to remove the limit.
+	MaxQuota Option[limitas.Uint64OrNegativeOne] `json:"maxQuota,omitzero"`
+
+	// Omit this field to leave the flag unchanged.
+	ForbidAutogrowth Option[bool] `json:"forbidAutogrowth,omitzero"`
 }

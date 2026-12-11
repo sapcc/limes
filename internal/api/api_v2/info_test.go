@@ -117,14 +117,14 @@ func TestV2ResourcesInfoAPI(t *testing.T) {
 	s.UpdateMockUserIdentity(domainFranceIdentity)
 	pathToModify := ".areas.second.services.second.categories.foo_category.resources"
 	commitmentMod := []string{
-		fmt.Sprintf("del(%s.capacity.commitmentConfig)", pathToModify),
+		fmt.Sprintf("del(%s.capacity.commitmentCreationRuleset)", pathToModify),
 		fmt.Sprintf("del(%s.capacity.commitmentConversionRules)", pathToModify),
 		pathToModify + ".capacity.hasQuota = true",
-		fmt.Sprintf("del(%s.capacity_80.commitmentConfig)", pathToModify),
+		fmt.Sprintf("del(%s.capacity_80.commitmentCreationRuleset)", pathToModify),
 		fmt.Sprintf("del(%s.capacity_80.commitmentConversionRules)", pathToModify),
-		fmt.Sprintf("del(%s.capacity_32.commitmentConfig)", pathToModify),
+		fmt.Sprintf("del(%s.capacity_32.commitmentCreationRuleset)", pathToModify),
 		fmt.Sprintf("del(%s.capacity_32.commitmentConversionRules)", pathToModify),
-		fmt.Sprintf("del(%s.capacity_160.commitmentConfig)", pathToModify),
+		fmt.Sprintf("del(%s.capacity_160.commitmentCreationRuleset)", pathToModify),
 		fmt.Sprintf("del(%s.capacity_160.commitmentConversionRules)", pathToModify),
 	}
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/info").ExpectJSON(t, http.StatusOK,

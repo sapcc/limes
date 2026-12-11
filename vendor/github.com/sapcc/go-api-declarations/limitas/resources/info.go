@@ -45,24 +45,14 @@ type CategoryInfoReport struct {
 // ResourceInfoReport contains metadata for a single resource.
 // It appears in [CategoryInfoReport].
 type ResourceInfoReport struct {
-	DisplayName               string                          `json:"displayName"`
-	Unit                      limitas.Unit                    `json:"unit,omitzero"`
-	Topology                  limitas.Topology                `json:"topology"`
-	HasQuota                  bool                            `json:"hasQuota"`
-	CommitmentConfig          Option[CommitmentConfiguration] `json:"commitmentConfig,omitzero"`
-	CommitmentConversionRules []CommitmentConversionRule      `json:"commitmentConversionRules,omitempty"` // may only be filled, when CommitmentConfig.IsSome()
-}
+	DisplayName string           `json:"displayName"`
+	Unit        limitas.Unit     `json:"unit,omitzero"`
+	Topology    limitas.Topology `json:"topology"`
+	HasQuota    bool             `json:"hasQuota"`
 
-// CommitmentConversionRule is the API representation of a target of a commitment conversion on this specific resource.
-// The conversion rate is represented as an integer fraction:
-// For example, "FromAmount = 2" of the source resource and "ToAmount = 3" of the target resource corresponds to a 2:3 conversion rate.
-// It appears in [ResourceInfoReport].
-// TODO: docstring not reviewed yet
-type CommitmentConversionRule struct {
-	FromAmount         uint64               `json:"from"`
-	ToAmount           uint64               `json:"to"`
-	TargetServiceName  limitas.ServiceName  `json:"targetService"`
-	TargetResourceName limitas.ResourceName `json:"targetResource"`
-	OneWay             bool                 `json:"oneWay,omitempty"` // denotes whether this conversion can be reverted
-	AllowRounding      bool                 `json:"allowRounding,omitempty"`
+	// Omitted if the resource does not allow creating commitments.
+	CommitmentCreationRuleset Option[CommitmentCreationRuleset] `json:"commitmentCreationRuleset,omitzero"`
+
+	// Omitted if conversions are not allowed for commitments in this resource.
+	CommitmentConversionRules []CommitmentConversionRule `json:"commitmentConversionRules,omitempty"`
 }

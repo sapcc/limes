@@ -146,11 +146,11 @@ func GetResourcesInfo(ctx context.Context, cluster *core.Cluster, scope Scope, t
 
 			sourceBehavior := allBehaviors[resource.Path]
 			resourceReport := resourcesv2.ResourceInfoReport{
-				DisplayName:      resource.DisplayName,
-				Unit:             resource.Unit,
-				Topology:         resource.Topology,
-				HasQuota:         resource.HasQuota,
-				CommitmentConfig: sourceBehavior.ForV2API(timeNow),
+				DisplayName:               resource.DisplayName,
+				Unit:                      resource.Unit,
+				Topology:                  resource.Topology,
+				HasQuota:                  resource.HasQuota,
+				CommitmentCreationRuleset: sourceBehavior.ForV2API(timeNow),
 			}
 
 			// compute conversion targets using behaviors collected in first pass
@@ -172,7 +172,7 @@ func GetResourcesInfo(ctx context.Context, cluster *core.Cluster, scope Scope, t
 						ToAmount:           conversion.ToAmount,
 						TargetServiceName:  targetResource.Path.ServiceType,
 						TargetResourceName: targetResource.Path.ResourceName,
-						OneWay:             conversion.OneWay,
+						Irreversible:       conversion.OneWay,
 						AllowRounding:      conversion.AllowRounding,
 					})
 				}
