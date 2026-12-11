@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/gorilla/mux"
+	"github.com/sapcc/go-api-declarations/limitas"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/audittools"
 	"github.com/sapcc/go-bits/gopherpolicy"
@@ -282,23 +283,20 @@ func (p *v2Provider) checkDomainAccess(ctx context.Context, t *gopherpolicy.Toke
 	return reports_v2.DomainScope{Domain: domain}, nil
 }
 
-// AuthenticateInfoRequest determines the Scope, considering whether a specific domain or project have been requested.
+// authenticateInfoRequest determines the Scope, considering whether a specific domain or project have been requested.
 // It checks authorization and returns the appropriate scope.
-func (p *v2Provider) authenticateInfoRequest(r *http.Request, token *gopherpolicy.Token) (reports_v2.Scope, error) {
-	// determine for which UUIDs we check
-	requestDomainUUID := r.URL.Query().Get("domainUUID")
-	requestProjectUUID := r.URL.Query().Get("projectUUID")
-	if requestDomainUUID != "" && requestProjectUUID != "" {
+func (p *v2Provider) authenticateInfoRequest(r *http.Request, token *gopherpolicy.Token, requestDomainUUID Option[limitas.DomainUUID], requestProjectUUID Option[liquid.ProjectUUID]) (reports_v2.Scope, error) {
+	if requestDomainUUID.IsSome() && requestProjectUUID.IsSome() {
 		return reports_v2.ClusterScope{}, respondwith.CustomStatus(http.StatusBadRequest, errors.New("domainUUID and projectUUID may not be specified together"))
 	}
 
 	// case 1: requested domain
-	if requestDomainUUID != "" {
-		return p.checkDomainAccess(r.Context(), token, requestDomainUUID, "v2:domain:report_single")
+	if domainUUID, ok := requestDomainUUID.Unpack(); ok {
+		return p.checkDomainAccess(r.Context(), token, string(domainUUID), "v2:domain:report_single")
 	}
 	// case 2: requested project
-	if requestProjectUUID != "" {
-		return p.checkProjectAccess(r.Context(), token, liquid.ProjectUUID(requestProjectUUID), "v2:project:report_single")
+	if projectUUID, ok := requestProjectUUID.Unpack(); ok {
+		return p.checkProjectAccess(r.Context(), token, projectUUID, "v2:project:report_single")
 	}
 
 	// check implicit scopes from broadest to narrowest

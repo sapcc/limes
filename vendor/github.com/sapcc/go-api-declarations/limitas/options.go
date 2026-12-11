@@ -23,10 +23,10 @@ type GenericInfoReportOptions struct {
 	// If set, process the request as though the requester's token was scoped to this domain.
 	// This typically requires elevated privilege, i.e. a cloud-admin token.
 	// May not be set if ProjectUUID is also set.
-	DomainUUID Option[DomainUUID] `q:"domain_uuid"`
+	DomainUUID Option[DomainUUID] `q:"domainUUID"`
 
 	// If set, process the request as though the requester's token was scoped to this project.
 	// This typically requires elevated privilege, i.e. a cloud-admin token or one scoped to the project's domain.
 	// May not be set if DomainUUID is also set.
-	ProjectUUID Option[ProjectUUID] `q:"project_uuid"`
+	ProjectUUID Option[ProjectUUID] `q:"projectUUID"`
 }

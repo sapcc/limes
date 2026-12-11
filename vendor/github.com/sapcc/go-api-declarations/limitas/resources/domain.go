@@ -9,7 +9,7 @@ import (
 	"github.com/sapcc/go-api-declarations/limitas"
 )
 
-// DomainGetResponse is the response type for GET /v2/resources/domains and GET /v2/resources/domains/:domain_uuid.
+// DomainGetResponse is the response type for GET /v2/resources/domains and GET /v2/resources/domains/:domainUUID.
 // It contains the latest state of all dynamic resource data for one or many domains.
 // This can only contain summed data from project level.
 type DomainGetResponse struct {
