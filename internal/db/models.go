@@ -122,10 +122,11 @@ type Rate struct {
 	// a unique identifier for this record in the form "servicetype/ratename"; mostly intended for manual lookup
 	Path RatePath `db:"path"`
 	// following fields get filled from liquid.ServiceInfo
-	LiquidVersion int64           `db:"liquid_version"`
-	Unit          liquid.Unit     `db:"unit"`
-	Topology      liquid.Topology `db:"topology"`
-	HasUsage      bool            `db:"has_usage"`
+	LiquidVersion int64       `db:"liquid_version"`
+	Unit          liquid.Unit `db:"unit"`
+	// TODO: make rates topology-aware
+	Topology liquid.Topology `db:"topology"`
+	HasUsage bool            `db:"has_usage"`
 }
 
 // RateStore is the [oblast.Store] for the `rates` table.
