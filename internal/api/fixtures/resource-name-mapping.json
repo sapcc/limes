@@ -1,0 +1,28 @@
+{
+  "resources": [
+    {
+      "v1_service_name": "shared",
+      "v1_resource_name": "capacity",
+      "v2_service_name": "shared",
+      "v2_resource_name": "capacity"
+    },
+    {
+      "v1_service_name": "shared",
+      "v1_resource_name": "things",
+      "v2_service_name": "shared",
+      "v2_resource_name": "things"
+    },
+    {
+      "v1_service_name": "unshared",
+      "v1_resource_name": "capacity",
+      "v2_service_name": "unshared",
+      "v2_resource_name": "capacity"
+    },
+    {
+      "v1_service_name": "unshared",
+      "v1_resource_name": "things",
+      "v2_service_name": "unshared",
+      "v2_resource_name": "things"
+    }
+  ]
+}

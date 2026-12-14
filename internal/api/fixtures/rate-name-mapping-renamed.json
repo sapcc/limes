@@ -1,0 +1,52 @@
+{
+  "rates": [
+    {
+      "v1_service_name": "compute",
+      "v1_rate_name": "server:create",
+      "v2_service_name": "unshared",
+      "v2_rate_name": "instances:create"
+    },
+    {
+      "v1_service_name": "shared",
+      "v1_rate_name": "objects:create",
+      "v2_service_name": "shared",
+      "v2_rate_name": "objects:create"
+    },
+    {
+      "v1_service_name": "shared",
+      "v1_rate_name": "objects:delete",
+      "v2_service_name": "shared",
+      "v2_rate_name": "objects:delete"
+    },
+    {
+      "v1_service_name": "shared",
+      "v1_rate_name": "objects:read",
+      "v2_service_name": "shared",
+      "v2_rate_name": "objects:read"
+    },
+    {
+      "v1_service_name": "shared",
+      "v1_rate_name": "objects:unlimited",
+      "v2_service_name": "shared",
+      "v2_rate_name": "objects:unlimited"
+    },
+    {
+      "v1_service_name": "shared",
+      "v1_rate_name": "objects:update",
+      "v2_service_name": "shared",
+      "v2_rate_name": "objects:update"
+    },
+    {
+      "v1_service_name": "unshared",
+      "v1_rate_name": "instances:delete",
+      "v2_service_name": "unshared",
+      "v2_rate_name": "instances:delete"
+    },
+    {
+      "v1_service_name": "unshared",
+      "v1_rate_name": "instances:update",
+      "v2_service_name": "unshared",
+      "v2_rate_name": "instances:update"
+    }
+  ]
+}

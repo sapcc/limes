@@ -4,6 +4,9 @@
 package core
 
 import (
+	"cmp"
+	"slices"
+
 	"github.com/sapcc/go-api-declarations/limes"
 	limesrates "github.com/sapcc/go-api-declarations/limes/rates"
 	limesresources "github.com/sapcc/go-api-declarations/limes/resources"
@@ -119,4 +122,64 @@ func (nm RateNameMapping) MapToV1API(serviceType db.ServiceType, rateName liquid
 		return "", "", false
 	}
 	return ref.ServiceType, ref.Name, true
+}
+
+// ResourceNameMappingEntry is one entry in the V1-to-V2 resource name mapping,
+// ready for JSON serialization in the API response.
+type ResourceNameMappingEntry struct {
+	V1ServiceName  string `json:"v1_service_name"`
+	V1ResourceName string `json:"v1_resource_name"`
+	V2ServiceName  string `json:"v2_service_name"`
+	V2ResourceName string `json:"v2_resource_name"`
+}
+
+// Entries returns all V1-to-V2 name pairs in this mapping,
+// sorted by V1 service name, then V1 resource name.
+func (nm ResourceNameMapping) Entries() []ResourceNameMappingEntry {
+	entries := make([]ResourceNameMappingEntry, 0, len(nm.fromDBToAPI))
+	for dbRef, apiRef := range nm.fromDBToAPI {
+		entries = append(entries, ResourceNameMappingEntry{
+			V1ServiceName:  string(apiRef.ServiceType),
+			V1ResourceName: string(apiRef.Name),
+			V2ServiceName:  string(dbRef.ServiceType),
+			V2ResourceName: string(dbRef.ResourceName),
+		})
+	}
+	slices.SortFunc(entries, func(a, b ResourceNameMappingEntry) int {
+		if c := cmp.Compare(a.V1ServiceName, b.V1ServiceName); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.V1ResourceName, b.V1ResourceName)
+	})
+	return entries
+}
+
+// RateNameMappingEntry is one entry in the V1-to-V2 rate name mapping,
+// ready for JSON serialization in the API response.
+type RateNameMappingEntry struct {
+	V1ServiceName string `json:"v1_service_name"`
+	V1RateName    string `json:"v1_rate_name"`
+	V2ServiceName string `json:"v2_service_name"`
+	V2RateName    string `json:"v2_rate_name"`
+}
+
+// Entries returns all V1-to-V2 name pairs in this mapping,
+// sorted by V1 service name, then V1 rate name.
+func (nm RateNameMapping) Entries() []RateNameMappingEntry {
+	entries := make([]RateNameMappingEntry, 0, len(nm.fromDBToAPI))
+	for dbRef, apiRef := range nm.fromDBToAPI {
+		entries = append(entries, RateNameMappingEntry{
+			V1ServiceName: string(apiRef.ServiceType),
+			V1RateName:    string(apiRef.Name),
+			V2ServiceName: string(dbRef.ServiceType),
+			V2RateName:    string(dbRef.RateName),
+		})
+	}
+	slices.SortFunc(entries, func(a, b RateNameMappingEntry) int {
+		if c := cmp.Compare(a.V1ServiceName, b.V1ServiceName); c != 0 {
+			return c
+		}
+		return cmp.Compare(a.V1RateName, b.V1RateName)
+	})
+	return entries
 }

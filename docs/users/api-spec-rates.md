@@ -84,6 +84,37 @@ All GET endpoints accept the following optional query arguments:
 
 ## Endpoints
 
+### GET /v1/name-mapping
+
+Returns a mapping between V1 API rate names and V2 API rate names. This is useful for clients that need to
+migrate to the V2 API. The V2 names are the internal identifiers used by the LIQUID protocol and the V2 API.
+
+Accessible with any token that has at least basic cluster-level read access.
+
+Returns 200 (OK) on success. Result is a JSON document like:
+
+```json
+{
+  "rates": [
+    {
+      "v1_service_name": "object-store",
+      "v1_rate_name": "objects:create",
+      "v2_service_name": "swift",
+      "v2_rate_name": "objects:create"
+    },
+    {
+      "v1_service_name": "object-store",
+      "v1_rate_name": "objects:delete",
+      "v2_service_name": "swift",
+      "v2_rate_name": "objects:delete"
+    }
+  ]
+}
+```
+
+The list contains one entry for each known rate. Entries are sorted by V1 service name, then V1 rate name.
+When no renaming is configured for a rate, the V1 and V2 names are identical.
+
 ### GET /v1/clusters/current
 
 _Historical note: Multi-cluster support was removed from Limes._ It used to be possible to list data for multiple
