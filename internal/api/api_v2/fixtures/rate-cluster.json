@@ -78,7 +78,7 @@
       }
     }
   },
-  "clusterReport": {
+  "report": {
     "areas": {
       "first": {
         "services": {

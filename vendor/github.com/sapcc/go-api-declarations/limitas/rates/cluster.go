@@ -18,7 +18,7 @@ type ClusterGetResponse struct {
 	// InfoReport is what GET /v2/rates/info would report.
 	// Omitted unless the query option with=info is set.
 	InfoReport    Option[InfoReport] `json:"info,omitzero"`
-	ClusterReport ClusterReport      `json:"clusterReport"`
+	ClusterReport ClusterReport      `json:"report"`
 }
 
 // ClusterReport contains cluster-wide dynamic rate data for all services and rates

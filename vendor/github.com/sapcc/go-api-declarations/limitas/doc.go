@@ -139,6 +139,7 @@ package limitas
 import (
 	"encoding/json/v2"
 
+	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-api-declarations/opts"
 )
 
@@ -146,4 +147,5 @@ import (
 var (
 	_ = opts.BuildQueryString
 	_ = json.RejectUnknownMembers
+	_ = liquid.ServiceUsageRequest{}
 )
