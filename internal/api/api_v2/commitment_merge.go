@@ -6,11 +6,13 @@ package api_v2
 import (
 	"database/sql"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"net/http"
 
 	"github.com/sapcc/go-api-declarations/cadf"
 	limesresources "github.com/sapcc/go-api-declarations/limes/resources"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/audittools"
 	"github.com/sapcc/go-bits/gopherpolicy"
@@ -20,7 +22,6 @@ import (
 	"go.xyrillian.de/gg/gsql"
 	. "go.xyrillian.de/gg/option"
 
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 	"github.com/sapcc/limes/internal/audit"
 	"github.com/sapcc/limes/internal/datamodel"
 	"github.com/sapcc/limes/internal/db"
@@ -93,7 +94,7 @@ func (p *v2Provider) handleMergeCommitments(r *http.Request, token *gopherpolicy
 			RelatedCommitmentIDs:   commitmentIDs,
 			RelatedCommitmentUUIDs: commitmentUUIDs,
 		}
-		creationBuf, err := json.Marshal(creationContext)
+		creationBuf, err := jsonv2.Marshal(creationContext)
 		if err != nil {
 			return err
 		}
@@ -135,8 +136,8 @@ func (p *v2Provider) handleMergeCommitments(r *http.Request, token *gopherpolicy
 						azRes.Path.ResourceName: {
 							TotalConfirmedBefore:  stats.TotalConfirmed,
 							TotalConfirmedAfter:   stats.TotalConfirmed,
-							TotalGuaranteedBefore: stats.TotalGuaranteed,
-							TotalGuaranteedAfter:  stats.TotalGuaranteed,
+							TotalGuaranteedBefore: 0,
+							TotalGuaranteedAfter:  0,
 							Commitments:           commitmentsForCCR,
 						},
 					},
@@ -164,7 +165,7 @@ func (p *v2Provider) handleMergeCommitments(r *http.Request, token *gopherpolicy
 			RelatedCommitmentIDs:   []db.ProjectCommitmentID{mergedCommitment.ID},
 			RelatedCommitmentUUIDs: []liquid.CommitmentUUID{mergedCommitment.UUID},
 		}
-		supersedeBuf, err := json.Marshal(supersedeContext)
+		supersedeBuf, err := jsonv2.Marshal(supersedeContext)
 		if err != nil {
 			return err
 		}

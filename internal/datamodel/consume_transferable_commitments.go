@@ -15,6 +15,7 @@ import (
 	"github.com/lib/pq"
 	"github.com/sapcc/go-api-declarations/cadf"
 	limesresources "github.com/sapcc/go-api-declarations/limes/resources"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/audittools"
 	"github.com/sapcc/go-bits/logg"
@@ -273,7 +274,7 @@ func (t *TransferableCommitmentCache) CanConfirmWithTransfers(ctx context.Contex
 			if err != nil {
 				return result, err
 			}
-			lc.TransferStatus = limesresources.CommitmentTransferStatusPublic
+			lc.TransferStatus = resourcesv2.CommitmentTransferStatusPublic
 			lc.TransferToken = Some(t.generateTransferToken())
 			lc.TransferStartedAt = tc.TransferStartedAt
 			lc.UpdatedAt = t.now

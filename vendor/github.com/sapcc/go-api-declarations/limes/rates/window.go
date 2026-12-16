@@ -4,10 +4,7 @@
 package limesrates
 
 import (
-	"encoding/json"
-	"fmt"
-	"regexp"
-	"strconv"
+	"github.com/sapcc/go-api-declarations/limitas"
 )
 
 // Window is the size (in nanoseconds) of the time window that is considered
@@ -17,111 +14,25 @@ import (
 // This type is very similar to time.Duration, but does not allow negative
 // values and uses a different parsing logic that does not allow phrases with
 // multiple units like time.Duration does (e.g. "2h30m").
-type Window uint64
+type Window = limitas.Window
 
 const (
 	// WindowMilliseconds is a Window unit.
-	WindowMilliseconds Window = 1000 * 1000
+	WindowMilliseconds = limitas.WindowMilliseconds
 	// WindowSeconds is a Window unit.
-	WindowSeconds Window = 1000 * WindowMilliseconds
+	WindowSeconds = limitas.WindowSeconds
 	// WindowMinutes is a Window unit.
-	WindowMinutes Window = 60 * WindowSeconds
+	WindowMinutes = limitas.WindowMinutes
 	// WindowHours is a Window unit.
-	WindowHours Window = 60 * WindowMinutes
+	WindowHours = limitas.WindowHours
 )
 
-var windowUnits = map[string]Window{
-	"ms": WindowMilliseconds,
-	"s":  WindowSeconds,
-	"m":  WindowMinutes,
-	"h":  WindowHours,
-}
-
-var windowFormatRx = regexp.MustCompile(`^\s*([0-9]+)\s*([A-Za-z]+)$`)
-
-// MustParseWindow is like ParseWindow, but panics on error. This should only be used for compile-time constants.
+// MustParseWindow is like [ParseWindow], but panics on error. This should only be used for compile-time constants.
 func MustParseWindow(input string) Window {
-	w, err := ParseWindow(input)
-	if err != nil {
-		panic(err.Error())
-	}
-	return w
+	return limitas.MustParseWindow(input)
 }
 
 // ParseWindow parses a string representation like "1s" or "5m".
 func ParseWindow(input string) (Window, error) {
-	if input == "" {
-		return Window(0), nil
-	}
-
-	match := windowFormatRx.FindStringSubmatch(input)
-	if match == nil {
-		return 0, fmt.Errorf("invalid value %q: does not match expected format \"<number> <unit>\"", input)
-	}
-	number, err := strconv.ParseUint(match[1], 10, 64)
-	if err != nil {
-		return 0, fmt.Errorf("invalid value %q: %s", input, err.Error())
-	}
-	multiplier, isValidUnit := windowUnits[match[2]]
-	if !isValidUnit {
-		return 0, fmt.Errorf("invalid value %q: unknown time unit %q", input, match[2])
-	}
-	return Window(number) * multiplier, nil
-}
-
-// String returns the optimal string representation for this window.
-func (w Window) String() string {
-	if w == 0 {
-		return ""
-	}
-
-	// find the unit that yields the shortest exact representation
-	shortest := ""
-	for unit, multiplier := range windowUnits {
-		if w%multiplier == 0 {
-			repr := fmt.Sprintf("%d%s", uint64(w/multiplier), unit)
-			if shortest == "" || len(shortest) > len(repr) {
-				shortest = repr
-			}
-		}
-	}
-	return shortest
-}
-
-// MarshalJSON implements the json.Marshaler interface.
-func (w Window) MarshalJSON() ([]byte, error) {
-	repr := w.String()
-	if repr == "" {
-		return nil, fmt.Errorf("unrepresentable window size: %d ns", uint64(w))
-	}
-	return fmt.Appendf(nil, "%q", repr), nil
-}
-
-// UnmarshalJSON implements the json.Unmarshaler interface.
-func (w *Window) UnmarshalJSON(buf []byte) error {
-	var s string
-	err := json.Unmarshal(buf, &s)
-	if err != nil {
-		return err
-	}
-	win, err := ParseWindow(s)
-	if err == nil {
-		*w = win
-	}
-	return err
-}
-
-// UnmarshalYAML implements the yaml.Unmarshaler interface. This method validates
-// that windows in the config file are valid.
-func (w *Window) UnmarshalYAML(unmarshal func(any) error) error {
-	var s string
-	err := unmarshal(&s)
-	if err != nil {
-		return err
-	}
-	win, err := ParseWindow(s)
-	if err == nil {
-		*w = win
-	}
-	return err
+	return limitas.ParseWindow(input)
 }

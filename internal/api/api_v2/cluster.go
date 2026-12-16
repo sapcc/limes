@@ -6,14 +6,13 @@ package api_v2
 import (
 	"net/http"
 
+	ratesv2 "github.com/sapcc/go-api-declarations/limitas/rates"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/opts"
 	"github.com/sapcc/go-bits/gopherpolicy"
 	"github.com/sapcc/go-bits/httpapi"
 
 	"github.com/sapcc/limes/internal/api/reports_v2"
-	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
-	ratesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/rates"
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 )
 
 // handleGetResourcesCluster handles GET /v2/resources/cluster.
@@ -26,11 +25,11 @@ func (p *v2Provider) handleGetResourcesCluster(r *http.Request, token *gopherpol
 	if err != nil {
 		return none, err
 	}
-	options, err := opts.ParseQueryString[common.ClusterResourceReportOpts](r.URL.Query())
+	options, err := opts.ParseQueryString[resourcesv2.ClusterReportOptions](r.URL.Query())
 	if err != nil {
 		return none, err
 	}
-	filter, err := reports_v2.FilterFromResourceOpts(p.Cluster, options.ResourceReportOpts)
+	filter, err := reports_v2.FilterFromResourceOpts(p.Cluster, options.ReportOptions)
 	if err != nil {
 		return none, err
 	}
@@ -51,11 +50,11 @@ func (p *v2Provider) handleGetRatesCluster(r *http.Request, token *gopherpolicy.
 	if err != nil {
 		return none, err
 	}
-	options, err := opts.ParseQueryString[common.ClusterRateReportOpts](r.URL.Query())
+	options, err := opts.ParseQueryString[ratesv2.ClusterReportOptions](r.URL.Query())
 	if err != nil {
 		return none, err
 	}
-	filter, err := reports_v2.FilterFromRateOpts(p.Cluster, options.RateReportOpts)
+	filter, err := reports_v2.FilterFromRateOpts(p.Cluster, options.ReportOptions)
 	if err != nil {
 		return none, err
 	}

@@ -1,51 +1,64 @@
 {
-  "all_azs": [
+  "allAZs": [
     "az-one",
     "az-two"
   ],
-  "service_areas": {
+  "areas": {
     "first": {
-      "display_name": "First",
+      "displayName": "First",
       "services": {
         "first": {
-          "version": 1,
-          "display_name": "First",
+          "displayName": "First",
           "categories": {
             "first": {
-              "display_name": "First",
+              "displayName": "First",
               "rates": {
                 "objects:delete": {
-                  "display_name": "Object Deletions",
+                  "azs": {
+                    "any": {}
+                  },
+                  "displayName": "Object Deletions",
                   "unit": "MiB",
                   "topology": "flat",
-                  "has_usage": true
+                  "hasUsage": true
                 },
                 "objects:unlimited": {
-                  "display_name": "Object Unlimited Operations",
+                  "azs": {
+                    "any": {}
+                  },
+                  "displayName": "Object Unlimited Operations",
                   "unit": "KiB",
                   "topology": "flat",
-                  "has_usage": true
+                  "hasUsage": true
                 },
                 "objects:update": {
-                  "display_name": "Object Updates",
+                  "azs": {
+                    "any": {
+                      "projectDefaultLimit": 2,
+                      "projectDefaultWindow": "1s"
+                    }
+                  },
+                  "displayName": "Object Updates",
                   "unit": "piece",
                   "topology": "flat",
-                  "has_usage": true,
-                  "project_default_limit": 2,
-                  "project_default_window": "1s"
+                  "hasUsage": true
                 }
               }
             },
             "foo_category": {
-              "display_name": "Foo Category",
+              "displayName": "Foo Category",
               "rates": {
                 "objects:create": {
-                  "display_name": "Object Creations",
+                  "azs": {
+                    "any": {
+                      "projectDefaultLimit": 5,
+                      "projectDefaultWindow": "1m"
+                    }
+                  },
+                  "displayName": "Object Creations",
                   "unit": "piece",
                   "topology": "flat",
-                  "has_usage": true,
-                  "project_default_limit": 5,
-                  "project_default_window": "1m"
+                  "hasUsage": true
                 }
               }
             }
@@ -54,11 +67,10 @@
       }
     },
     "second": {
-      "display_name": "Second",
+      "displayName": "Second",
       "services": {
         "second": {
-          "version": 1,
-          "display_name": "Second",
+          "displayName": "Second",
           "categories": {}
         }
       }

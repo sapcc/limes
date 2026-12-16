@@ -28,8 +28,8 @@
     "cluster:show_errors": "rule:cluster_admin",
     "cluster:edit": "rule:cluster_admin",
 
-    "v2_project_scope":  "project_domain_id:%(domain_uuid)s and project_id:%(project_uuid)s",
-    "v2_domain_scope":   "domain_id:%(domain_uuid)s",
+    "v2_project_scope":  "project_domain_id:%(domainUUID)s and project_id:%(projectUUID)s",
+    "v2_domain_scope":   "domain_id:%(domainUUID)s",
     "v2_cluster_admin":  "role:cloud_resource_admin",
     "v2_cluster_viewer": "role:cloud_resource_viewer or rule:v2_cluster_admin",
     "v2_domain_admin":   "rule:v2_cluster_admin or (rule:v2_domain_scope and role:resource_admin)",

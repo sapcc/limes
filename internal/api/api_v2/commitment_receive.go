@@ -6,11 +6,13 @@ package api_v2
 import (
 	"database/sql"
 	"encoding/json"
+	jsonv2 "encoding/json/v2"
 	"fmt"
 	"net/http"
 	"time"
 
 	"github.com/sapcc/go-api-declarations/cadf"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-bits/audittools"
 	"github.com/sapcc/go-bits/must"
 	"github.com/sapcc/go-bits/respondwith"
@@ -23,14 +25,13 @@ import (
 	"github.com/sapcc/go-bits/httpapi"
 	"go.xyrillian.de/gg/gsql"
 
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 	"github.com/sapcc/limes/internal/audit"
 	"github.com/sapcc/limes/internal/datamodel"
 	"github.com/sapcc/limes/internal/db"
 )
 
 func (p *v2Provider) handleReceiveCommitment(r *http.Request, token *gopherpolicy.Token) (result resourcesv2.Commitment, _ error) {
-	httpapi.IdentifyEndpoint(r, "/v2/resources/commitments/:commitment_uuid/receive")
+	httpapi.IdentifyEndpoint(r, "/v2/resources/commitments/:commitmentUUID/receive")
 	var (
 		none resourcesv2.Commitment
 		ctx  = r.Context()
@@ -46,7 +47,7 @@ func (p *v2Provider) handleReceiveCommitment(r *http.Request, token *gopherpolic
 		return none, err
 	}
 	err = p.DB.WithinTransaction(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead}, func(tx *gsql.Tx) error {
-		cUUID := liquid.CommitmentUUID(mux.Vars(r)["commitment_uuid"])
+		cUUID := liquid.CommitmentUUID(mux.Vars(r)["commitmentUUID"])
 		commitments, azRes, err := p.selectCommitmentsIfAlive(ctx, tx, sis, []liquid.CommitmentUUID{cUUID})
 		if err != nil {
 			return err
@@ -59,7 +60,7 @@ func (p *v2Provider) handleReceiveCommitment(r *http.Request, token *gopherpolic
 		}
 
 		// special logic: user can either have commitment_get on the source project (e.g. domain admin/ cluster admin on unlisted transfer)
-		// OR commitment_get_public (project admin) and know the transfer_token
+		// OR commitment_get_public (project admin) and know the transferToken
 		// we can check commitment_get_public against the source project, because that rule should never require a scope.
 		sourceScope, err := p.checkProjectAccessByID(ctx, token, c.ProjectID, "v2:project:commitment_get")
 		if err != nil {
@@ -103,7 +104,7 @@ func (p *v2Provider) handleReceiveCommitment(r *http.Request, token *gopherpolic
 			RelatedCommitmentIDs:   []db.ProjectCommitmentID{c.ID},
 			RelatedCommitmentUUIDs: []liquid.CommitmentUUID{c.UUID},
 		}
-		buf, err := json.Marshal(receiveContext)
+		buf, err := jsonv2.Marshal(receiveContext)
 		if err != nil {
 			return err
 		}
@@ -223,8 +224,8 @@ func (p *v2Provider) handleReceiveCommitment(r *http.Request, token *gopherpolic
 
 		// Supersede the source commitment first, clearing transfer fields.
 		// This must happen before inserting the split commitment, because the
-		// split commitment inherits the source's transfer_token and the UNIQUE
-		// constraint on transfer_token would otherwise be violated.
+		// split commitment inherits the source's transferToken and the UNIQUE
+		// constraint on transferToken would otherwise be violated.
 		c.Status = liquid.CommitmentStatusSuperseded
 		c.SupersededAt = Some(now)
 		c.UpdatedAt = now
@@ -256,7 +257,7 @@ func (p *v2Provider) handleReceiveCommitment(r *http.Request, token *gopherpolic
 			RelatedCommitmentIDs:   supersedeCommitmentIDs,
 			RelatedCommitmentUUIDs: supersedeCommitmentUUIDs,
 		}
-		buf, err = json.Marshal(supersedeContext)
+		buf, err = jsonv2.Marshal(supersedeContext)
 		if err != nil {
 			return err
 		}
