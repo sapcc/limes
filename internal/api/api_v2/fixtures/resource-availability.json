@@ -1,5 +1,5 @@
 {
-  "service_areas": {
+  "areas": {
     "first": {
       "services": {
         "first": {
@@ -7,7 +7,7 @@
             "first": {
               "resources": {
                 "things": {
-                  "availability_zones": {
+                  "availabilityZones": {
                     "any": {"available": 0}
                   }
                 }
@@ -16,7 +16,7 @@
             "foo_category": {
               "resources": {
                 "capacity": {
-                  "availability_zones": {
+                  "availabilityZones": {
                     "az-one": {"available": 1880},
                     "az-two": {"available": 1970}
                   }
@@ -34,7 +34,7 @@
             "second": {
               "resources": {
                 "things": {
-                  "availability_zones": {
+                  "availabilityZones": {
                     "any": {"available": 0}
                   }
                 }
@@ -43,7 +43,7 @@
             "foo_category": {
               "resources": {
                 "capacity": {
-                  "availability_zones": {
+                  "availabilityZones": {
                     "az-one": {"available": 470},
                     "az-two": {"available": 470}
                   }

@@ -7,11 +7,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"time"
 
 	"github.com/sapcc/go-api-declarations/limes"
 	limesrates "github.com/sapcc/go-api-declarations/limes/rates"
 	limesresources "github.com/sapcc/go-api-declarations/limes/resources"
+	"github.com/sapcc/go-api-declarations/limitas"
+	ratesv2 "github.com/sapcc/go-api-declarations/limitas/rates"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-bits/must"
 	"go.xyrillian.de/gg/oblast"
 	. "go.xyrillian.de/gg/option"
@@ -20,9 +24,6 @@ import (
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/sqlext"
 
-	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
-	ratesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/rates"
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 	"github.com/sapcc/limes/internal/core"
 	"github.com/sapcc/limes/internal/db"
 	"github.com/sapcc/limes/internal/util"
@@ -94,7 +95,7 @@ type projectConstraints struct {
 }
 
 // GetProjectResources returns a resourcesv2.ProjectGetResponse.
-func GetProjectResources(ctx context.Context, cluster *core.Cluster, filter PathFilter, opts common.ProjectResourceReportOpts, scope Scope, timeNow time.Time) (resourcesv2.ProjectGetResponse, error) {
+func GetProjectResources(ctx context.Context, cluster *core.Cluster, filter PathFilter, opts resourcesv2.ProjectReportOptions, scope Scope, timeNow time.Time) (resourcesv2.ProjectGetResponse, error) {
 	var result resourcesv2.ProjectGetResponse
 
 	// fill info report
@@ -107,20 +108,20 @@ func GetProjectResources(ctx context.Context, cluster *core.Cluster, filter Path
 	}
 
 	type record struct {
-		DomainUUID          string            `db:"domain_uuid"`
-		DomainName          string            `db:"domain_name"`
-		ProjectUUID         string            `db:"project_uuid"`
-		ProjectName         string            `db:"project_name"`
-		ProjectParentUUID   string            `db:"parent_uuid"`
-		AZResourceID        db.AZResourceID   `db:"az_resource_id"`
-		Usage               uint64            `db:"usage"`
-		Quota               Option[uint64]    `db:"quota"`
-		ScrapedAt           Option[time.Time] `db:"scraped_at"`
-		CommittedJSON       string            `db:"committed"`
-		HistoricalUsageJSON string            `db:"historical_usage"`
-		Subresources        string            `db:"subresources"`
-		projectConstraints                    // contains nested subfields with `db:"..."`
-		PhysicalUsage       Option[uint64]    `db:"physical_usage"`
+		DomainUUID          limitas.DomainUUID  `db:"domain_uuid"`
+		DomainName          string              `db:"domain_name"`
+		ProjectUUID         limitas.ProjectUUID `db:"project_uuid"`
+		ProjectName         string              `db:"project_name"`
+		ProjectParentUUID   string              `db:"parent_uuid"`
+		AZResourceID        db.AZResourceID     `db:"az_resource_id"`
+		Usage               uint64              `db:"usage"`
+		Quota               Option[uint64]      `db:"quota"`
+		ScrapedAt           Option[time.Time]   `db:"scraped_at"`
+		CommittedJSON       string              `db:"committed"`
+		HistoricalUsageJSON string              `db:"historical_usage"`
+		Subresources        string              `db:"subresources"`
+		projectConstraints                      // contains nested subfields with `db:"..."`
+		PhysicalUsage       Option[uint64]      `db:"physical_usage"`
 	}
 	query := EvalProjectResourceExtraProps(projectResourceReportQuery, opts)
 	query, args := filter.ExpandServiceFilters(query)
@@ -132,7 +133,7 @@ func GetProjectResources(ctx context.Context, cluster *core.Cluster, filter Path
 			// defense in depth: an az_resource was deleted in between, so we ignore the data
 			return nil
 		}
-		historicalUsage := None[resourcesv2.ProjectHistoricalReport]()
+		historicalUsage := None[resourcesv2.HistoricalUsage]()
 		quotaDistConfig := cluster.QuotaDistributionConfigForResource(azResource.Path.ServiceType, azResource.Path.ResourceName)
 		if opts.WithHistoricalUsage && quotaDistConfig.Model == limesresources.AutogrowQuotaDistribution {
 			autogrowConfig := must.BeOK(quotaDistConfig.Autogrow.Unpack()) // safe because model=autogrow
@@ -140,7 +141,7 @@ func GetProjectResources(ctx context.Context, cluster *core.Cluster, filter Path
 			if err != nil {
 				return fmt.Errorf("while parsing historical_usage for project %s: %w", r.ProjectName, err)
 			}
-			historicalUsage = Some(resourcesv2.ProjectHistoricalReport{
+			historicalUsage = Some(resourcesv2.HistoricalUsage{
 				MinUsage: ts.MinOr(0),
 				MaxUsage: ts.MaxOr(0),
 				Duration: limesrates.Window(max(autogrowConfig.UsageDataRetentionPeriod.Into(), 0)),
@@ -162,13 +163,13 @@ func GetProjectResources(ctx context.Context, cluster *core.Cluster, filter Path
 			}
 		}
 
-		scrapedAtRFC := options.Map(r.ScrapedAt, common.IntoRFC3339EncodedTime)
+		scrapedAtRFC := options.Map(r.ScrapedAt, limitas.IntoRFC3339EncodedTime)
 
-		setInProjectResourceReport(filter, cluster, &result, r.AZResourceID, scrapedAtRFC, r.projectConstraints, common.ProjectMetadata{
+		setInProjectResourceReport(filter, cluster, &result, r.AZResourceID, scrapedAtRFC, r.projectConstraints, limitas.ProjectMetadata{
 			UUID:       r.ProjectUUID,
 			Name:       r.ProjectName,
 			ParentUUID: r.ProjectParentUUID,
-			DomainInfo: common.DomainMetadata{
+			Domain: limitas.DomainMetadata{
 				UUID: r.DomainUUID,
 				Name: r.DomainName,
 			},
@@ -187,7 +188,7 @@ func GetProjectResources(ctx context.Context, cluster *core.Cluster, filter Path
 
 // setInProjectResourceReport creates or iterates higher level structs on the way to the nested
 // location of the db.AZResourceID in the report and assigns the value for resourcesv2.ProjectAvailabilityZoneReport.
-func setInProjectResourceReport(filter PathFilter, cluster *core.Cluster, report *resourcesv2.ProjectGetResponse, azResourceID db.AZResourceID, scrapedAt Option[common.RFC3339EncodedTime], constraints projectConstraints, project common.ProjectMetadata, value resourcesv2.ProjectAvailabilityZoneReport) {
+func setInProjectResourceReport(filter PathFilter, cluster *core.Cluster, report *resourcesv2.ProjectGetResponse, azResourceID db.AZResourceID, scrapedAt Option[limitas.RFC3339EncodedTime], constraints projectConstraints, project limitas.ProjectMetadata, value resourcesv2.ProjectAvailabilityZoneReport) {
 	azResource, aExists := filter.GetAZResourceForID(azResourceID)
 	if !aExists {
 		// defense in depth: an az_resource was deleted in between, so we ignore the data
@@ -206,20 +207,20 @@ func setInProjectResourceReport(filter PathFilter, cluster *core.Cluster, report
 
 	// check domain level (might be uninitialized)
 	if report.DomainReports == nil {
-		report.DomainReports = make(map[string]resourcesv2.ProjectsByDomainReport)
+		report.DomainReports = make(map[limitas.DomainUUID]resourcesv2.ProjectsByDomainReport)
 	}
-	if _, exists := report.DomainReports[project.DomainInfo.UUID]; !exists {
-		report.DomainReports[project.DomainInfo.UUID] = resourcesv2.ProjectsByDomainReport{
-			ProjectReports: make(map[string]resourcesv2.ProjectReport),
+	if _, exists := report.DomainReports[project.Domain.UUID]; !exists {
+		report.DomainReports[project.Domain.UUID] = resourcesv2.ProjectsByDomainReport{
+			ProjectReports: make(map[limitas.ProjectUUID]resourcesv2.ProjectReport),
 		}
 	}
-	domainReport := report.DomainReports[project.DomainInfo.UUID]
+	domainReport := report.DomainReports[project.Domain.UUID]
 
 	// check project level
 	if _, exists := domainReport.ProjectReports[project.UUID]; !exists {
 		domainReport.ProjectReports[project.UUID] = resourcesv2.ProjectReport{
 			ProjectMetadata: project,
-			Areas:           make(map[string]resourcesv2.ProjectAreaReport),
+			Areas:           make(map[limitas.AreaName]resourcesv2.ProjectAreaReport),
 		}
 	}
 	projectReport := domainReport.ProjectReports[project.UUID]
@@ -276,7 +277,7 @@ var projectRateReportQuery = sqlext.SimplifyWhitespace(`
 `)
 
 // GetProjectRates returns a ratesv2.ProjectGetResponse.
-func GetProjectRates(ctx context.Context, cluster *core.Cluster, filter PathFilter, opts common.ProjectRateReportOpts, scope Scope) (ratesv2.ProjectGetResponse, error) {
+func GetProjectRates(ctx context.Context, cluster *core.Cluster, filter PathFilter, opts ratesv2.ProjectReportOptions, scope Scope) (ratesv2.ProjectGetResponse, error) {
 	var result ratesv2.ProjectGetResponse
 
 	// fill info report
@@ -289,9 +290,9 @@ func GetProjectRates(ctx context.Context, cluster *core.Cluster, filter PathFilt
 	}
 
 	type record struct {
-		DomainUUID        string                    `db:"domain_uuid"`
+		DomainUUID        limitas.DomainUUID        `db:"domain_uuid"`
 		DomainName        string                    `db:"domain_name"`
-		ProjectUUID       string                    `db:"project_uuid"`
+		ProjectUUID       limitas.ProjectUUID       `db:"project_uuid"`
 		ProjectName       string                    `db:"project_name"`
 		ProjectParentUUID string                    `db:"parent_uuid"`
 		RateID            db.RateID                 `db:"rate_id"`
@@ -303,19 +304,26 @@ func GetProjectRates(ctx context.Context, cluster *core.Cluster, filter PathFilt
 	query, args := filter.ExpandServiceFilters(projectRateReportQuery)
 	query, args = scope.ExpandScopeFilters(query, args...)
 	err := oblast.MustNewStore[record](oblast.PostgresDialect()).Select(ctx, cluster.DB, query, args...).Foreach(func(r record) error {
-		setInProjectRateReport(filter, cluster, &result, r.RateID, common.ProjectMetadata{
+		azr := ratesv2.ProjectAvailabilityZoneReport{
+			ProjectLimit:  r.ProjectLimit,
+			ProjectWindow: r.ProjectWindow,
+		}
+		if r.UsageAsBigint != "" {
+			v, ok := new(big.Int).SetString(r.UsageAsBigint, 10)
+			if !ok {
+				return fmt.Errorf("invalid usage value %q in database for rate_id = %d", r.UsageAsBigint, r.RateID)
+			}
+			azr.Usage = Some(v)
+		}
+		setInProjectRateReport(filter, cluster, &result, r.RateID, limitas.ProjectMetadata{
 			UUID:       r.ProjectUUID,
 			Name:       r.ProjectName,
 			ParentUUID: r.ProjectParentUUID,
-			DomainInfo: common.DomainMetadata{
+			Domain: limitas.DomainMetadata{
 				UUID: r.DomainUUID,
 				Name: r.DomainName,
 			},
-		}, ratesv2.ProjectAvailabilityZoneReport{
-			UsageAsBigint: Some(r.UsageAsBigint), // note: the database has a non-null constraint here, make None when setting
-			ProjectLimit:  r.ProjectLimit,
-			ProjectWindow: r.ProjectWindow,
-		})
+		}, azr)
 		return nil
 	})
 	return result, err
@@ -324,7 +332,7 @@ func GetProjectRates(ctx context.Context, cluster *core.Cluster, filter PathFilt
 // setInProjectRateReport creates or iterates higher level structs on the way to the nested
 // location of the db.RateID in the report and assigns the value for ratesv2.ProjectAvailabilityZoneReport.
 // If this rate should not get set because it does not have usage, this is a no-op.
-func setInProjectRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.ProjectGetResponse, rateID db.RateID, project common.ProjectMetadata, value ratesv2.ProjectAvailabilityZoneReport) {
+func setInProjectRateReport(filter PathFilter, cluster *core.Cluster, report *ratesv2.ProjectGetResponse, rateID db.RateID, project limitas.ProjectMetadata, value ratesv2.ProjectAvailabilityZoneReport) {
 	rate, rExists := filter.GetRateForID(rateID)
 	if !rExists {
 		// defense in depth: a rate was deleted in between, so we ignore the data
@@ -337,7 +345,7 @@ func setInProjectRateReport(filter PathFilter, cluster *core.Cluster, report *ra
 	}
 	// note: the database has a non-null constraint here, so we correct this after the fact
 	if !rate.HasUsage {
-		value.UsageAsBigint = None[string]()
+		value.Usage = None[*big.Int]()
 	}
 
 	config := cluster.Config.Liquids[service.Type]
@@ -349,20 +357,20 @@ func setInProjectRateReport(filter PathFilter, cluster *core.Cluster, report *ra
 
 	// check domain level (might be uninitialized)
 	if report.DomainReports == nil {
-		report.DomainReports = make(map[string]ratesv2.ProjectsByDomainReport)
+		report.DomainReports = make(map[limitas.DomainUUID]ratesv2.ProjectsByDomainReport)
 	}
-	if _, exists := report.DomainReports[project.DomainInfo.UUID]; !exists {
-		report.DomainReports[project.DomainInfo.UUID] = ratesv2.ProjectsByDomainReport{
-			ProjectReports: make(map[string]ratesv2.ProjectReport),
+	if _, exists := report.DomainReports[project.Domain.UUID]; !exists {
+		report.DomainReports[project.Domain.UUID] = ratesv2.ProjectsByDomainReport{
+			ProjectReports: make(map[limitas.ProjectUUID]ratesv2.ProjectReport),
 		}
 	}
-	domainReport := report.DomainReports[project.DomainInfo.UUID]
+	domainReport := report.DomainReports[project.Domain.UUID]
 
 	// check project level
 	if _, exists := domainReport.ProjectReports[project.UUID]; !exists {
 		domainReport.ProjectReports[project.UUID] = ratesv2.ProjectReport{
 			ProjectMetadata: project,
-			Areas:           make(map[string]ratesv2.ProjectAreaReport),
+			Areas:           make(map[limitas.AreaName]ratesv2.ProjectAreaReport),
 		}
 	}
 	projectReport := domainReport.ProjectReports[project.UUID]

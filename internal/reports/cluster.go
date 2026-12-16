@@ -376,7 +376,7 @@ func GetClusterRates(ctx context.Context, cluster *core.Cluster, dbi db.Interfac
 		if !exists {
 			srvCfg, _ := cluster.Config.GetLiquidConfigurationForType(r.ServiceType)
 			srvReport = &limesrates.ClusterServiceReport{
-				Type: apiServiceType, Area: srvCfg.Area,
+				Type: apiServiceType, Area: string(srvCfg.Area),
 				Rates: make(limesrates.ClusterRateReports),
 			}
 			report.Services[apiServiceType] = srvReport
@@ -404,7 +404,7 @@ func GetClusterRates(ctx context.Context, cluster *core.Cluster, dbi db.Interfac
 			if !exists {
 				srvCfg, _ := cluster.Config.GetLiquidConfigurationForType(dbServiceType)
 				srvReport = &limesrates.ClusterServiceReport{
-					Type: apiServiceType, Area: srvCfg.Area,
+					Type: apiServiceType, Area: string(srvCfg.Area),
 					Rates: make(limesrates.ClusterRateReports),
 				}
 				report.Services[apiServiceType] = srvReport
@@ -428,7 +428,7 @@ func findInClusterReport(cluster *core.Cluster, report *limesresources.ClusterRe
 	if !exists {
 		srvCfg, _ := cluster.Config.GetLiquidConfigurationForType(dbServiceType)
 		serviceReport = &limesresources.ClusterServiceReport{
-			Type: apiIdentity.ServiceType, Area: srvCfg.Area,
+			Type: apiIdentity.ServiceType, Area: string(srvCfg.Area),
 			Resources: make(limesresources.ClusterResourceReports),
 		}
 		report.Services[apiIdentity.ServiceType] = serviceReport

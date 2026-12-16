@@ -13,6 +13,7 @@ import (
 	"github.com/sapcc/go-api-declarations/limes"
 	limesrates "github.com/sapcc/go-api-declarations/limes/rates"
 	limesresources "github.com/sapcc/go-api-declarations/limes/resources"
+	"github.com/sapcc/go-api-declarations/limitas"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/errext"
 	"github.com/sapcc/go-bits/promquery"
@@ -30,7 +31,7 @@ import (
 type ClusterConfiguration struct {
 	AvailabilityZones        []limes.AvailabilityZone               `json:"availability_zones"`
 	Discovery                DiscoveryConfiguration                 `json:"discovery"`
-	Areas                    map[string]AreaInfo                    `json:"areas"`
+	Areas                    map[limitas.AreaName]AreaInfo          `json:"areas"`
 	Liquids                  map[db.ServiceType]LiquidConfiguration `json:"liquids"`
 	ResourceBehaviors        []ResourceBehavior                     `json:"resource_behavior"`
 	RateBehaviors            []RateBehavior                         `json:"rate_behavior"`
@@ -93,7 +94,7 @@ type AreaInfo struct {
 // LiquidConfiguration describes a service that is enabled for a certain cluster by means of a corresponding running liquid.
 // It holds configurations for how to deal with the service on project level (quota, usage, commitment) as well as cluster level (capacity).
 type LiquidConfiguration struct {
-	Area string `json:"area"`
+	Area limitas.AreaName `json:"area"`
 
 	// FixedCapacityConfiguration and PrometheusCapacityConfiguration are additional means of providing capacity for this
 	// service_type besides the liquid.ServiceCapacityReport. All means are not exclusive and can be combined, as long as
@@ -222,7 +223,7 @@ func (cluster ClusterConfiguration) validateConfig() (errs errext.ErrorSet) {
 		}
 	}
 
-	usedAreas := make(map[string]bool)
+	usedAreas := make(map[limitas.AreaName]bool)
 	// NOTE: Liquids[].FixedCapacityConfiguration and Liquids[].PrometheusCapacityConfiguration are optional
 	var occupiedConversionIdentifiers []ConversionRuleIdentifier
 	// sorted for deterministic test order

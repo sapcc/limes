@@ -8,11 +8,11 @@ import (
 	"sort"
 	"time"
 
+	"github.com/sapcc/go-api-declarations/limitas"
 	"github.com/sapcc/go-bits/sqlext"
 	"go.xyrillian.de/gg/oblast"
 	. "go.xyrillian.de/gg/option"
 
-	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
 	"github.com/sapcc/limes/internal/db"
 )
 
@@ -23,11 +23,11 @@ type ScrapeErrorsResponse struct {
 
 // ScrapeError represents a single scrape error entry.
 type ScrapeError struct {
-	Project          common.ProjectMetadata `json:"project"`
-	AffectedProjects int                    `json:"affected_projects,omitempty"`
-	ServiceType      db.ServiceType         `json:"service_type"`
-	CheckedAt        *int64                 `json:"checked_at"`
-	Message          string                 `json:"message"`
+	Project          limitas.ProjectMetadata `json:"project"`
+	AffectedProjects int                     `json:"affected_projects,omitempty"`
+	ServiceType      db.ServiceType          `json:"service_type"`
+	CheckedAt        *int64                  `json:"checked_at"`
+	Message          string                  `json:"message"`
 }
 
 var scrapeErrorsQuery = sqlext.SimplifyWhitespace(`
@@ -41,14 +41,14 @@ var scrapeErrorsQuery = sqlext.SimplifyWhitespace(`
 `)
 
 type scrapeErrorRow struct {
-	DomainUUID         string            `db:"domain_uuid"`
-	DomainName         string            `db:"domain_name"`
-	ProjectUUID        string            `db:"project_uuid"`
-	ProjectName        string            `db:"project_name"`
-	ProjectParentUUID  string            `db:"project_parent_uuid"`
-	ServiceType        db.ServiceType    `db:"type"`
-	CheckedAt          Option[time.Time] `db:"checked_at"`
-	ScrapeErrorMessage string            `db:"scrape_error_message"`
+	DomainUUID         limitas.DomainUUID  `db:"domain_uuid"`
+	DomainName         string              `db:"domain_name"`
+	ProjectUUID        limitas.ProjectUUID `db:"project_uuid"`
+	ProjectName        string              `db:"project_name"`
+	ProjectParentUUID  string              `db:"project_parent_uuid"`
+	ServiceType        db.ServiceType      `db:"type"`
+	CheckedAt          Option[time.Time]   `db:"checked_at"`
+	ScrapeErrorMessage string              `db:"scrape_error_message"`
 }
 
 // GetScrapeErrors retrieves scrape errors from the database.
@@ -58,11 +58,11 @@ func GetScrapeErrors(ctx context.Context, dbi db.Interface) (ScrapeErrorsRespons
 	uniqueErrors := make(map[db.ServiceType]map[string]ScrapeError) // second key is error message
 	err := oblast.MustNewStore[scrapeErrorRow](oblast.PostgresDialect()).Select(ctx, dbi, scrapeErrorsQuery).Foreach(func(row scrapeErrorRow) error {
 		entry := ScrapeError{
-			Project: common.ProjectMetadata{
+			Project: limitas.ProjectMetadata{
 				UUID:       row.ProjectUUID,
 				Name:       row.ProjectName,
 				ParentUUID: row.ProjectParentUUID,
-				DomainInfo: common.DomainMetadata{
+				Domain: limitas.DomainMetadata{
 					UUID: row.DomainUUID,
 					Name: row.DomainName,
 				},

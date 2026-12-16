@@ -43,8 +43,8 @@ func TestRequestBodyParsing(t *testing.T) {
 	// multiple JSON payloads in request body
 	s.Handler.RespondTo(ctx, "POST /v2/resources/commitments/new",
 		httptest.WithHeader("Content-Type", "application/json"),
-		httptest.WithBody(strings.NewReader(`{"service_type":"first"}{"service_type":"second"}`)),
-	).ExpectText(t, http.StatusBadRequest, "request body contains 25 unexpected bytes after the JSON payload\n")
+		httptest.WithBody(strings.NewReader(`{"service":"first"}{"resource":"second"}`)),
+	).ExpectText(t, http.StatusBadRequest, "request body contains 21 unexpected bytes after the JSON payload\n")
 }
 
 func TestDomainNameSeparation(t *testing.T) {

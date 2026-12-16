@@ -402,7 +402,7 @@ func (p *v1Provider) CanConfirmNewProjectCommitment(w http.ResponseWriter, r *ht
 		http.Error(w, "this API can only check whether a commitment can be confirmed immediately", http.StatusUnprocessableEntity)
 		return
 	}
-	canConfirmErrMsg := behavior.CanConfirmCommitmentsAt(now)
+	canConfirmErrMsg := behavior.CanConfirmCommitmentsAtV1(now)
 	if canConfirmErrMsg != "" {
 		respondwith.JSON(w, http.StatusOK, map[string]bool{"result": false})
 		return
@@ -496,7 +496,7 @@ func (p *v1Provider) CreateProjectCommitment(w http.ResponseWriter, r *http.Requ
 		return
 	}
 	confirmBy := options.Map(options.FromPointer(req.ConfirmBy), util.FromUnixEncodedTime)
-	canConfirmErrMsg := behavior.CanConfirmCommitmentsAt(confirmBy.UnwrapOr(now))
+	canConfirmErrMsg := behavior.CanConfirmCommitmentsAtV1(confirmBy.UnwrapOr(now))
 	if canConfirmErrMsg != "" {
 		http.Error(w, canConfirmErrMsg, http.StatusUnprocessableEntity)
 		return
@@ -1739,17 +1739,17 @@ func (p *v1Provider) GetCommitmentConversions(w http.ResponseWriter, r *http.Req
 	// enumerate possible conversions
 	conversions := make([]limesresources.CommitmentConversionRule, 0)
 	if len(sourceBehavior.ConversionRules) > 0 {
-		for _, targetServiceType := range slices.Sorted(sis.GetServices().Keys()) {
-			resources := sis.GetResourcesForType(targetServiceType) // can have no resources
+		for _, targetServiceName := range slices.Sorted(sis.GetServices().Keys()) {
+			resources := sis.GetResourcesForType(targetServiceName) // can have no resources
 			for _, targetResourceName := range slices.Sorted(resources.Keys()) {
 				targetResource := resources.GetOrZero(targetResourceName)
-				if sourceServiceType == targetServiceType && sourceResourceName == targetResourceName {
+				if sourceServiceType == targetServiceName && sourceResourceName == targetResourceName {
 					continue
 				}
 
-				targetBehavior := forTokenScope(p.Cluster.CommitmentBehaviorForResource(targetServiceType, targetResourceName))
+				targetBehavior := forTokenScope(p.Cluster.CommitmentBehaviorForResource(targetServiceName, targetResourceName))
 				if rate, ok := sourceBehavior.GetConversionRateTo(targetBehavior, sourceResource.Unit, targetResource.Unit).Unpack(); ok {
-					apiServiceType, apiResourceName, ok := nm.MapToV1API(targetServiceType, targetResourceName)
+					apiServiceType, apiResourceName, ok := nm.MapToV1API(targetServiceName, targetResourceName)
 					if ok {
 						conversions = append(conversions, limesresources.CommitmentConversionRule{
 							FromAmount:     rate.FromAmount,

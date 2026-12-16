@@ -89,11 +89,11 @@ func TestCommitmentReceiveHappyPaths(t *testing.T) {
 			// make commitment public
 			s.Clock.StepBy(1 * time.Minute)
 			var transferToken string
-			expectedJSON["transfer_token"] = jsonmatch.CaptureField(&transferToken)
-			expectedJSON["transfer_status"] = "public"
-			expectedJSON["transfer_started_at"] = s.Clock.Now().UTC().Format(time.RFC3339)
-			expectedJSON["updated_at"] = s.Clock.Now().UTC().Format(time.RFC3339)
-			patchCommitmentAndExpectSuccess(t, s, false, manager == "liquid", uuidOriginal, map[string]any{"transfer_status": "public"},
+			expectedJSON["transferToken"] = jsonmatch.CaptureField(&transferToken)
+			expectedJSON["transferStatus"] = "public"
+			expectedJSON["transferStartedAt"] = s.Clock.Now().UTC().Format(time.RFC3339)
+			expectedJSON["updatedAt"] = s.Clock.Now().UTC().Format(time.RFC3339)
+			patchCommitmentAndExpectSuccess(t, s, false, manager == "liquid", uuidOriginal, map[string]any{"transferStatus": "public"},
 				expectedJSON, patchAuditTarget(uuidOriginal, initialExpiresAt, "", "public"))
 			tr.DBChanges().Ignore()
 
@@ -104,24 +104,24 @@ func TestCommitmentReceiveHappyPaths(t *testing.T) {
 
 			var uuidReceived liquid.CommitmentUUID
 			receiveExpected := jsonmatch.Object{
-				"uuid":              jsonmatch.CaptureField(&uuidReceived),
-				"amount":            10,
-				"duration":          "1 hour",
-				"project_id":        "uuid-for-berlin",
-				"service_type":      "first",
-				"resource_name":     "capacity",
-				"availability_zone": "az-one",
-				"status":            "confirmed",
-				"created_at":        initialCreatedAt.Format(time.RFC3339),
-				"creator_uuid":      "uuid-for-alice",
-				"creator_name":      "alice@Default",
-				"can_be_deleted":    true,
-				"confirmed_at":      initialCreatedAt.Format(time.RFC3339),
-				"expires_at":        initialExpiresAt.Format(time.RFC3339),
-				"updated_at":        receiveTime1.Format(time.RFC3339),
+				"uuid":             jsonmatch.CaptureField(&uuidReceived),
+				"amount":           10,
+				"duration":         "1 hour",
+				"projectUUID":      "uuid-for-berlin",
+				"service":          "first",
+				"resource":         "capacity",
+				"availabilityZone": "az-one",
+				"status":           "confirmed",
+				"createdAt":        initialCreatedAt.Format(time.RFC3339),
+				"creatorUUID":      "uuid-for-alice",
+				"creatorName":      "alice@Default",
+				"canBeDeleted":     true,
+				"confirmedAt":      initialCreatedAt.Format(time.RFC3339),
+				"expiresAt":        initialExpiresAt.Format(time.RFC3339),
+				"updatedAt":        receiveTime1.Format(time.RFC3339),
 			}
 
-			receiveCommitmentAndExpectSuccess(t, s, manager == "liquid", uuidOriginal, map[string]any{"target_project_id": "uuid-for-berlin", "transfer_token": transferToken}, receiveExpected,
+			receiveCommitmentAndExpectSuccess(t, s, manager == "liquid", uuidOriginal, map[string]any{"targetProjectUUID": "uuid-for-berlin", "transferToken": transferToken}, receiveExpected,
 				func() (cadf.Resource, cadf.Resource) {
 					receiveCCR := liquid.CommitmentChangeRequest{
 						AZ:          "az-one",
@@ -195,12 +195,12 @@ func TestCommitmentReceiveHappyPaths(t *testing.T) {
 
 			// set unlisted
 			s.Clock.StepBy(1 * time.Minute)
-			receiveExpected["transfer_status"] = "unlisted"
-			receiveExpected["transfer_token"] = jsonmatch.CaptureField(&transferToken)
-			receiveExpected["transfer_started_at"] = s.Clock.Now().UTC().Format(time.RFC3339)
-			receiveExpected["updated_at"] = s.Clock.Now().UTC().Format(time.RFC3339)
+			receiveExpected["transferStatus"] = "unlisted"
+			receiveExpected["transferToken"] = jsonmatch.CaptureField(&transferToken)
+			receiveExpected["transferStartedAt"] = s.Clock.Now().UTC().Format(time.RFC3339)
+			receiveExpected["updatedAt"] = s.Clock.Now().UTC().Format(time.RFC3339)
 
-			patchCommitmentAndExpectSuccess(t, s, false, manager == "liquid", uuidReceived, map[string]any{"transfer_status": "unlisted"},
+			patchCommitmentAndExpectSuccess(t, s, false, manager == "liquid", uuidReceived, map[string]any{"transferStatus": "unlisted"},
 				receiveExpected, buildPatchAuditTarget(uuidReceived, initialExpiresAt, "", "unlisted",
 					"uuid-for-germany", "germany", "uuid-for-berlin", "berlin", 10))
 			tr.DBChanges().Ignore()
@@ -212,13 +212,13 @@ func TestCommitmentReceiveHappyPaths(t *testing.T) {
 			var uuidReceived2 liquid.CommitmentUUID
 			receiveExpected["uuid"] = jsonmatch.CaptureField(&uuidReceived2)
 			receiveExpected["amount"] = 6
-			receiveExpected["updated_at"] = s.Clock.Now().UTC().Format(time.RFC3339)
-			delete(receiveExpected, "transfer_started_at")
-			delete(receiveExpected, "transfer_status")
-			delete(receiveExpected, "transfer_token")
-			delete(receiveExpected, "can_be_deleted")
-			receiveExpected["project_id"] = "uuid-for-dresden"
-			receiveCommitmentAndExpectSuccess(t, s, manager == "liquid", uuidReceived, map[string]any{"target_project_id": "uuid-for-dresden", "amount": 6}, receiveExpected, func() (cadf.Resource, cadf.Resource) {
+			receiveExpected["updatedAt"] = s.Clock.Now().UTC().Format(time.RFC3339)
+			delete(receiveExpected, "transferStartedAt")
+			delete(receiveExpected, "transferStatus")
+			delete(receiveExpected, "transferToken")
+			delete(receiveExpected, "canBeDeleted")
+			receiveExpected["projectUUID"] = "uuid-for-dresden"
+			receiveCommitmentAndExpectSuccess(t, s, manager == "liquid", uuidReceived, map[string]any{"targetProjectUUID": "uuid-for-dresden", "amount": 6}, receiveExpected, func() (cadf.Resource, cadf.Resource) {
 				// The leftover UUID is not in the response; read it from the DB.
 				var uuidLeftover liquid.CommitmentUUID
 				must.SucceedT(t, s.DB.QueryRow(
@@ -319,7 +319,7 @@ func TestCommitmentReceiveErrors(t *testing.T) {
 		t.Run("managedby="+manager, func(t *testing.T) {
 			s, tr, uuidOriginal, _, _, expectedJSON := commonExistingCommitmentSetup(t, manager)
 			baseRequest := map[string]any{
-				"target_project_id": "uuid-for-berlin",
+				"targetProjectUUID": "uuid-for-berlin",
 			}
 
 			// commitment not in transfer
@@ -330,11 +330,11 @@ func TestCommitmentReceiveErrors(t *testing.T) {
 			// set commitment in transfer (so subsequent tests can test other errors)
 			s.Clock.StepBy(1 * time.Minute)
 			var transferToken string
-			expectedJSON["transfer_token"] = jsonmatch.CaptureField(&transferToken)
-			expectedJSON["transfer_status"] = "public"
-			expectedJSON["transfer_started_at"] = s.Clock.Now().UTC().Format(time.RFC3339)
-			expectedJSON["updated_at"] = s.Clock.Now().UTC().Format(time.RFC3339)
-			s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+string(uuidOriginal), httptest.WithJSONBody(map[string]any{"transfer_status": "public"})).
+			expectedJSON["transferToken"] = jsonmatch.CaptureField(&transferToken)
+			expectedJSON["transferStatus"] = "public"
+			expectedJSON["transferStartedAt"] = s.Clock.Now().UTC().Format(time.RFC3339)
+			expectedJSON["updatedAt"] = s.Clock.Now().UTC().Format(time.RFC3339)
+			s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+string(uuidOriginal), httptest.WithJSONBody(map[string]any{"transferStatus": "public"})).
 				ExpectJSON(t, http.StatusAccepted, expectedJSON)
 			tr.DBChanges().Ignore()
 			s.Auditor.IgnoreEventsUntilNow()
@@ -347,8 +347,8 @@ func TestCommitmentReceiveErrors(t *testing.T) {
 			// no permission to create in target project → 403
 			s.TokenValidator.Enforcer.AllowCommitmentCreate = false
 			receiveCommitmentAndExpectError(t, s, tr, uuidOriginal, map[string]any{
-				"target_project_id": "uuid-for-berlin",
-				"transfer_token":    transferToken,
+				"targetProjectUUID": "uuid-for-berlin",
+				"transferToken":     transferToken,
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusForbidden, "Forbidden\n")
 			})
@@ -358,8 +358,8 @@ func TestCommitmentReceiveErrors(t *testing.T) {
 			s.TokenValidator.Enforcer.AllowCommitmentGet = false
 			s.TokenValidator.Enforcer.AllowCommitmentGetPublic = false
 			receiveCommitmentAndExpectError(t, s, tr, uuidOriginal, map[string]any{
-				"target_project_id": "uuid-for-berlin",
-				"transfer_token":    transferToken,
+				"targetProjectUUID": "uuid-for-berlin",
+				"transferToken":     transferToken,
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusForbidden, "Forbidden\n")
 			})
@@ -367,24 +367,24 @@ func TestCommitmentReceiveErrors(t *testing.T) {
 			// commitment_get_public is true but wrong transfer token
 			s.TokenValidator.Enforcer.AllowCommitmentGetPublic = true
 			receiveCommitmentAndExpectError(t, s, tr, uuidOriginal, map[string]any{
-				"target_project_id": "uuid-for-berlin",
-				"transfer_token":    "wrong-token",
+				"targetProjectUUID": "uuid-for-berlin",
+				"transferToken":     "wrong-token",
 			}, func(r httptest.Response) {
-				r.ExpectText(t, http.StatusUnauthorized, "transfer_token does not match to commitment to receive\n")
+				r.ExpectText(t, http.StatusUnauthorized, "transferToken does not match to commitment to receive\n")
 			})
 			s.TokenValidator.Enforcer.AllowCommitmentGet = true
 
 			// source == target
 			receiveCommitmentAndExpectError(t, s, tr, uuidOriginal, map[string]any{
-				"target_project_id": "uuid-for-paris",
-				"transfer_token":    transferToken,
+				"targetProjectUUID": "uuid-for-paris",
+				"transferToken":     transferToken,
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusBadRequest, "source and target project are equal\n")
 			})
 
 			// amount too high
 			receiveCommitmentAndExpectError(t, s, tr, uuidOriginal, map[string]any{
-				"target_project_id": "uuid-for-berlin",
+				"targetProjectUUID": "uuid-for-berlin",
 				"amount":            11,
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusBadRequest, "cannot receive more amount than commitment in transfer has\n")
@@ -392,7 +392,7 @@ func TestCommitmentReceiveErrors(t *testing.T) {
 
 			// amount == 0
 			receiveCommitmentAndExpectError(t, s, tr, uuidOriginal, map[string]any{
-				"target_project_id": "uuid-for-berlin",
+				"targetProjectUUID": "uuid-for-berlin",
 				"amount":            0,
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusBadRequest, "cannot receive amount of 0\n")
@@ -400,7 +400,7 @@ func TestCommitmentReceiveErrors(t *testing.T) {
 
 			// unknown target project
 			receiveCommitmentAndExpectError(t, s, tr, uuidOriginal, map[string]any{
-				"target_project_id": "uuid-for-nonexistent",
+				"targetProjectUUID": "uuid-for-nonexistent",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusNotFound, "no such project (UUID = uuid-for-nonexistent)\n")
 			})
@@ -411,7 +411,7 @@ func TestCommitmentReceiveErrors(t *testing.T) {
 			s.MustDBExec(`UPDATE project_resources SET forbidden = $1 WHERE project_id = $2 AND resource_id = $3`, true, berlinID, firstCapacityID)
 			tr.DBChanges().Ignore()
 			receiveCommitmentAndExpectError(t, s, tr, uuidOriginal, map[string]any{
-				"target_project_id": "uuid-for-berlin",
+				"targetProjectUUID": "uuid-for-berlin",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusForbidden, "in target project: resource is not enabled in this project\n")
 			})
@@ -427,7 +427,7 @@ func TestCommitmentReceiveErrors(t *testing.T) {
 					RejectionReason: "not enough capacity for transfer",
 				})
 				receiveCommitmentAndExpectError(t, s, tr, uuidOriginal, map[string]any{
-					"target_project_id": "uuid-for-berlin",
+					"targetProjectUUID": "uuid-for-berlin",
 				}, func(r httptest.Response) {
 					r.ExpectHeader(t, "Retry-After", "").
 						ExpectText(t, http.StatusConflict, "not enough capacity for transfer\n")
@@ -440,7 +440,7 @@ func TestCommitmentReceiveErrors(t *testing.T) {
 					RetryAt:         Some(retryAt),
 				})
 				receiveCommitmentAndExpectError(t, s, tr, uuidOriginal, map[string]any{
-					"target_project_id": "uuid-for-berlin",
+					"targetProjectUUID": "uuid-for-berlin",
 				}, func(r httptest.Response) {
 					r.ExpectHeader(t, "Retry-After", retryAt.Format(time.RFC1123)).
 						ExpectText(t, http.StatusConflict, "try again later\n")

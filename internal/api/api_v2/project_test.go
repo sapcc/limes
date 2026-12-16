@@ -48,12 +48,12 @@ func TestV2ProjectResourceReport(t *testing.T) {
 	s.MustDBExec(`UPDATE project_az_resources SET subresources = '[{"name":"sub1"},{"name":"sub2"}]' WHERE az_resource_id IN (SELECT id FROM az_resources WHERE path = 'first/capacity/az-one')`)
 	// scraped_at for timing
 	s.MustDBExec(`UPDATE project_services SET scraped_at = $1`, s.Clock.Now().UTC())
-	// historical_usage for testing with=historical_usage (only rendered for resources with autogrow quota distribution)
+	// historicalUsage for testing with=historicalUsage (only rendered for resources with autogrow quota distribution)
 	// The format is {"t":[unix_seconds...],"v":[usage_values...]}
 	historicalUsageJSON := `{"t":[3000,3300,3600],"v":[5,8,10]}`
 	s.MustDBExec(`UPDATE project_az_resources SET historical_usage = $1 WHERE az_resource_id IN (SELECT id FROM az_resources WHERE path LIKE 'first/capacity/az-%')`, historicalUsageJSON)
 
-	// setup commitments for commitment_stats testing
+	// setup commitments for commitmentStats testing
 	berlin := s.GetProjectID("berlin")
 	firstCapacityAZOne := s.GetAZResourceID("first", "capacity", "az-one")
 	for i, config := range []struct {
@@ -106,27 +106,27 @@ func TestV2ProjectResourceReport(t *testing.T) {
 	s.TokenValidator.Enforcer.ForbidWithSubresources = false
 
 	s.TokenValidator.Enforcer.ForbidWithHistoricalUsage = true
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects?with=historical_usage").
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects?with=historicalUsage").
 		ExpectText(t, http.StatusForbidden, "Forbidden\n")
 	s.TokenValidator.Enforcer.ForbidWithHistoricalUsage = false
 
 	// full result with all options
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects?with=info&with=commitment_stats&with=timing&with=subresources&with=historical_usage&with=constraints").ExpectJSON(t, http.StatusOK,
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects?with=info&with=commitmentStats&with=timing&with=subresources&with=historicalUsage&with=constraints").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "all options"))
 
 	var (
 		withoutInfoMods            = []string{"del(.info)"}
-		withoutTimingMods          = []string{`walk(if type == "object" then del(.scraped_at) else . end)`}
+		withoutTimingMods          = []string{`walk(if type == "object" then del(.scrapedAt) else . end)`}
 		withoutSubresourcesMods    = []string{`walk(if type == "object" then del(.subresources) else . end)`}
-		withoutHistoricalUsageMods = []string{`walk(if type == "object" then del(.historical_usage) else . end)`}
+		withoutHistoricalUsageMods = []string{`walk(if type == "object" then del(.historicalUsage) else . end)`}
 		withoutCommitmentStatsMods = []string{
 			`walk(if type == "object" then del(.committed) else . end)`,
-			`walk(if type == "object" then del(.committed_confirmed_unutilized) else . end)`,
-			`walk(if type == "object" then del(.usage_uncommitted) else . end)`,
+			`walk(if type == "object" then del(.committedConfirmedUnutilized) else . end)`,
+			`walk(if type == "object" then del(.usageUncommitted) else . end)`,
 		}
 		withoutConstraintsMods = []string{
-			`walk(if type == "object" then del(.max_quota) else . end)`,
-			`walk(if type == "object" then del(.forbid_autogrowth) else . end)`,
+			`walk(if type == "object" then del(.maxQuota) else . end)`,
+			`walk(if type == "object" then del(.forbidAutogrowth) else . end)`,
 		}
 	)
 
@@ -141,7 +141,7 @@ func TestV2ProjectResourceReport(t *testing.T) {
 			Modify(withoutConstraintsMods...))
 
 	// individual with= params
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects?with=commitment_stats").ExpectJSON(t, http.StatusOK,
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects?with=commitmentStats").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "no params").
 			Modify(withoutInfoMods...).
 			Modify(withoutTimingMods...).
@@ -162,7 +162,7 @@ func TestV2ProjectResourceReport(t *testing.T) {
 			Modify(withoutHistoricalUsageMods...).
 			Modify(withoutCommitmentStatsMods...).
 			Modify(withoutConstraintsMods...))
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects?with=historical_usage").ExpectJSON(t, http.StatusOK,
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects?with=historicalUsage").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "no params").
 			Modify(withoutInfoMods...).
 			Modify(withoutTimingMods...).
@@ -178,14 +178,14 @@ func TestV2ProjectResourceReport(t *testing.T) {
 			Modify(withoutCommitmentStatsMods...))
 
 	// single project
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects/uuid-for-paris?with=info&with=commitment_stats").ExpectJSON(t, http.StatusOK,
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects/uuid-for-paris?with=info&with=commitmentStats").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "project filter paris").
 			Modify(`del(.domains["uuid-for-germany"])`).
 			Modify(withoutTimingMods...).
 			Modify(withoutSubresourcesMods...).
 			Modify(withoutHistoricalUsageMods...).
 			Modify(withoutConstraintsMods...))
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects/uuid-for-berlin?with=info&with=commitment_stats").ExpectJSON(t, http.StatusOK,
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects/uuid-for-berlin?with=info&with=commitmentStats").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "project filter berlin").
 			Modify(`del(.domains["uuid-for-france"])`).
 			Modify(`del(.domains["uuid-for-germany"].projects["uuid-for-dresden"])`).
@@ -195,7 +195,7 @@ func TestV2ProjectResourceReport(t *testing.T) {
 			Modify(withoutConstraintsMods...))
 
 	// domain filter
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects?with=info&with=commitment_stats&domain_uuid=uuid-for-france").ExpectJSON(t, http.StatusOK,
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects?with=info&with=commitmentStats&domainUUID=uuid-for-france").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "domain filter france").
 			Modify(`del(.domains["uuid-for-germany"])`).
 			Modify(withoutTimingMods...).
@@ -206,8 +206,8 @@ func TestV2ProjectResourceReport(t *testing.T) {
 	// filter by area
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects?with=info&area=second").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "area filter").
-			Modify("del(.info.service_areas.first)").
-			Modify("del(.domains[].projects[].service_areas.first)").
+			Modify("del(.info.areas.first)").
+			Modify("del(.domains[].projects[].areas.first)").
 			Modify(withoutTimingMods...).
 			Modify(withoutSubresourcesMods...).
 			Modify(withoutHistoricalUsageMods...).
@@ -217,8 +217,8 @@ func TestV2ProjectResourceReport(t *testing.T) {
 	// filter by service
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects?with=info&service=first").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "service filter").
-			Modify("del(.info.service_areas.second)").
-			Modify("del(.domains[].projects[].service_areas.second)").
+			Modify("del(.info.areas.second)").
+			Modify("del(.domains[].projects[].areas.second)").
 			Modify(withoutTimingMods...).
 			Modify(withoutSubresourcesMods...).
 			Modify(withoutHistoricalUsageMods...).
@@ -228,10 +228,10 @@ func TestV2ProjectResourceReport(t *testing.T) {
 	// filter by resource
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects?with=info&resource=capacity").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "resource filter").
-			Modify("del(.info.service_areas.first.services.first.categories.first)").
-			Modify("del(.info.service_areas.second.services.second.categories.second)").
-			Modify("del(.domains[].projects[].service_areas.first.services.first.categories.first)").
-			Modify("del(.domains[].projects[].service_areas.second.services.second.categories.second)").
+			Modify("del(.info.areas.first.services.first.categories.first)").
+			Modify("del(.info.areas.second.services.second.categories.second)").
+			Modify("del(.domains[].projects[].areas.first.services.first.categories.first)").
+			Modify("del(.domains[].projects[].areas.second.services.second.categories.second)").
 			Modify(withoutTimingMods...).
 			Modify(withoutSubresourcesMods...).
 			Modify(withoutHistoricalUsageMods...).
@@ -241,10 +241,10 @@ func TestV2ProjectResourceReport(t *testing.T) {
 	// filter by category
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects?with=info&category=foo_category").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "category filter").
-			Modify("del(.info.service_areas.first.services.first.categories.first)").
-			Modify("del(.info.service_areas.second.services.second.categories.second)").
-			Modify("del(.domains[].projects[].service_areas.first.services.first.categories.first)").
-			Modify("del(.domains[].projects[].service_areas.second.services.second.categories.second)").
+			Modify("del(.info.areas.first.services.first.categories.first)").
+			Modify("del(.info.areas.second.services.second.categories.second)").
+			Modify("del(.domains[].projects[].areas.first.services.first.categories.first)").
+			Modify("del(.domains[].projects[].areas.second.services.second.categories.second)").
 			Modify(withoutTimingMods...).
 			Modify(withoutSubresourcesMods...).
 			Modify(withoutHistoricalUsageMods...).
@@ -252,10 +252,10 @@ func TestV2ProjectResourceReport(t *testing.T) {
 			Modify(withoutConstraintsMods...))
 
 	// cannot set both at the same time
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects/uuid-for-paris?domain_uuid=uuid-for-france").ExpectText(t, http.StatusBadRequest, "query domain_uuid cannot be set, when URL project_uuid is set\n")
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects/uuid-for-paris?domainUUID=uuid-for-france").ExpectText(t, http.StatusBadRequest, "query domainUUID cannot be set, when URL projectUUID is set\n")
 
 	// unknown domain/project
-	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects?domain_uuid=does-not-exist").ExpectText(t, http.StatusNotFound, "no such domain (UUID = does-not-exist)\n")
+	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects?domainUUID=does-not-exist").ExpectText(t, http.StatusNotFound, "no such domain (UUID = does-not-exist)\n")
 	s.Handler.RespondTo(s.Ctx, "GET /v2/resources/projects/does-not-exist").ExpectText(t, http.StatusNotFound, "no such project (UUID = does-not-exist)\n")
 }
 
@@ -317,11 +317,11 @@ func TestV2ProjectRateReport(t *testing.T) {
 
 	// one full domain
 	// for this, a cloud_admin or domain token is required.
-	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects?with=info&domain_uuid=uuid-for-france").ExpectJSON(t, http.StatusOK,
+	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects?with=info&domainUUID=uuid-for-france").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "domain filter france").
 			Modify(`del(.domains["uuid-for-germany"])`))
 	// the other domain
-	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects?with=info&domain_uuid=uuid-for-germany").ExpectJSON(t, http.StatusOK,
+	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects?with=info&domainUUID=uuid-for-germany").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "domain filter france").
 			Modify(`del(.domains["uuid-for-france"])`))
 
@@ -330,42 +330,42 @@ func TestV2ProjectRateReport(t *testing.T) {
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects?with=info&area=second").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "area filter").
 			Modify(".domains=null").
-			Modify("del(.info.service_areas.first)"))
+			Modify("del(.info.areas.first)"))
 	// service: also empty report
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects?with=info&service=second").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "service filter").
 			Modify(".domains=null").
-			Modify("del(.info.service_areas.first)"))
+			Modify("del(.info.areas.first)"))
 	// category
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects?with=info&category=foo_category").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "category filter").
-			Modify("del(.domains[].projects[].service_areas.first.services.first.categories.first)").
-			Modify("del(.info.service_areas.first.services.first.categories.first)"))
+			Modify("del(.domains[].projects[].areas.first.services.first.categories.first)").
+			Modify("del(.info.areas.first.services.first.categories.first)"))
 	// category - special case: empty category (category = service type)
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects?with=info&category=first").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "category filter - empty category/ equal service type").
-			Modify("del(.domains[].projects[].service_areas.first.services.first.categories.foo_category)").
-			Modify("del(.info.service_areas.first.services.first.categories.foo_category)").
-			Modify("del(.info.service_areas.second)"))
+			Modify("del(.domains[].projects[].areas.first.services.first.categories.foo_category)").
+			Modify("del(.info.areas.first.services.first.categories.foo_category)").
+			Modify("del(.info.areas.second)"))
 	// rate
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects?with=info&rate=objects:create").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "rate filter").
-			Modify("del(.domains[].projects[].service_areas.first.services.first.categories.first)").
-			Modify("del(.info.service_areas.first.services.first.categories.first)"))
+			Modify("del(.domains[].projects[].areas.first.services.first.categories.first)").
+			Modify("del(.info.areas.first.services.first.categories.first)"))
 
 	// no we add some rate limits to get the other 2 combinations (objects:update=limit only, object:delete=limit + usage)
 	objectsDeleteRateID := s.GetRateID("first", "objects:delete")
 	s.MustDBExec(`UPDATE project_rates SET rate_limit = 10, window_ns = 5000000000 WHERE rate_id IN ($1, $2)`, objectsDeleteRateID, objectsUpdateRateID)
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects?with=info").ExpectJSON(t, http.StatusOK,
 		httptest.NewJQModifiableJSONFixture(fixturePath, "with limits").
-			Modify(`.domains[].projects[].service_areas.first.services.first.categories.first.rates["objects:delete"]={"availability_zones":{"any":{"usage_as_bigint":"5","project_limit":10,"project_window":"5s"}}}`).
-			Modify(`.domains[].projects[].service_areas.first.services.first.categories.first.rates["objects:update"]={"availability_zones":{"any":{"project_limit":10,"project_window":"5s"}}}`))
+			Modify(`.domains[].projects[].areas.first.services.first.categories.first.rates["objects:delete"]={"availabilityZones":{"any":{"usage":5,"projectLimit":10,"projectWindow":"5s"}}}`).
+			Modify(`.domains[].projects[].areas.first.services.first.categories.first.rates["objects:update"]={"availabilityZones":{"any":{"projectLimit":10,"projectWindow":"5s"}}}`))
 
 	// cannot set both at the same time
-	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects/uuid-for-paris?domain_uuid=uuid-for-france").ExpectText(t, http.StatusBadRequest, "query domain_uuid cannot be set, when URL project_uuid is set\n")
+	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects/uuid-for-paris?domainUUID=uuid-for-france").ExpectText(t, http.StatusBadRequest, "query domainUUID cannot be set, when URL projectUUID is set\n")
 
 	// unknown domain/ project
-	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects?domain_uuid=does-not-exists").ExpectText(t, http.StatusNotFound, "no such domain (UUID = does-not-exists)\n")
+	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects?domainUUID=does-not-exists").ExpectText(t, http.StatusNotFound, "no such domain (UUID = does-not-exists)\n")
 	s.Handler.RespondTo(s.Ctx, "GET /v2/rates/projects/does-not-exists").ExpectText(t, http.StatusNotFound, "no such project (UUID = does-not-exists)\n")
 }
 
@@ -395,7 +395,7 @@ func TestV2ProjectPatchResource(t *testing.T) {
 
 	// happy case: set a non-null value for the first time (None → Some)
 	s.Handler.RespondTo(s.Ctx, "PATCH "+thingsPath, httptest.WithJSONBody(map[string]any{
-		"max_quota": 500,
+		"maxQuota": 500,
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
 		UPDATE project_resources SET max_quota_from_outside_admin = 500 WHERE id = 2 AND project_id = 1 AND resource_id = 2;
@@ -423,7 +423,7 @@ func TestV2ProjectPatchResource(t *testing.T) {
 
 	// happy case: update an existing value (Some → Some)
 	s.Handler.RespondTo(s.Ctx, "PATCH "+thingsPath, httptest.WithJSONBody(map[string]any{
-		"max_quota": 1000,
+		"maxQuota": 1000,
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
 		UPDATE project_resources SET max_quota_from_outside_admin = 1000 WHERE id = 2 AND project_id = 1 AND resource_id = 2;
@@ -449,9 +449,9 @@ func TestV2ProjectPatchResource(t *testing.T) {
 		}.Render(),
 	})
 
-	// happy case: reset to None (max_quota: -1 means remove)
+	// happy case: reset to None (maxQuota: -1 means remove)
 	s.Handler.RespondTo(s.Ctx, "PATCH "+thingsPath, httptest.WithJSONBody(map[string]any{
-		"max_quota": -1,
+		"maxQuota": -1,
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
 		UPDATE project_resources SET max_quota_from_outside_admin = NULL WHERE id = 2 AND project_id = 1 AND resource_id = 2;
@@ -485,7 +485,7 @@ func TestV2ProjectPatchResource(t *testing.T) {
 
 	// no-op: setting -1 again (already None) → no DB change, no audit event
 	s.Handler.RespondTo(s.Ctx, "PATCH "+thingsPath, httptest.WithJSONBody(map[string]any{
-		"max_quota": -1,
+		"maxQuota": -1,
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
@@ -494,7 +494,7 @@ func TestV2ProjectPatchResource(t *testing.T) {
 
 	// happy case: set to true
 	s.Handler.RespondTo(s.Ctx, "PATCH "+capacityPath, httptest.WithJSONBody(map[string]any{
-		"forbid_autogrowth": true,
+		"forbidAutogrowth": true,
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
 		UPDATE project_resources SET forbid_autogrowth = TRUE WHERE id = 1 AND project_id = 1 AND resource_id = 1;
@@ -520,7 +520,7 @@ func TestV2ProjectPatchResource(t *testing.T) {
 
 	// happy case: set to false
 	s.Handler.RespondTo(s.Ctx, "PATCH "+capacityPath, httptest.WithJSONBody(map[string]any{
-		"forbid_autogrowth": false,
+		"forbidAutogrowth": false,
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
 		UPDATE project_resources SET forbid_autogrowth = FALSE WHERE id = 1 AND project_id = 1 AND resource_id = 1;
@@ -546,17 +546,17 @@ func TestV2ProjectPatchResource(t *testing.T) {
 
 	// no-op: setting false again → no DB change, no audit event
 	s.Handler.RespondTo(s.Ctx, "PATCH "+capacityPath, httptest.WithJSONBody(map[string]any{
-		"forbid_autogrowth": false,
+		"forbidAutogrowth": false,
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// combined happy case: both fields at once
 
-	// happy case: set max_quota and forbid_autogrowth in a single request
+	// happy case: set maxQuota and forbidAutogrowth in a single request
 	s.Handler.RespondTo(s.Ctx, "PATCH "+capacityPath, httptest.WithJSONBody(map[string]any{
-		"max_quota":         2000,
-		"forbid_autogrowth": true,
+		"maxQuota":         2000,
+		"forbidAutogrowth": true,
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
 		UPDATE project_resources SET max_quota_from_outside_admin = 2000, forbid_autogrowth = TRUE WHERE id = 1 AND project_id = 1 AND resource_id = 1;
@@ -584,14 +584,14 @@ func TestV2ProjectPatchResource(t *testing.T) {
 
 	// error case: unknown service
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/unknown/things/projects/uuid-for-berlin", httptest.WithJSONBody(map[string]any{
-		"max_quota": 500,
+		"maxQuota": 500,
 	})).ExpectText(t, http.StatusBadRequest, "no such service\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: unknown resource
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/first/unknown/projects/uuid-for-berlin", httptest.WithJSONBody(map[string]any{
-		"max_quota": 500,
+		"maxQuota": 500,
 	})).ExpectText(t, http.StatusBadRequest, "no such resource\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
@@ -601,7 +601,7 @@ func TestV2ProjectPatchResource(t *testing.T) {
 	must.SucceedT(t, s.Cluster.SIC.InvalidateService(s.Ctx, Some(db.ServiceType("first"))))
 	tr.DBChanges().Ignore()
 	s.Handler.RespondTo(s.Ctx, "PATCH "+capacityPath, httptest.WithJSONBody(map[string]any{
-		"max_quota": 500,
+		"maxQuota": 500,
 	})).ExpectText(t, http.StatusBadRequest, "resource does not track quota\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
@@ -618,14 +618,14 @@ func TestV2ProjectPatchResource(t *testing.T) {
 
 	// error case: value below -1
 	s.Handler.RespondTo(s.Ctx, "PATCH "+thingsPath, httptest.WithJSONBody(map[string]any{
-		"max_quota": -2,
-	})).ExpectText(t, http.StatusBadRequest, "request body is not valid JSON: Uint64OrNegativeOne must be >= -1 (was \"-2\")\n")
+		"maxQuota": -2,
+	})).ExpectText(t, http.StatusBadRequest, "request body is not valid JSON: Uint64OrNegativeOne must be >= -1 (was -2)\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: unknown project
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/first/things/projects/does-not-exist", httptest.WithJSONBody(map[string]any{
-		"max_quota": 500,
+		"maxQuota": 500,
 	})).ExpectText(t, http.StatusNotFound, "no such project (UUID = does-not-exist)\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
@@ -633,23 +633,23 @@ func TestV2ProjectPatchResource(t *testing.T) {
 	// error case: unknown project + permission denied → 403 beats 404 (obfuscation design)
 	s.TokenValidator.Enforcer.AllowResourceUpdate = false
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/first/things/projects/does-not-exist", httptest.WithJSONBody(map[string]any{
-		"max_quota": 500,
+		"maxQuota": 500,
 	})).ExpectText(t, http.StatusForbidden, "Forbidden\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: permission denied on existing project (resource_update)
 	s.Handler.RespondTo(s.Ctx, "PATCH "+thingsPath, httptest.WithJSONBody(map[string]any{
-		"max_quota": 500,
+		"maxQuota": 500,
 	})).ExpectText(t, http.StatusForbidden, "Forbidden\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 	s.TokenValidator.Enforcer.AllowResourceUpdate = true
 
-	// error case: permission denied on max_quota (resource_update_admin)
+	// error case: permission denied on maxQuota (resource_update_admin)
 	s.TokenValidator.Enforcer.AllowResourceUpdateAdmin = false
 	s.Handler.RespondTo(s.Ctx, "PATCH "+thingsPath, httptest.WithJSONBody(map[string]any{
-		"max_quota": 500,
+		"maxQuota": 500,
 	})).ExpectText(t, http.StatusForbidden, "Forbidden\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
@@ -659,7 +659,7 @@ func TestV2ProjectPatchResource(t *testing.T) {
 	s.MustDBExec(`UPDATE project_resources SET forbidden = true WHERE project_id = 1 AND resource_id = 1`)
 	tr.DBChanges().Ignore()
 	s.Handler.RespondTo(s.Ctx, "PATCH "+capacityPath, httptest.WithJSONBody(map[string]any{
-		"max_quota": 100,
+		"maxQuota": 100,
 	})).ExpectText(t, http.StatusForbidden, "resource is not enabled in this project\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
@@ -668,14 +668,14 @@ func TestV2ProjectPatchResource(t *testing.T) {
 
 	// error case: has no commitments in this domain (france, service second)
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/second/capacity/projects/uuid-for-paris", httptest.WithJSONBody(map[string]any{
-		"forbid_autogrowth": true,
+		"forbidAutogrowth": true,
 	})).ExpectText(t, http.StatusBadRequest, "resource does not have commitments\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
-	// no-op: setting forbid_autogrowth to false is allowed even without commitments (it's already false)
+	// no-op: setting forbidAutogrowth to false is allowed even without commitments (it's already false)
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/second/capacity/projects/uuid-for-paris", httptest.WithJSONBody(map[string]any{
-		"forbid_autogrowth": false,
+		"forbidAutogrowth": false,
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
@@ -706,7 +706,7 @@ func TestV2ProjectPatchRate(t *testing.T) {
 
 	// happy case: set a rate limit for the first time (None → Some)
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "2m"}},
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": 10, "window": "2m"}},
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
 		UPDATE project_rates SET rate_limit = 10, window_ns = 120000000000 WHERE id = 1 AND project_id = 1 AND rate_id = 1;
@@ -735,7 +735,7 @@ func TestV2ProjectPatchRate(t *testing.T) {
 
 	// happy case: update an existing rate limit (Some → Some)
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": 20, "window": "5m"}},
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": 20, "window": "5m"}},
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
 		UPDATE project_rates SET rate_limit = 20, window_ns = 300000000000 WHERE id = 1 AND project_id = 1 AND rate_id = 1;
@@ -764,7 +764,7 @@ func TestV2ProjectPatchRate(t *testing.T) {
 
 	// happy case: remove the rate limit (Some → None via limit: -1)
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": -1}},
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": -1}},
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
 		UPDATE project_rates SET rate_limit = NULL, window_ns = NULL WHERE id = 1 AND project_id = 1 AND rate_id = 1;
@@ -793,7 +793,7 @@ func TestV2ProjectPatchRate(t *testing.T) {
 
 	// happy case: set limit to 0 (blocks all operations)
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": 0, "window": "1s"}},
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": 0, "window": "1s"}},
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
 		UPDATE project_rates SET rate_limit = 0, window_ns = 1000000000 WHERE id = 1 AND project_id = 1 AND rate_id = 1;
@@ -822,7 +822,7 @@ func TestV2ProjectPatchRate(t *testing.T) {
 
 	// no-op: setting the same value again → no DB change, no audit event
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": 0, "window": "1s"}},
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": 0, "window": "1s"}},
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
@@ -832,7 +832,7 @@ func TestV2ProjectPatchRate(t *testing.T) {
 	s.MustDBExec(`DELETE FROM project_rates WHERE project_id = 1 AND rate_id = 1`)
 	tr.DBChanges().Ignore()
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": 5, "window": "30s"}},
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": 5, "window": "30s"}},
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
 		INSERT INTO project_rates (id, project_id, rate_id, rate_limit, window_ns, usage_as_bigint) VALUES (13, 1, 1, 5, 30000000000, '');
@@ -865,9 +865,9 @@ func TestV2ProjectPatchRate(t *testing.T) {
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
-	// no-op: empty availability_zones does nothing
+	// no-op: empty availabilityZones does nothing
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{},
+		"availabilityZones": map[string]any{},
 	})).ExpectStatus(t, http.StatusNoContent)
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
@@ -876,78 +876,78 @@ func TestV2ProjectPatchRate(t *testing.T) {
 
 	// error case: window without limit
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"window": "1s"}},
+		"availabilityZones": map[string]any{"any": map[string]any{"window": "1s"}},
 	})).ExpectText(t, http.StatusBadRequest, "limit must be set when window is set\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: limit without window
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": 10}},
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": 10}},
 	})).ExpectText(t, http.StatusBadRequest, "window must be set when limit != -1\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: window with limit -1
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": -1, "window": "1s"}},
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": -1, "window": "1s"}},
 	})).ExpectText(t, http.StatusBadRequest, "window must not be set when limit == -1\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: window of 0
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "0s"}},
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": 10, "window": "0s"}},
 	})).ExpectText(t, http.StatusBadRequest, "invalid value for window: 0\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: unknown service (via URL path)
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/rates/unknown/objects:create/projects/uuid-for-berlin", httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
 	})).ExpectText(t, http.StatusBadRequest, "no such service\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: unknown rate (via URL path)
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/rates/first/unknown:rate/projects/uuid-for-berlin", httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
 	})).ExpectText(t, http.StatusBadRequest, "no such rate\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: rate has no project default (objects:delete has only a global limit, no project default)
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/rates/first/objects:delete/projects/uuid-for-berlin", httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
 	})).ExpectText(t, http.StatusBadRequest, "project-level rate limits not supported for this rate\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: rate has no rate limits at all (objects:unlimited)
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/rates/first/objects:unlimited/projects/uuid-for-berlin", httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
 	})).ExpectText(t, http.StatusBadRequest, "project-level rate limits not supported for this rate\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: unsupported AZ
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"az-one": map[string]any{"limit": 10, "window": "1s"}},
+		"availabilityZones": map[string]any{"az-one": map[string]any{"limit": 10, "window": "1s"}},
 	})).ExpectText(t, http.StatusBadRequest, "only AZ \"any\" is currently supported\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: malformed body (unknown JSON field at top level)
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
-		"extra_field":        true,
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
+		"extra_field":       true,
 	})).ExpectStatus(t, http.StatusBadRequest)
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: unknown project
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/rates/first/objects:create/projects/does-not-exist", httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
 	})).ExpectText(t, http.StatusNotFound, "no such project (UUID = does-not-exist)\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
@@ -955,14 +955,14 @@ func TestV2ProjectPatchRate(t *testing.T) {
 	// error case: unknown project + permission denied → 403 beats 404 (obfuscation design)
 	s.TokenValidator.Enforcer.AllowRateUpdate = false
 	s.Handler.RespondTo(s.Ctx, "PATCH /v2/rates/first/objects:create/projects/does-not-exist", httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
 	})).ExpectText(t, http.StatusForbidden, "Forbidden\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)
 
 	// error case: permission denied on existing project
 	s.Handler.RespondTo(s.Ctx, "PATCH "+ratePath, httptest.WithJSONBody(map[string]any{
-		"availability_zones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
+		"availabilityZones": map[string]any{"any": map[string]any{"limit": 10, "window": "1s"}},
 	})).ExpectText(t, http.StatusForbidden, "Forbidden\n")
 	tr.DBChanges().AssertEmpty()
 	s.Auditor.ExpectEvents(t)

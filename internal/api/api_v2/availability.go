@@ -6,12 +6,12 @@ package api_v2
 import (
 	"net/http"
 
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/gopherpolicy"
 	"github.com/sapcc/go-bits/httpapi"
 
 	"github.com/sapcc/limes/internal/api/reports_v2"
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 )
 
 // handleGetResourcesAvailability handles GET /v2/resources/availability.

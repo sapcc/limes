@@ -90,10 +90,10 @@ func TestCommitmentPatchHappyPaths(t *testing.T) {
 			// adjust expectations and update transfer status
 			s.Clock.StepBy(time.Minute)
 			var transferToken string
-			expectedJSON["transfer_token"] = jsonmatch.CaptureField(&transferToken)
-			expectedJSON["transfer_status"] = "public"
-			expectedJSON["transfer_started_at"] = s.Clock.Now().UTC().Format(time.RFC3339)
-			expectedJSON["updated_at"] = s.Clock.Now().UTC().Format(time.RFC3339)
+			expectedJSON["transferToken"] = jsonmatch.CaptureField(&transferToken)
+			expectedJSON["transferStatus"] = "public"
+			expectedJSON["transferStartedAt"] = s.Clock.Now().UTC().Format(time.RFC3339)
+			expectedJSON["updatedAt"] = s.Clock.Now().UTC().Format(time.RFC3339)
 			expectedAuditEvent := cadf.Resource{
 				TypeURI:     "service/resources/commitment",
 				ID:          string(uuid),
@@ -126,7 +126,7 @@ func TestCommitmentPatchHappyPaths(t *testing.T) {
 					},
 				}))},
 			}
-			patchCommitmentAndExpectSuccess(t, s, false, manager == "liquid", uuid, map[string]any{"transfer_status": "public"}, expectedJSON, expectedAuditEvent)
+			patchCommitmentAndExpectSuccess(t, s, false, manager == "liquid", uuid, map[string]any{"transferStatus": "public"}, expectedJSON, expectedAuditEvent)
 			tr.DBChanges().AssertEqualf(`
 				INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, transfer_status, transfer_token, creation_context_json, transfer_started_at, updated_at) VALUES (1, '%[1]s', 3, 2, 'confirmed', 10, '1 hour', 0, 'uuid-for-alice', 'alice@Default', 0, 3600, 'public', '%[3]s', '{"reason": "create"}', %[2]d, %[2]d);
 				DELETE FROM project_commitments WHERE id = 1 AND uuid = '%[1]s' AND transfer_token = NULL;
@@ -134,7 +134,7 @@ func TestCommitmentPatchHappyPaths(t *testing.T) {
 
 			// patch with the same input does nothing, no updates to timestamps
 			s.Clock.StepBy(time.Minute)
-			patchCommitmentAndExpectSuccess(t, s, true, manager == "liquid", uuid, map[string]any{"transfer_status": "public"}, expectedJSON, cadf.Resource{})
+			patchCommitmentAndExpectSuccess(t, s, true, manager == "liquid", uuid, map[string]any{"transferStatus": "public"}, expectedJSON, cadf.Resource{})
 			tr.DBChanges().AssertEmpty()
 
 			// now we du a bunch of status updates to check that all transitions are possible:
@@ -144,23 +144,23 @@ func TestCommitmentPatchHappyPaths(t *testing.T) {
 					s.Clock.StepBy(time.Minute)
 					oldTransferToken := transferToken
 					if newStatus != "" {
-						expectedJSON["transfer_status"] = newStatus
-						expectedJSON["transfer_token"] = jsonmatch.CaptureField(&transferToken)
-						expectedJSON["transfer_started_at"] = s.Clock.Now().UTC().Format(time.RFC3339)
+						expectedJSON["transferStatus"] = newStatus
+						expectedJSON["transferToken"] = jsonmatch.CaptureField(&transferToken)
+						expectedJSON["transferStartedAt"] = s.Clock.Now().UTC().Format(time.RFC3339)
 					} else {
-						delete(expectedJSON, "transfer_status")
-						delete(expectedJSON, "transfer_token")
-						delete(expectedJSON, "transfer_started_at")
+						delete(expectedJSON, "transferStatus")
+						delete(expectedJSON, "transferToken")
+						delete(expectedJSON, "transferStartedAt")
 						transferToken = ""
 					}
-					expectedJSON["updated_at"] = s.Clock.Now().UTC().Format(time.RFC3339)
+					expectedJSON["updatedAt"] = s.Clock.Now().UTC().Format(time.RFC3339)
 					expectedAuditEvent.Attachments[1] = must.Return(cadf.NewJSONAttachment("context-payload", map[liquid.CommitmentUUID]audit.CommitmentAttributeChangeset{
 						uuid: {
 							OldTransferStatus: oldStatus,
 							NewTransferStatus: newStatus,
 						},
 					}))
-					patchCommitmentAndExpectSuccess(t, s, false, manager == "liquid", uuid, map[string]any{"transfer_status": newStatus}, expectedJSON, expectedAuditEvent)
+					patchCommitmentAndExpectSuccess(t, s, false, manager == "liquid", uuid, map[string]any{"transferStatus": newStatus}, expectedJSON, expectedAuditEvent)
 
 					// build the DELETE and INSERT statements, then sort them by their easypg key
 					oldTokenSQL := fmt.Sprintf("'%s'", oldTransferToken)
@@ -192,7 +192,7 @@ func TestCommitmentPatchHappyPaths(t *testing.T) {
 
 					// patch with the same input does nothing
 					s.Clock.StepBy(time.Minute)
-					patchCommitmentAndExpectSuccess(t, s, true, manager == "liquid", uuid, map[string]any{"transfer_status": newStatus}, expectedJSON, cadf.Resource{})
+					patchCommitmentAndExpectSuccess(t, s, true, manager == "liquid", uuid, map[string]any{"transferStatus": newStatus}, expectedJSON, cadf.Resource{})
 					tr.DBChanges().AssertEmpty()
 
 					oldStatus = newStatus
@@ -202,8 +202,8 @@ func TestCommitmentPatchHappyPaths(t *testing.T) {
 			// check extension of duration
 			s.Clock.StepBy(time.Minute)
 			expectedJSON["duration"] = "2 hours"
-			expectedJSON["expires_at"] = initialExpiresAt.Add(1 * time.Hour).Format(time.RFC3339)
-			expectedJSON["updated_at"] = s.Clock.Now().UTC().Format(time.RFC3339)
+			expectedJSON["expiresAt"] = initialExpiresAt.Add(1 * time.Hour).Format(time.RFC3339)
+			expectedJSON["updatedAt"] = s.Clock.Now().UTC().Format(time.RFC3339)
 			expectedAuditEvent.Attachments = []cadf.Attachment{must.Return(cadf.NewJSONAttachment("payload", liquid.CommitmentChangeRequest{
 				AZ:          "az-one",
 				InfoVersion: 1,
@@ -254,14 +254,14 @@ func TestCommitmentPatchErrors(t *testing.T) {
 
 			// too many modifications
 			patchCommitmentAndExpectError(t, s, tr, uuidOne, map[string]any{
-				"duration":        "2 hours",
-				"transfer_status": "public",
+				"duration":       "2 hours",
+				"transferStatus": "public",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusBadRequest, "only one commitment modification may be set\n")
 			})
 
 			// non-existing status
-			patchCommitmentAndExpectError(t, s, tr, uuidOne, map[string]any{"transfer_status": "bla"}, func(r httptest.Response) {
+			patchCommitmentAndExpectError(t, s, tr, uuidOne, map[string]any{"transferStatus": "bla"}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusBadRequest, "no such commitment transfer status\n")
 			})
 
@@ -274,15 +274,15 @@ func TestCommitmentPatchErrors(t *testing.T) {
 			var uuidTwo liquid.CommitmentUUID
 			expectedJSON["uuid"] = jsonmatch.CaptureField(&uuidTwo)
 			expectedJSON["duration"] = "2 hours"
-			expectedJSON["expires_at"] = expiresAt.Add(1 * time.Hour).Format(time.RFC3339)
+			expectedJSON["expiresAt"] = expiresAt.Add(1 * time.Hour).Format(time.RFC3339)
 			s.Handler.RespondTo(s.Ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(map[string]any{
-				"amount":            10,
-				"duration":          "2 hours",
-				"project_id":        "uuid-for-paris",
-				"service_type":      "first",
-				"resource_name":     "capacity",
-				"availability_zone": "az-one",
-				"status":            "confirmed",
+				"amount":           10,
+				"duration":         "2 hours",
+				"projectUUID":      "uuid-for-paris",
+				"service":          "first",
+				"resource":         "capacity",
+				"availabilityZone": "az-one",
+				"status":           "confirmed",
 			})).ExpectJSON(t, http.StatusCreated, expectedJSON)
 			tr.DBChanges().Ignore()
 			s.Auditor.IgnoreEventsUntilNow()

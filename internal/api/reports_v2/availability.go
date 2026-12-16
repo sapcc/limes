@@ -7,13 +7,14 @@ import (
 	"context"
 
 	"github.com/sapcc/go-api-declarations/limes"
+	"github.com/sapcc/go-api-declarations/limitas"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/liquidapi"
 	"github.com/sapcc/go-bits/must"
 	"github.com/sapcc/go-bits/sqlext"
 	"go.xyrillian.de/gg/oblast"
 
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 	"github.com/sapcc/limes/internal/core"
 	"github.com/sapcc/limes/internal/datamodel"
 	"github.com/sapcc/limes/internal/db"
@@ -108,7 +109,7 @@ func setInAvailabilityReport(sis core.ServiceInfoReader, cluster *core.Cluster, 
 	}
 
 	if report.Areas == nil {
-		report.Areas = make(map[string]resourcesv2.AreaAvailabilityReport)
+		report.Areas = make(map[limitas.AreaName]resourcesv2.AreaAvailabilityReport)
 	}
 	if _, exists := report.Areas[area]; !exists {
 		report.Areas[area] = resourcesv2.AreaAvailabilityReport{Services: make(map[db.ServiceType]resourcesv2.ServiceAvailabilityReport)}

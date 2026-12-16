@@ -13,6 +13,8 @@ import (
 	"github.com/gorilla/mux"
 	"github.com/sapcc/go-api-declarations/cadf"
 	limesrates "github.com/sapcc/go-api-declarations/limes/rates"
+	ratesv2 "github.com/sapcc/go-api-declarations/limitas/rates"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-api-declarations/opts"
 	"github.com/sapcc/go-bits/audittools"
@@ -21,9 +23,6 @@ import (
 	"github.com/sapcc/go-bits/respondwith"
 
 	"github.com/sapcc/limes/internal/api/reports_v2"
-	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
-	ratesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/rates"
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 	"github.com/sapcc/limes/internal/audit"
 	"github.com/sapcc/limes/internal/db"
 
@@ -40,9 +39,9 @@ func (p *v2Provider) handleGetResourcesProjects(r *http.Request, token *gopherpo
 	return p.commonHandleGetResourcesProject(r, token, scope)
 }
 
-// handleGetResourcesProject handles GET /v2/resources/projects/:project_uuid.
+// handleGetResourcesProject handles GET /v2/resources/projects/:projectUUID.
 func (p *v2Provider) handleGetResourcesProject(r *http.Request, token *gopherpolicy.Token) (_ resourcesv2.ProjectGetResponse, err error) {
-	httpapi.IdentifyEndpoint(r, "/v2/resources/projects/:project_uuid")
+	httpapi.IdentifyEndpoint(r, "/v2/resources/projects/:projectUUID")
 	scope, err := p.checkAuthZForReportWithSingleProject(r.Context(), token)
 	if err != nil {
 		return
@@ -55,12 +54,12 @@ func (p *v2Provider) commonHandleGetResourcesProject(r *http.Request, token *gop
 	none := resourcesv2.ProjectGetResponse{}
 	ctx := r.Context()
 
-	options, err := opts.ParseQueryString[common.ProjectResourceReportOpts](r.URL.Query())
+	options, err := opts.ParseQueryString[resourcesv2.ProjectReportOptions](r.URL.Query())
 	if err != nil {
 		return none, respondwith.CustomStatus(http.StatusBadRequest, err)
 	}
 	if _, isProjectScope := scope.(reports_v2.ProjectScope); options.DomainUUID.IsSome() && isProjectScope {
-		return none, respondwith.CustomStatus(http.StatusBadRequest, errors.New("query domain_uuid cannot be set, when URL project_uuid is set"))
+		return none, respondwith.CustomStatus(http.StatusBadRequest, errors.New("query domainUUID cannot be set, when URL projectUUID is set"))
 	}
 
 	// important: project-resources have special ?with= params which are subject to special permissions
@@ -84,7 +83,7 @@ func (p *v2Provider) commonHandleGetResourcesProject(r *http.Request, token *gop
 		}
 	}
 
-	filter, err := reports_v2.FilterFromResourceOpts(p.Cluster, options.ResourceReportOpts)
+	filter, err := reports_v2.FilterFromResourceOpts(p.Cluster, options.ReportOptions)
 	if err != nil {
 		return none, respondwith.CustomStatus(http.StatusBadRequest, err)
 	}
@@ -101,9 +100,9 @@ func (p *v2Provider) handleGetRatesProjects(r *http.Request, token *gopherpolicy
 	return p.commonHandleGetRatesProject(r, scope)
 }
 
-// handleGetRatesProject handles GET /v2/rates/projects/:project_uuid.
+// handleGetRatesProject handles GET /v2/rates/projects/:projectUUID.
 func (p *v2Provider) handleGetRatesProject(r *http.Request, token *gopherpolicy.Token) (_ ratesv2.ProjectGetResponse, err error) {
-	httpapi.IdentifyEndpoint(r, "/v2/rates/projects/:project_uuid")
+	httpapi.IdentifyEndpoint(r, "/v2/rates/projects/:projectUUID")
 	scope, err := p.checkAuthZForReportWithSingleProject(r.Context(), token)
 	if err != nil {
 		return
@@ -116,15 +115,15 @@ func (p *v2Provider) commonHandleGetRatesProject(r *http.Request, scope reports_
 	none := ratesv2.ProjectGetResponse{}
 	ctx := r.Context()
 
-	options, err := opts.ParseQueryString[common.ProjectRateReportOpts](r.URL.Query())
+	options, err := opts.ParseQueryString[ratesv2.ProjectReportOptions](r.URL.Query())
 	if err != nil {
 		return none, respondwith.CustomStatus(http.StatusBadRequest, err)
 	}
 	if _, isProjectScope := scope.(reports_v2.ProjectScope); options.DomainUUID.IsSome() && isProjectScope {
-		return none, respondwith.CustomStatus(http.StatusBadRequest, errors.New("query domain_uuid cannot be set, when URL project_uuid is set"))
+		return none, respondwith.CustomStatus(http.StatusBadRequest, errors.New("query domainUUID cannot be set, when URL projectUUID is set"))
 	}
 
-	filter, err := reports_v2.FilterFromRateOpts(p.Cluster, options.RateReportOpts)
+	filter, err := reports_v2.FilterFromRateOpts(p.Cluster, options.ReportOptions)
 	if err != nil {
 		return none, respondwith.CustomStatus(http.StatusBadRequest, err)
 	}
@@ -137,8 +136,8 @@ func (p *v2Provider) commonHandleGetRatesProject(r *http.Request, scope reports_
 
 // checkAuthZForReportWithMultipleProjects handles AuthZ for GET /v2/{resources,rates}/projects.
 func (p *v2Provider) checkAuthZForReportWithMultipleProjects(r *http.Request, token *gopherpolicy.Token) (reports_v2.Scope, error) {
-	// full query parsing will be done later; for now we just need ?domain_uuid= because it influences AuthZ
-	if queryDomainUUID := r.URL.Query().Get("domain_uuid"); queryDomainUUID != "" {
+	// full query parsing will be done later; for now we just need ?domainUUID= because it influences AuthZ
+	if queryDomainUUID := r.URL.Query().Get("domainUUID"); queryDomainUUID != "" {
 		if token.Context.Request == nil {
 			token.Context.Request = make(map[string]string, 1)
 		}
@@ -148,28 +147,28 @@ func (p *v2Provider) checkAuthZForReportWithMultipleProjects(r *http.Request, to
 	}
 }
 
-// checkAuthZForReportWithSingleProject handles AuthZ for GET /v2/{resources,rates}/projects/:project_uuid.
+// checkAuthZForReportWithSingleProject handles AuthZ for GET /v2/{resources,rates}/projects/:projectUUID.
 func (p *v2Provider) checkAuthZForReportWithSingleProject(ctx context.Context, token *gopherpolicy.Token) (reports_v2.Scope, error) {
-	return p.checkProjectAccess(ctx, token, liquid.ProjectUUID(token.Context.Request["project_uuid"]), "v2:project:report_single")
+	return p.checkProjectAccess(ctx, token, liquid.ProjectUUID(token.Context.Request["projectUUID"]), "v2:project:report_single")
 }
 
-// (p *v2Provider) handlePatchResourcesProject handles PATCH /v2/resources/:service_type/:resource_name/projects/:project_uuid.
+// (p *v2Provider) handlePatchResourcesProject handles PATCH /v2/resources/:service/:resource/projects/:projectUUID.
 func (p *v2Provider) handlePatchResourcesProject(r *http.Request, token *gopherpolicy.Token) (none any, err error) {
-	httpapi.IdentifyEndpoint(r, "/v2/resources/:service_type/:resource_name/projects/:project_uuid")
+	httpapi.IdentifyEndpoint(r, "/v2/resources/:service/:resource/projects/:projectUUID")
 	var (
 		ctx = r.Context()
 		sis = p.Cluster.SIC.GetSnapshot()
 		now = p.timeNow()
 	)
 
-	scope, err := p.checkProjectAccess(ctx, token, liquid.ProjectUUID(token.Context.Request["project_uuid"]), "v2:project:resource_update")
+	scope, err := p.checkProjectAccess(ctx, token, liquid.ProjectUUID(token.Context.Request["projectUUID"]), "v2:project:resource_update")
 	if err != nil {
 		return none, err
 	}
 
 	// validate request contents
-	serviceType := db.ServiceType(mux.Vars(r)["service_type"])
-	resourceName := liquid.ResourceName(mux.Vars(r)["resource_name"])
+	serviceType := db.ServiceType(mux.Vars(r)["service"])
+	resourceName := liquid.ResourceName(mux.Vars(r)["resource"])
 	req, err := parseRequestBodyAs[resourcesv2.ProjectResourcePatchRequest](r)
 	if err != nil {
 		return none, err
@@ -253,23 +252,23 @@ func (p *v2Provider) handlePatchResourcesProject(r *http.Request, token *gopherp
 	return none, nil
 }
 
-// (p *v2Provider) handlePatchRatesProject handles PATCH /v2/rates/:service_type/:rate_name/projects/:project_uuid.
+// (p *v2Provider) handlePatchRatesProject handles PATCH /v2/rates/:service/:rate/projects/:projectUUID.
 func (p *v2Provider) handlePatchRatesProject(r *http.Request, token *gopherpolicy.Token) (none any, err error) {
-	httpapi.IdentifyEndpoint(r, "/v2/rates/:service_type/:rate_name/projects/:project_uuid")
+	httpapi.IdentifyEndpoint(r, "/v2/rates/:service/:rate/projects/:projectUUID")
 	var (
 		ctx = r.Context()
 		sis = p.Cluster.SIC.GetSnapshot()
 		now = p.timeNow()
 	)
 
-	scope, err := p.checkProjectAccess(ctx, token, liquid.ProjectUUID(token.Context.Request["project_uuid"]), "v2:project:rate_update")
+	scope, err := p.checkProjectAccess(ctx, token, liquid.ProjectUUID(token.Context.Request["projectUUID"]), "v2:project:rate_update")
 	if err != nil {
 		return none, err
 	}
 
 	// validate request contents
-	serviceType := db.ServiceType(mux.Vars(r)["service_type"])
-	rateName := liquid.RateName(mux.Vars(r)["rate_name"])
+	serviceType := db.ServiceType(mux.Vars(r)["service"])
+	rateName := liquid.RateName(mux.Vars(r)["rate"])
 	req, err := parseRequestBodyAs[ratesv2.ProjectRatePatchRequest](r)
 	if err != nil {
 		return none, err

@@ -7,16 +7,16 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 )
 
-// EvalClusterResourceExtraProps can validate common.ClusterResourceReportOpts and
+// EvalClusterResourceExtraProps can validate resourcesv2.ClusterReportOptions and
 // remove unchecked options tagged in the following style, named
 // similarly to the opts query string param from the sql string:
 // $with_[opt]{{[optional sql]}}
 // If the option is checked (true), the [optional sql] is retained.
 // If an unknown [opt] is found, the function panics.
-func EvalClusterResourceExtraProps(sql string, opts common.ClusterResourceReportOpts) string {
+func EvalClusterResourceExtraProps(sql string, opts resourcesv2.ClusterReportOptions) string {
 	optSettings := map[string]bool{
 		"commitment_stats": opts.WithCommitmentStats,
 		"timing":           opts.WithTiming,
@@ -26,8 +26,8 @@ func EvalClusterResourceExtraProps(sql string, opts common.ClusterResourceReport
 }
 
 // EvalDomainResourceExtraProps works like EvalClusterResourceExtraProps but with
-// common.DomainResourceReportOpts.
-func EvalDomainResourceExtraProps(sql string, opts common.DomainResourceReportOpts) string {
+// resourcesv2.DomainReportOptions.
+func EvalDomainResourceExtraProps(sql string, opts resourcesv2.DomainReportOptions) string {
 	optSettings := map[string]bool{
 		"commitment_stats": opts.WithCommitmentStats,
 	}
@@ -35,10 +35,10 @@ func EvalDomainResourceExtraProps(sql string, opts common.DomainResourceReportOp
 }
 
 // EvalProjectResourceExtraProps works like EvalClusterResourceExtraProps but with
-// common.ProjectResourceReportOpts.
-func EvalProjectResourceExtraProps(sql string, opts common.ProjectResourceReportOpts) string {
+// resourcesv2.ProjectReportOptions.
+func EvalProjectResourceExtraProps(sql string, opts resourcesv2.ProjectReportOptions) string {
 	optSettings := map[string]bool{
-		"constraints":      opts.WithUserSpecifiedConstraints,
+		"constraints":      opts.WithConstraints,
 		"commitment_stats": opts.WithCommitmentStats,
 		"timing":           opts.WithTiming,
 		"subresources":     opts.WithSubresources,
@@ -48,8 +48,8 @@ func EvalProjectResourceExtraProps(sql string, opts common.ProjectResourceReport
 }
 
 // EvalCommitmentListExtraProps works like EvalClusterResourceExtraProps but with
-// common.CommitmentListOpts.
-func EvalCommitmentListExtraProps(sql string, opts common.CommitmentListOpts) string {
+// resourcesv2.CommitmentListOptions.
+func EvalCommitmentListExtraProps(sql string, opts resourcesv2.CommitmentListOptions) string {
 	optSettings := map[string]bool{
 		"obsolete": opts.WithObsolete,
 		"public":   opts.OnlyPublic,

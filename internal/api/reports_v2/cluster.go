@@ -7,10 +7,14 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"time"
 
 	"github.com/sapcc/go-api-declarations/limes"
 	limesresources "github.com/sapcc/go-api-declarations/limes/resources"
+	"github.com/sapcc/go-api-declarations/limitas"
+	ratesv2 "github.com/sapcc/go-api-declarations/limitas/rates"
+	resourcesv2 "github.com/sapcc/go-api-declarations/limitas/resources"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/must"
 	"github.com/sapcc/go-bits/sqlext"
@@ -18,9 +22,6 @@ import (
 	. "go.xyrillian.de/gg/option"
 	"go.xyrillian.de/gg/options"
 
-	"github.com/sapcc/limes/internal/apideclarations/apiv2/common"
-	ratesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/rates"
-	resourcesv2 "github.com/sapcc/limes/internal/apideclarations/apiv2/resources"
 	"github.com/sapcc/limes/internal/core"
 	"github.com/sapcc/limes/internal/db"
 )
@@ -70,7 +71,7 @@ var clusterResourceReportQuery = sqlext.SimplifyWhitespace(db.ExpandEnumPlacehol
 		GROUP BY pazr.az_resource_id
 	)
 	SELECT
-		azr.id, azr.raw_capacity, azr.usage AS overall_usage, ps.usage,
+		azr.id, azr.raw_capacity, ps.usage,
 		$with_timing{{s.scraped_at,}}
 		$without_timing{{NULL AS scraped_at,}}
 		$with_commitment_stats{{
@@ -97,7 +98,7 @@ var clusterResourceReportQuery = sqlext.SimplifyWhitespace(db.ExpandEnumPlacehol
 `))
 
 // GetClusterResources returns a resourcesv2.ClusterGetResponse.
-func GetClusterResources(ctx context.Context, cluster *core.Cluster, filter PathFilter, opts common.ClusterResourceReportOpts, timeNow time.Time) (resourcesv2.ClusterGetResponse, error) {
+func GetClusterResources(ctx context.Context, cluster *core.Cluster, filter PathFilter, opts resourcesv2.ClusterReportOptions, timeNow time.Time) (resourcesv2.ClusterGetResponse, error) {
 	var result resourcesv2.ClusterGetResponse
 
 	// fill info report
@@ -112,7 +113,6 @@ func GetClusterResources(ctx context.Context, cluster *core.Cluster, filter Path
 	type record struct {
 		AZResourceID                 db.AZResourceID   `db:"id"`
 		RawCapacity                  uint64            `db:"raw_capacity"`
-		OverallUsage                 Option[uint64]    `db:"overall_usage"`
 		Usage                        uint64            `db:"usage"`
 		ScrapedAt                    Option[time.Time] `db:"scraped_at"`
 		CommittedJSON                string            `db:"committed"`
@@ -149,12 +149,11 @@ func GetClusterResources(ctx context.Context, cluster *core.Cluster, filter Path
 			}
 		}
 
-		scrapedAtRFC := options.Map(r.ScrapedAt, common.IntoRFC3339EncodedTime)
+		scrapedAtRFC := options.Map(r.ScrapedAt, limitas.IntoRFC3339EncodedTime)
 
 		setInClusterResourceReport(filter, cluster, &result, r.AZResourceID, scrapedAtRFC, resourcesv2.ClusterAvailabilityZoneReport{
 			Capacity:                     capacity,
 			RawCapacity:                  r.RawCapacity,
-			OverallUsage:                 r.OverallUsage,
 			Usage:                        r.Usage,
 			Committed:                    committed,
 			CommittedConfirmedUnutilized: r.CommittedConfirmedUnutilized,
@@ -170,7 +169,7 @@ func GetClusterResources(ctx context.Context, cluster *core.Cluster, filter Path
 
 // setInClusterResourceReport creates or iterates higher level structs on the way to the nested
 // location of the db.AZResourceID in the report and assigns the value for resourcesv2.ClusterAvailabilityZoneReport.
-func setInClusterResourceReport(filter PathFilter, cluster *core.Cluster, report *resourcesv2.ClusterGetResponse, azResourceID db.AZResourceID, scrapedAt Option[common.RFC3339EncodedTime], value resourcesv2.ClusterAvailabilityZoneReport) {
+func setInClusterResourceReport(filter PathFilter, cluster *core.Cluster, report *resourcesv2.ClusterGetResponse, azResourceID db.AZResourceID, scrapedAt Option[limitas.RFC3339EncodedTime], value resourcesv2.ClusterAvailabilityZoneReport) {
 	azResource, aExists := filter.GetAZResourceForID(azResourceID)
 	if !aExists {
 		// defense in depth: an az_resource was deleted in between, so we ignore the data
@@ -189,7 +188,7 @@ func setInClusterResourceReport(filter PathFilter, cluster *core.Cluster, report
 
 	// check area level (might be uninitialized)
 	if report.ClusterReport.Areas == nil {
-		report.ClusterReport.Areas = make(map[string]resourcesv2.ClusterAreaReport)
+		report.ClusterReport.Areas = make(map[limitas.AreaName]resourcesv2.ClusterAreaReport)
 	}
 	if _, exists := report.ClusterReport.Areas[area]; !exists {
 		report.ClusterReport.Areas[area] = resourcesv2.ClusterAreaReport{Services: make(map[db.ServiceType]resourcesv2.ClusterServiceReport)}
@@ -230,7 +229,7 @@ var clusterRateReportQuery = sqlext.SimplifyWhitespace(`
 `)
 
 // GetClusterRates returns a ratesv2.ClusterGetResponse.
-func GetClusterRates(ctx context.Context, cluster *core.Cluster, filter PathFilter, opts common.ClusterRateReportOpts) (ratesv2.ClusterGetResponse, error) {
+func GetClusterRates(ctx context.Context, cluster *core.Cluster, filter PathFilter, opts ratesv2.ClusterReportOptions) (ratesv2.ClusterGetResponse, error) {
 	var result ratesv2.ClusterGetResponse
 
 	// fill info report
@@ -249,7 +248,15 @@ func GetClusterRates(ctx context.Context, cluster *core.Cluster, filter PathFilt
 	}
 	query, args := filter.ExpandServiceFilters(clusterRateReportQuery)
 	err := oblast.MustNewStore[record](oblast.PostgresDialect()).Select(ctx, cluster.DB, query, args...).Foreach(func(r record) error {
-		setInClusterRateReport(filter, cluster, &result, r.RateID, ratesv2.ClusterAvailabilityZoneReport{UsageAsBigint: r.UsageAsBigint})
+		azr := ratesv2.ClusterAvailabilityZoneReport{}
+		if r.UsageAsBigint != "" {
+			v, ok := new(big.Int).SetString(r.UsageAsBigint, 10)
+			if !ok {
+				return fmt.Errorf("invalid usage value %q in database for rate_id = %d", r.UsageAsBigint, r.RateID)
+			}
+			azr.Usage = Some(v)
+		}
+		setInClusterRateReport(filter, cluster, &result, r.RateID, azr)
 		return nil
 	})
 	return result, err
@@ -279,7 +286,7 @@ func setInClusterRateReport(filter PathFilter, cluster *core.Cluster, report *ra
 
 	// check area level (might be uninitialized)
 	if report.ClusterReport.Areas == nil {
-		report.ClusterReport.Areas = make(map[string]ratesv2.ClusterAreaReport)
+		report.ClusterReport.Areas = make(map[limitas.AreaName]ratesv2.ClusterAreaReport)
 	}
 	if _, exists := report.ClusterReport.Areas[area]; !exists {
 		report.ClusterReport.Areas[area] = ratesv2.ClusterAreaReport{Services: make(map[db.ServiceType]ratesv2.ClusterServiceReport)}

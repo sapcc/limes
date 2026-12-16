@@ -95,30 +95,30 @@ func convertCommitmentSetup(t *testing.T, manager string) (s test.Setup, tr *eas
 	createdAt = s.Clock.Now().UTC()
 	expiresAt = s.Clock.Now().Add(1 * time.Hour).UTC()
 	expectedJSON = jsonmatch.Object{
-		"uuid":              jsonmatch.CaptureField(&uuid),
-		"amount":            240,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "second",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "confirmed",
-		"created_at":        createdAt.Format(time.RFC3339),
-		"creator_uuid":      "uuid-for-alice",
-		"creator_name":      "alice@Default",
-		"can_be_deleted":    true,
-		"confirmed_at":      createdAt.Format(time.RFC3339),
-		"expires_at":        expiresAt.Format(time.RFC3339),
-		"updated_at":        createdAt.Format(time.RFC3339),
+		"uuid":             jsonmatch.CaptureField(&uuid),
+		"amount":           240,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "second",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "confirmed",
+		"createdAt":        createdAt.Format(time.RFC3339),
+		"creatorUUID":      "uuid-for-alice",
+		"creatorName":      "alice@Default",
+		"canBeDeleted":     true,
+		"confirmedAt":      createdAt.Format(time.RFC3339),
+		"expiresAt":        expiresAt.Format(time.RFC3339),
+		"updatedAt":        createdAt.Format(time.RFC3339),
 	}
 	s.Handler.RespondTo(s.Ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(map[string]any{
-		"amount":            240,
-		"duration":          "1 hour",
-		"project_id":        "uuid-for-berlin",
-		"service_type":      "second",
-		"resource_name":     "capacity",
-		"availability_zone": "az-one",
-		"status":            "confirmed",
+		"amount":           240,
+		"duration":         "1 hour",
+		"projectUUID":      "uuid-for-berlin",
+		"service":          "second",
+		"resource":         "capacity",
+		"availabilityZone": "az-one",
+		"status":           "confirmed",
 	})).ExpectJSON(t, http.StatusCreated, expectedJSON)
 	s.Auditor.IgnoreEventsUntilNow()
 	tr, tr0 := easypg.NewTracker(t, s.DB.DB)
@@ -178,18 +178,18 @@ func TestCommitmentConvertHappyPaths(t *testing.T) {
 		t.Run("managedby="+manager, func(t *testing.T) {
 			s, tr, uuidCapacity, initialCreatedAt, initialExpiresAt, expectedJSON := convertCommitmentSetup(t, manager)
 
-			// convert all 240 GiB of capacity → 3 capacity_80 (from=240, to=3, one_way)
+			// convert all 240 GiB of capacity → 3 capacity_80 (from=240, to=3, oneWay)
 			s.Clock.StepBy(1 * time.Minute)
 			var uuidCapacity80 liquid.CommitmentUUID
 			expectedJSON["uuid"] = jsonmatch.CaptureField(&uuidCapacity80)
 			expectedJSON["amount"] = 3
-			expectedJSON["resource_name"] = "capacity_80"
-			expectedJSON["created_at"] = s.Clock.Now().UTC().Format(time.RFC3339)
-			expectedJSON["updated_at"] = s.Clock.Now().UTC().Format(time.RFC3339)
+			expectedJSON["resource"] = "capacity_80"
+			expectedJSON["createdAt"] = s.Clock.Now().UTC().Format(time.RFC3339)
+			expectedJSON["updatedAt"] = s.Clock.Now().UTC().Format(time.RFC3339)
 			convertCommitmentAndExpectSuccess(t, s, manager == "liquid", uuidCapacity,
 				map[string]any{
-					"target_service_type":  "second",
-					"target_resource_name": "capacity_80",
+					"targetService":  "second",
+					"targetResource": "capacity_80",
 				}, expectedJSON, func() cadf.Resource {
 					return cadf.Resource{
 						TypeURI:     "service/resources/commitment",
@@ -237,21 +237,21 @@ func TestCommitmentConvertHappyPaths(t *testing.T) {
 			`, uuidCapacity, uuidCapacity80, s.Clock.Now().UTC().Unix(), initialCreatedAt.Unix(), initialExpiresAt.Unix(),
 				s.GetAZResourceID("second", "capacity_80", "az-one"))
 
-			// convert 3 capacity_80 → capacity_32 (from=4, to=15, allow_rounding)
+			// convert 3 capacity_80 → capacity_32 (from=4, to=15, allowRounding)
 			// (2×15)/4 = 7.5 → 7 (rounded down)
 			s.Clock.StepBy(1 * time.Minute)
 			var uuidCapacity32_1 liquid.CommitmentUUID
 			expectedJSON["uuid"] = jsonmatch.CaptureField(&uuidCapacity32_1)
 			expectedJSON["amount"] = 7
-			expectedJSON["resource_name"] = "capacity_32"
-			expectedJSON["created_at"] = s.Clock.Now().UTC().Format(time.RFC3339)
-			expectedJSON["updated_at"] = s.Clock.Now().UTC().Format(time.RFC3339)
+			expectedJSON["resource"] = "capacity_32"
+			expectedJSON["createdAt"] = s.Clock.Now().UTC().Format(time.RFC3339)
+			expectedJSON["updatedAt"] = s.Clock.Now().UTC().Format(time.RFC3339)
 
 			// Read the leftover UUID from the DB after we do the conversion
 			convertCommitmentAndExpectSuccess(t, s, manager == "liquid", uuidCapacity80,
 				map[string]any{
-					"target_service_type":  "second",
-					"target_resource_name": "capacity_32",
+					"targetService":  "second",
+					"targetResource": "capacity_32",
 				}, expectedJSON, func() cadf.Resource {
 					return cadf.Resource{
 						TypeURI:     "service/resources/commitment",
@@ -312,8 +312,8 @@ func TestCommitmentConvertErrors(t *testing.T) {
 			// check permissions
 			s.TokenValidator.Enforcer.AllowCommitmentUpdate = false
 			convertCommitmentAndExpectError(t, s, tr, uuidCapacity, map[string]any{
-				"target_service_type":  "second",
-				"target_resource_name": "capacity_80",
+				"targetService":  "second",
+				"targetResource": "capacity_80",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusForbidden, "Forbidden\n")
 			})
@@ -321,41 +321,41 @@ func TestCommitmentConvertErrors(t *testing.T) {
 
 			// non-existing commitment
 			convertCommitmentAndExpectError(t, s, tr, "does-not-exist", map[string]any{
-				"target_service_type":  "second",
-				"target_resource_name": "capacity_80",
+				"targetService":  "second",
+				"targetResource": "capacity_80",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusNotFound, "no such commitment\n")
 			})
 
 			// commitment in transfer must not be converted
-			s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+string(uuidCapacity), httptest.WithJSONBody(map[string]any{"transfer_status": "public"})).
+			s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+string(uuidCapacity), httptest.WithJSONBody(map[string]any{"transferStatus": "public"})).
 				ExpectStatus(t, http.StatusAccepted)
 			tr.DBChanges().Ignore()
 			s.Auditor.IgnoreEventsUntilNow()
 			convertCommitmentAndExpectError(t, s, tr, uuidCapacity, map[string]any{
-				"target_service_type":  "second",
-				"target_resource_name": "capacity_80",
+				"targetService":  "second",
+				"targetResource": "capacity_80",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusUnprocessableEntity, "commitment in transfer must not be converted\n")
 			})
 			// remove transfer status
-			s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+string(uuidCapacity), httptest.WithJSONBody(map[string]any{"transfer_status": ""})).
+			s.Handler.RespondTo(s.Ctx, "PATCH /v2/resources/commitments/"+string(uuidCapacity), httptest.WithJSONBody(map[string]any{"transferStatus": ""})).
 				ExpectStatus(t, http.StatusAccepted)
 			tr.DBChanges().Ignore()
 			s.Auditor.IgnoreEventsUntilNow()
 
 			// target: no such service
 			convertCommitmentAndExpectError(t, s, tr, uuidCapacity, map[string]any{
-				"target_service_type":  "nonexistent",
-				"target_resource_name": "capacity_80",
+				"targetService":  "nonexistent",
+				"targetResource": "capacity_80",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusNotFound, "in target resource: no such service\n")
 			})
 
 			// target: no such resource
 			convertCommitmentAndExpectError(t, s, tr, uuidCapacity, map[string]any{
-				"target_service_type":  "second",
-				"target_resource_name": "nonexistent",
+				"targetService":  "second",
+				"targetResource": "nonexistent",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusNotFound, "in target resource: no such resource\n")
 			})
@@ -366,8 +366,8 @@ func TestCommitmentConvertErrors(t *testing.T) {
 			s.MustDBExec(`UPDATE project_resources SET forbidden = $1 WHERE project_id = $2 AND resource_id = $3`, true, berlinID, capacity80ResID)
 			tr.DBChanges().Ignore()
 			convertCommitmentAndExpectError(t, s, tr, uuidCapacity, map[string]any{
-				"target_service_type":  "second",
-				"target_resource_name": "capacity_80",
+				"targetService":  "second",
+				"targetResource": "capacity_80",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusForbidden, "in target resource: resource is not enabled in this project\n")
 			})
@@ -376,16 +376,16 @@ func TestCommitmentConvertErrors(t *testing.T) {
 
 			// target: commitments are not enabled (first/capacity has no commitment behavior)
 			convertCommitmentAndExpectError(t, s, tr, uuidCapacity, map[string]any{
-				"target_service_type":  "first",
-				"target_resource_name": "capacity",
+				"targetService":  "first",
+				"targetResource": "capacity",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusUnprocessableEntity, "in target resource: commitments are not enabled for this resource\n")
 			})
 
 			// target: unacceptable commitment duration (1 hour commitment → things_medium with ["2 hours"] only)
 			convertCommitmentAndExpectError(t, s, tr, uuidCapacity, map[string]any{
-				"target_service_type":  "second",
-				"target_resource_name": "things_medium",
+				"targetService":  "second",
+				"targetResource": "things_medium",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusUnprocessableEntity, "in target resource: unacceptable commitment duration for this resource; acceptable values: [\"2 hours\"]\n")
 			})
@@ -396,48 +396,48 @@ func TestCommitmentConvertErrors(t *testing.T) {
 				UUID liquid.CommitmentUUID `json:"uuid"`
 			}
 			s.Handler.RespondTo(s.Ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(map[string]any{
-				"amount":            239,
-				"duration":          "2 hours",
-				"project_id":        "uuid-for-berlin",
-				"service_type":      "second",
-				"resource_name":     "capacity",
-				"availability_zone": "az-one",
-				"status":            "confirmed",
+				"amount":           239,
+				"duration":         "2 hours",
+				"projectUUID":      "uuid-for-berlin",
+				"service":          "second",
+				"resource":         "capacity",
+				"availabilityZone": "az-one",
+				"status":           "confirmed",
 			})).CaptureJSON(&resp2hBody).ExpectStatus(t, http.StatusCreated)
 			uuid2h = resp2hBody.UUID
 			tr.DBChanges().Ignore()
 			s.Auditor.IgnoreEventsUntilNow()
 			convertCommitmentAndExpectError(t, s, tr, uuid2h, map[string]any{
-				"target_service_type":  "second",
-				"target_resource_name": "things_medium",
+				"targetService":  "second",
+				"targetResource": "things_medium",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusUnprocessableEntity, "no such conversion available\n")
 			})
 
 			// conversion to same resource
 			convertCommitmentAndExpectError(t, s, tr, uuidCapacity, map[string]any{
-				"target_service_type":  "second",
-				"target_resource_name": "capacity",
+				"targetService":  "second",
+				"targetResource": "capacity",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusBadRequest, "commitment conversion is only allowed to a different resource\n")
 			})
 
-			// no rounding allowed (capacity → capacity_80: from=239, no allow_rounding)
+			// no rounding allowed (capacity → capacity_80: from=239, no allowRounding)
 			// source 239 is not a multiple of 80
 			convertCommitmentAndExpectError(t, s, tr, uuid2h, map[string]any{
-				"target_service_type":  "second",
-				"target_resource_name": "capacity_80",
+				"targetService":  "second",
+				"targetResource": "capacity_80",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusBadRequest, "for this conversion, no rounding is allowed and there would be a remainder on the target side\n")
 			})
 
-			// target amount would be zero (capacity → capacity_32: from=30, allow_rounding)
+			// target amount would be zero (capacity → capacity_32: from=30, allowRounding)
 			// source 30 → (30 * 1) / 32 = 0
 			s.MustDBExec("UPDATE project_commitments SET amount = 30 WHERE uuid = $1", uuid2h)
 			tr.DBChanges().Ignore()
 			convertCommitmentAndExpectError(t, s, tr, uuid2h, map[string]any{
-				"target_service_type":  "second",
-				"target_resource_name": "capacity_32",
+				"targetService":  "second",
+				"targetResource": "capacity_32",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusUnprocessableEntity, "target amount would be zero\n")
 			})
@@ -448,20 +448,20 @@ func TestCommitmentConvertErrors(t *testing.T) {
 				UUID liquid.CommitmentUUID `json:"uuid"`
 			}
 			s.Handler.RespondTo(s.Ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(map[string]any{
-				"amount":            (1 << 62),
-				"duration":          "2 hours",
-				"project_id":        "uuid-for-berlin",
-				"service_type":      "second",
-				"resource_name":     "capacity_80",
-				"availability_zone": "az-one",
-				"status":            "confirmed",
+				"amount":           (1 << 62),
+				"duration":         "2 hours",
+				"projectUUID":      "uuid-for-berlin",
+				"service":          "second",
+				"resource":         "capacity_80",
+				"availabilityZone": "az-one",
+				"status":           "confirmed",
 			})).CaptureJSON(&respLargeBody).ExpectStatus(t, http.StatusCreated)
 			uuidLarge = respLargeBody.UUID
 			tr.DBChanges().Ignore()
 			s.Auditor.IgnoreEventsUntilNow()
 			convertCommitmentAndExpectError(t, s, tr, uuidLarge, map[string]any{
-				"target_service_type":  "second",
-				"target_resource_name": "capacity_32",
+				"targetService":  "second",
+				"targetResource": "capacity_32",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusUnprocessableEntity, "the resulting value would exceed the amounts maximum value of 2^63-1\n")
 			})
@@ -473,8 +473,8 @@ func TestCommitmentConvertErrors(t *testing.T) {
 					RetryAt:         Some(s.Clock.Now().Add(3 * time.Hour).UTC()),
 				})
 				convertCommitmentAndExpectError(t, s, tr, uuidCapacity, map[string]any{
-					"target_service_type":  "second",
-					"target_resource_name": "capacity_80",
+					"targetService":  "second",
+					"targetResource": "capacity_80",
 				}, func(r httptest.Response) {
 					r.ExpectText(t, http.StatusConflict, "some reason\n")
 					r.ExpectHeader(t, "Retry-After", s.Clock.Now().Add(3*time.Hour).UTC().Format(time.RFC1123))
@@ -484,8 +484,8 @@ func TestCommitmentConvertErrors(t *testing.T) {
 					RejectionReason: "no retry",
 				})
 				convertCommitmentAndExpectError(t, s, tr, uuidCapacity, map[string]any{
-					"target_service_type":  "second",
-					"target_resource_name": "capacity_80",
+					"targetService":  "second",
+					"targetResource": "capacity_80",
 				}, func(r httptest.Response) {
 					r.ExpectText(t, http.StatusConflict, "no retry\n")
 					r.ExpectHeader(t, "Retry-After", "")
@@ -501,8 +501,8 @@ func TestCommitmentConvertErrors(t *testing.T) {
 				must.ReturnT(t, s.Cluster.SIC.InvalidateService(s.Ctx, Some(db.ServiceType("second"))))
 				tr.DBChanges().Ignore()
 				convertCommitmentAndExpectError(t, s, tr, uuidCapacity, map[string]any{
-					"target_service_type":  "second",
-					"target_resource_name": "capacity_80",
+					"targetService":  "second",
+					"targetResource": "capacity_80",
 				}, func(r httptest.Response) {
 					r.ExpectText(t, http.StatusConflict, "not enough capacity!\n")
 				})
@@ -517,8 +517,8 @@ func TestCommitmentConvertErrors(t *testing.T) {
 			tr.DBChanges().Ignore()
 			s.Auditor.IgnoreEventsUntilNow()
 			convertCommitmentAndExpectError(t, s, tr, uuidCapacity, map[string]any{
-				"target_service_type":  "second",
-				"target_resource_name": "capacity_80",
+				"targetService":  "second",
+				"targetResource": "capacity_80",
 			}, func(r httptest.Response) {
 				r.ExpectText(t, http.StatusNotFound, "no such commitment\n")
 			})
@@ -530,22 +530,22 @@ func TestCommitmentConvertErrors(t *testing.T) {
 				UUID liquid.CommitmentUUID `json:"uuid"`
 			}
 			s.Handler.RespondTo(s.Ctx, "POST /v2/resources/commitments/new", httptest.WithJSONBody(map[string]any{
-				"amount":            1,
-				"duration":          "2 hours",
-				"project_id":        "uuid-for-berlin",
-				"service_type":      "second",
-				"resource_name":     "capacity_32",
-				"availability_zone": "az-one",
-				"status":            "confirmed",
+				"amount":           1,
+				"duration":         "2 hours",
+				"projectUUID":      "uuid-for-berlin",
+				"service":          "second",
+				"resource":         "capacity_32",
+				"availabilityZone": "az-one",
+				"status":           "confirmed",
 			})).CaptureJSON(&resp32Body).ExpectStatus(t, http.StatusCreated)
 			uuid32 = resp32Body.UUID
 			tr.DBChanges().Ignore()
 			s.Auditor.IgnoreEventsUntilNow()
 			convertCommitmentAndExpectError(t, s, tr, uuid32, map[string]any{
-				"target_service_type":  "second",
-				"target_resource_name": "capacity",
+				"targetService":  "second",
+				"targetResource": "capacity",
 			}, func(r httptest.Response) {
-				r.ExpectText(t, http.StatusUnprocessableEntity, "conversion would circumvent the minimum confirmed_at timestamp of the target resource\n")
+				r.ExpectText(t, http.StatusUnprocessableEntity, "conversion would circumvent the minimum confirmedAt timestamp of the target resource\n")
 			})
 		})
 	}

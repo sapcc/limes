@@ -8,6 +8,7 @@ import (
 
 	"github.com/gophercloud/gophercloud/v2"
 	"github.com/sapcc/go-api-declarations/limes"
+	"github.com/sapcc/go-api-declarations/limitas"
 	"github.com/sapcc/go-api-declarations/liquid"
 	"github.com/sapcc/go-bits/httptest"
 	"github.com/sapcc/go-bits/must"
@@ -62,7 +63,7 @@ func TestServiceInfoSnapshotFilter(t *testing.T) {
 	assert.Equal(t, rates.Len(), 0)
 
 	// filter by ServiceArea
-	filtered = sis.Filter(core.ServiceInfoFilter{ServiceArea: Some("first")})
+	filtered = sis.Filter(core.ServiceInfoFilter{ServiceArea: Some(limitas.AreaName("first"))})
 	assert.Equal(t, filtered.GetServices().Len(), 1)
 	_, ok = filtered.GetServiceForType("first")
 	assert.Equal(t, ok, true)

@@ -63,9 +63,9 @@ func TestGetScrapeErrors(t *testing.T) {
 			"scrape_errors": jsonmatch.Array{
 				jsonmatch.Object{
 					"project": jsonmatch.Object{
-						"uuid":        "uuid-for-berlin",
-						"name":        "berlin",
-						"parent_uuid": "uuid-for-germany",
+						"uuid":       "uuid-for-berlin",
+						"name":       "berlin",
+						"parentUUID": "uuid-for-germany",
 						"domain": jsonmatch.Object{
 							"uuid": "uuid-for-germany",
 							"name": "germany",
@@ -78,9 +78,9 @@ func TestGetScrapeErrors(t *testing.T) {
 				},
 				jsonmatch.Object{
 					"project": jsonmatch.Object{
-						"uuid":        "uuid-for-berlin",
-						"name":        "berlin",
-						"parent_uuid": "uuid-for-germany",
+						"uuid":       "uuid-for-berlin",
+						"name":       "berlin",
+						"parentUUID": "uuid-for-germany",
 						"domain": jsonmatch.Object{
 							"uuid": "uuid-for-germany",
 							"name": "germany",

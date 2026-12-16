@@ -1,51 +1,51 @@
 {
-  "all_azs": [
+  "allAZs": [
     "az-one",
     "az-two"
   ],
-  "service_areas": {
+  "areas": {
     "first": {
-      "display_name": "First",
+      "displayName": "First",
       "services": {
         "first": {
-          "version": 1,
-          "display_name": "First",
+
+          "displayName": "First",
           "categories": {
             "first": {
-              "display_name": "First",
+              "displayName": "First",
               "rates": {
                 "objects:delete": {
-                  "display_name": "Object Deletions",
+                  "displayName": "Object Deletions",
                   "unit": "MiB",
                   "topology": "flat",
-                  "has_usage": true
+                  "hasUsage": true
                 },
                 "objects:unlimited": {
-                  "display_name": "Object Unlimited Operations",
+                  "displayName": "Object Unlimited Operations",
                   "unit": "KiB",
                   "topology": "flat",
-                  "has_usage": true
+                  "hasUsage": true
                 },
                 "objects:update": {
-                  "display_name": "Object Updates",
+                  "displayName": "Object Updates",
                   "unit": "piece",
                   "topology": "flat",
-                  "has_usage": true,
-                  "project_default_limit": 2,
-                  "project_default_window": "1s"
+                  "hasUsage": true,
+                  "projectDefaultLimit": 2,
+                  "projectDefaultWindow": "1s"
                 }
               }
             },
             "foo_category": {
-              "display_name": "Foo Category",
+              "displayName": "Foo Category",
               "rates": {
                 "objects:create": {
-                  "display_name": "Object Creations",
+                  "displayName": "Object Creations",
                   "unit": "piece",
                   "topology": "flat",
-                  "has_usage": true,
-                  "project_default_limit": 5,
-                  "project_default_window": "1m"
+                  "hasUsage": true,
+                  "projectDefaultLimit": 5,
+                  "projectDefaultWindow": "1m"
                 }
               }
             }
@@ -54,11 +54,11 @@
       }
     },
     "second": {
-      "display_name": "Second",
+      "displayName": "Second",
       "services": {
         "second": {
-          "version": 1,
-          "display_name": "Second",
+
+          "displayName": "Second",
           "categories": {}
         }
       }
