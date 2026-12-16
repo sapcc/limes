@@ -233,7 +233,7 @@ func TestCommitmentConvertHappyPaths(t *testing.T) {
 					}
 				})
 			tr.DBChanges().AssertEqualf(`
-				UPDATE project_commitments SET status = 'superseded', superseded_at = %[3]d, supersede_context_json = '{"reason": "convert", "related_ids": [2], "related_uuids": ["%[2]s"]}', updated_at = %[3]d WHERE id = 1 AND uuid = '%[1]s' AND transfer_token = NULL;
+				UPDATE project_commitments SET status = 'superseded', superseded_at = %[3]d, supersede_context_json = '{"reason": "convert", "related_ids": [2], "related_uuids": ["%[2]s"]}', updated_at = %[3]d WHERE id = 1;
 				INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, creation_context_json, updated_at) VALUES (2, '%[2]s', 1, %[6]d, 'confirmed', 3, '1 hour', %[3]d, 'uuid-for-alice', 'alice@Default', %[4]d, %[5]d, '{"reason": "convert", "related_ids": [1], "related_uuids": ["%[1]s"]}', %[3]d);
 			`, uuidCapacity, uuidCapacity80, s.Clock.Now().UTC().Unix(), initialCreatedAt.Unix(), initialExpiresAt.Unix(),
 				s.GetAZResourceID("second", "capacity_80", "az-one"))
@@ -297,7 +297,7 @@ func TestCommitmentConvertHappyPaths(t *testing.T) {
 			azResCapacity80ID := s.GetAZResourceID("second", "capacity_80", "az-one")
 			azResCapacity32ID := s.GetAZResourceID("second", "capacity_32", "az-one")
 			tr.DBChanges().AssertEqualf(`
-				UPDATE project_commitments SET status = 'superseded', superseded_at = %[3]d, supersede_context_json = '{"reason": "convert", "related_ids": [3], "related_uuids": ["%[2]s"]}', updated_at = %[3]d WHERE id = 2 AND uuid = '%[1]s' AND transfer_token = NULL;
+				UPDATE project_commitments SET status = 'superseded', superseded_at = %[3]d, supersede_context_json = '{"reason": "convert", "related_ids": [3], "related_uuids": ["%[2]s"]}', updated_at = %[3]d WHERE id = 2;
 				INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, creation_context_json, updated_at) VALUES (3, '%[2]s', 1, %[7]d, 'confirmed', 7, '1 hour', %[3]d, 'uuid-for-alice', 'alice@Default', %[4]d, %[5]d, '{"reason": "convert", "related_ids": [2], "related_uuids": ["%[1]s"]}', %[3]d);
 			`, uuidCapacity80, uuidCapacity32_1, s.Clock.Now().UTC().Unix(), initialCreatedAt.Unix(), initialExpiresAt.Unix(),
 				azResCapacity80ID, azResCapacity32ID)

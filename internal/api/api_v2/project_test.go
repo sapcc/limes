@@ -399,7 +399,7 @@ func TestV2ProjectPatchResource(t *testing.T) {
 		"maxQuota": 500,
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
-		UPDATE project_resources SET max_quota_from_outside_admin = 500 WHERE id = 2 AND project_id = 1 AND resource_id = 2;
+		UPDATE project_resources SET max_quota_from_outside_admin = 500 WHERE id = 2;
 	`)
 	s.Auditor.ExpectEvents(t, cadf.Event{
 		Action:      "update",
@@ -427,7 +427,7 @@ func TestV2ProjectPatchResource(t *testing.T) {
 		"maxQuota": 1000,
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
-		UPDATE project_resources SET max_quota_from_outside_admin = 1000 WHERE id = 2 AND project_id = 1 AND resource_id = 2;
+		UPDATE project_resources SET max_quota_from_outside_admin = 1000 WHERE id = 2;
 	`)
 	s.Auditor.ExpectEvents(t, cadf.Event{
 		Action:      "update",
@@ -455,7 +455,7 @@ func TestV2ProjectPatchResource(t *testing.T) {
 		"maxQuota": -1,
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
-		UPDATE project_resources SET max_quota_from_outside_admin = NULL WHERE id = 2 AND project_id = 1 AND resource_id = 2;
+		UPDATE project_resources SET max_quota_from_outside_admin = NULL WHERE id = 2;
 	`)
 	s.Auditor.ExpectEvents(t, cadf.Event{
 		Action:      "update",
@@ -498,7 +498,7 @@ func TestV2ProjectPatchResource(t *testing.T) {
 		"forbidAutogrowth": true,
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
-		UPDATE project_resources SET forbid_autogrowth = TRUE WHERE id = 1 AND project_id = 1 AND resource_id = 1;
+		UPDATE project_resources SET forbid_autogrowth = TRUE WHERE id = 1;
 	`)
 	s.Auditor.ExpectEvents(t, cadf.Event{
 		Action:      "update",
@@ -524,7 +524,7 @@ func TestV2ProjectPatchResource(t *testing.T) {
 		"forbidAutogrowth": false,
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
-		UPDATE project_resources SET forbid_autogrowth = FALSE WHERE id = 1 AND project_id = 1 AND resource_id = 1;
+		UPDATE project_resources SET forbid_autogrowth = FALSE WHERE id = 1;
 	`)
 	s.Auditor.ExpectEvents(t, cadf.Event{
 		Action:      "update",
@@ -560,7 +560,7 @@ func TestV2ProjectPatchResource(t *testing.T) {
 		"forbidAutogrowth": true,
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
-		UPDATE project_resources SET max_quota_from_outside_admin = 2000, forbid_autogrowth = TRUE WHERE id = 1 AND project_id = 1 AND resource_id = 1;
+		UPDATE project_resources SET max_quota_from_outside_admin = 2000, forbid_autogrowth = TRUE WHERE id = 1;
 	`)
 	s.Auditor.ExpectEvents(t, cadf.Event{
 		Action:      "update",
@@ -715,7 +715,7 @@ func TestV2ProjectPatchRate(t *testing.T) {
 		"azs": map[string]any{"any": map[string]any{"limit": 10, "window": "2m"}},
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
-		UPDATE project_rates SET rate_limit = 10, window_ns = 120000000000 WHERE id = 1 AND project_id = 1 AND rate_id = 1;
+		UPDATE project_rates SET rate_limit = 10, window_ns = 120000000000 WHERE id = 1;
 	`)
 	s.Auditor.ExpectEvents(t, cadf.Event{
 		Action:      "update",
@@ -744,7 +744,7 @@ func TestV2ProjectPatchRate(t *testing.T) {
 		"azs": map[string]any{"any": map[string]any{"limit": 20, "window": "5m"}},
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
-		UPDATE project_rates SET rate_limit = 20, window_ns = 300000000000 WHERE id = 1 AND project_id = 1 AND rate_id = 1;
+		UPDATE project_rates SET rate_limit = 20, window_ns = 300000000000 WHERE id = 1;
 	`)
 	s.Auditor.ExpectEvents(t, cadf.Event{
 		Action:      "update",
@@ -773,7 +773,7 @@ func TestV2ProjectPatchRate(t *testing.T) {
 		"azs": map[string]any{"any": map[string]any{"limit": -1}},
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
-		UPDATE project_rates SET rate_limit = NULL, window_ns = NULL WHERE id = 1 AND project_id = 1 AND rate_id = 1;
+		UPDATE project_rates SET rate_limit = NULL, window_ns = NULL WHERE id = 1;
 	`)
 	s.Auditor.ExpectEvents(t, cadf.Event{
 		Action:      "update",
@@ -802,7 +802,7 @@ func TestV2ProjectPatchRate(t *testing.T) {
 		"azs": map[string]any{"any": map[string]any{"limit": 0, "window": "1s"}},
 	})).ExpectText(t, http.StatusNoContent, "")
 	tr.DBChanges().AssertEqual(`
-		UPDATE project_rates SET rate_limit = 0, window_ns = 1000000000 WHERE id = 1 AND project_id = 1 AND rate_id = 1;
+		UPDATE project_rates SET rate_limit = 0, window_ns = 1000000000 WHERE id = 1;
 	`)
 	s.Auditor.ExpectEvents(t, cadf.Event{
 		Action:      "update",

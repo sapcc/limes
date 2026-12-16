@@ -35,7 +35,7 @@ func deleteCommitmentAndExpectSuccess(t *testing.T, s test.Setup, tr *easypg.Tra
 	}
 
 	// assertions
-	tr.DBChanges().AssertEqualf("UPDATE project_commitments SET status = 'deleted', deleted_at = %[1]d, updated_at = %[1]d WHERE id = %[2]d AND uuid = '%[3]s' AND transfer_token = NULL;", s.Clock.Now().Unix(), dbID, uuid)
+	tr.DBChanges().AssertEqualf("UPDATE project_commitments SET status = 'deleted', deleted_at = %[1]d, updated_at = %[1]d WHERE id = %[2]d;", s.Clock.Now().Unix(), dbID, uuid)
 	s.Auditor.ExpectEvents(t, cadf.Event{
 		Action:      "delete",
 		Outcome:     "success",

@@ -118,7 +118,7 @@ func TestCommitmentRenewHappyPath(t *testing.T) {
 					}
 				})
 			tr.DBChanges().AssertEqualf(`
-				UPDATE project_commitments SET renew_context_json = '{"reason": "renew", "related_ids": [2], "related_uuids": ["%[2]s"]}', updated_at = %[3]d WHERE id = 1 AND uuid = '%[1]s' AND transfer_token = NULL;
+				UPDATE project_commitments SET renew_context_json = '{"reason": "renew", "related_ids": [2], "related_uuids": ["%[2]s"]}', updated_at = %[3]d WHERE id = 1;
 				INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirm_by, expires_at, creation_context_json, updated_at) VALUES (2, '%[2]s', 3, 2, 'planned', 10, '1 hour', %[3]d, 'uuid-for-alice', 'alice@Default', %[4]d, %[5]d, '{"reason": "renew", "related_ids": [1], "related_uuids": ["%[1]s"]}', %[3]d);`,
 				uuidOriginal, uuidRenewed1, renewedAt.Unix(), initialExpiresAt.Unix(), initialExpiresAt.Add(1*time.Hour).Unix())
 
@@ -194,7 +194,7 @@ func TestCommitmentRenewHappyPath(t *testing.T) {
 			// the second original commitment (id=3 because uuidOriginal2 is the 3rd commitment) gets renew_context_json set;
 			// the renewed one is inserted (id=4)
 			tr.DBChanges().AssertEqualf(`
-				UPDATE project_commitments SET renew_context_json = '{"reason": "renew", "related_ids": [4], "related_uuids": ["%[2]s"]}', updated_at = %[3]d WHERE id = 3 AND uuid = '%[1]s' AND transfer_token = NULL;
+				UPDATE project_commitments SET renew_context_json = '{"reason": "renew", "related_ids": [4], "related_uuids": ["%[2]s"]}', updated_at = %[3]d WHERE id = 3;
 				INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirm_by, expires_at, notify_on_confirm, creation_context_json, updated_at) VALUES (4, '%[2]s', 3, 2, 'planned', 10, '2 hours', %[3]d, 'uuid-for-alice', 'alice@Default', %[4]d, %[5]d, TRUE, '{"reason": "renew", "related_ids": [3], "related_uuids": ["%[1]s"]}', %[3]d);`,
 				uuidOriginal2, uuidRenewed2, renewedAt2.Unix(), expiresAt2.Unix(), expiresAt2.Add(2*time.Hour).Unix())
 		})

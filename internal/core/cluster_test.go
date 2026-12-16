@@ -117,13 +117,12 @@ func Test_ClusterSaveServiceInfo(t *testing.T) {
 	})
 	generateNewClusterWithPersistingServiceInfo(t, s, true)
 	tr.DBChanges().AssertEqual(`
-		DELETE FROM az_resources WHERE id = 6 AND resource_id = 2 AND az = 'any' AND path = 'shared/things/any';
-		DELETE FROM az_resources WHERE id = 7 AND resource_id = 2 AND az = 'total' AND path = 'shared/things/total';
-		DELETE FROM categories WHERE id = 2 AND name = 'shared' AND service_id = 1;
-		UPDATE resources SET liquid_version = 2 WHERE id = 1 AND service_id = 1 AND name = 'capacity' AND path = 'shared/capacity';
-		DELETE FROM resources WHERE id = 2 AND service_id = 1 AND name = 'things' AND path = 'shared/things';
-		DELETE FROM services WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
-		INSERT INTO services (id, type, next_scrape_at, liquid_version, display_name) VALUES (1, 'shared', 0, 2, 'Shared');
+		DELETE FROM az_resources WHERE id = 6;
+		DELETE FROM az_resources WHERE id = 7;
+		DELETE FROM categories WHERE id = 2;
+		UPDATE resources SET liquid_version = 2 WHERE id = 1;
+		DELETE FROM resources WHERE id = 2;
+		UPDATE services SET liquid_version = 2 WHERE id = 1;
 	`)
 
 	// Now, we add the "things" resource back to the shared service, it should be added again.
@@ -136,10 +135,9 @@ func Test_ClusterSaveServiceInfo(t *testing.T) {
 		INSERT INTO az_resources (id, resource_id, az, raw_capacity, path) VALUES (15, 5, 'any', 0, 'shared/things/any');
 		INSERT INTO az_resources (id, resource_id, az, raw_capacity, path) VALUES (16, 5, 'total', 0, 'shared/things/total');
 		INSERT INTO categories (id, name, display_name, service_id) VALUES (5, 'shared', 'Shared', 1);
-		UPDATE resources SET liquid_version = 3 WHERE id = 1 AND service_id = 1 AND name = 'capacity' AND path = 'shared/capacity';
+		UPDATE resources SET liquid_version = 3 WHERE id = 1;
 		INSERT INTO resources (id, service_id, name, liquid_version, unit, topology, has_quota, path, display_name, category_id) VALUES (5, 1, 'things', 3, 'piece', 'flat', TRUE, 'shared/things', 'Things', 5);
-		DELETE FROM services WHERE id = 1 AND type = 'shared' AND liquid_version = 2;
-		INSERT INTO services (id, type, next_scrape_at, liquid_version, display_name) VALUES (1, 'shared', 0, 3, 'Shared');
+		UPDATE services SET liquid_version = 3 WHERE id = 1;
 	`)
 
 	// just an increase of the LiquidVersion
@@ -148,10 +146,9 @@ func Test_ClusterSaveServiceInfo(t *testing.T) {
 	})
 	generateNewClusterWithPersistingServiceInfo(t, s, true)
 	tr.DBChanges().AssertEqual(`
-		UPDATE resources SET liquid_version = 4 WHERE id = 1 AND service_id = 1 AND name = 'capacity' AND path = 'shared/capacity';
-		UPDATE resources SET liquid_version = 4 WHERE id = 5 AND service_id = 1 AND name = 'things' AND path = 'shared/things';
-		DELETE FROM services WHERE id = 1 AND type = 'shared' AND liquid_version = 3;
-		INSERT INTO services (id, type, next_scrape_at, liquid_version, display_name) VALUES (1, 'shared', 0, 4, 'Shared');
+		UPDATE resources SET liquid_version = 4 WHERE id = 1;
+		UPDATE resources SET liquid_version = 4 WHERE id = 5;
+		UPDATE services SET liquid_version = 4 WHERE id = 1;
 	`)
 
 	// now we want to do an update of some categories:
@@ -166,13 +163,12 @@ func Test_ClusterSaveServiceInfo(t *testing.T) {
 	generateNewClusterWithPersistingServiceInfo(t, s, true)
 	tr.DBChanges().AssertEqual(`
 		INSERT INTO categories (id, name, display_name, service_id) VALUES (6, 'bar_category', 'Bar Category', 2);
-		UPDATE rates SET liquid_version = 2, category_id = 6 WHERE id = 1 AND service_id = 2 AND name = 'only_usage' AND path = 'unshared/only_usage';
-		UPDATE rates SET liquid_version = 2, category_id = 3 WHERE id = 2 AND service_id = 2 AND name = 'with_global_limit' AND path = 'unshared/with_global_limit';
-		UPDATE rates SET liquid_version = 2 WHERE id = 3 AND service_id = 2 AND name = 'with_project_limit' AND path = 'unshared/with_project_limit';
-		UPDATE resources SET liquid_version = 2 WHERE id = 3 AND service_id = 2 AND name = 'capacity' AND path = 'unshared/capacity';
-		UPDATE resources SET liquid_version = 2 WHERE id = 4 AND service_id = 2 AND name = 'things' AND path = 'unshared/things';
-		DELETE FROM services WHERE id = 2 AND type = 'unshared' AND liquid_version = 1;
-		INSERT INTO services (id, type, next_scrape_at, liquid_version, display_name) VALUES (2, 'unshared', 0, 2, 'Unshared');
+		UPDATE rates SET liquid_version = 2, category_id = 6 WHERE id = 1;
+		UPDATE rates SET liquid_version = 2, category_id = 3 WHERE id = 2;
+		UPDATE rates SET liquid_version = 2 WHERE id = 3;
+		UPDATE resources SET liquid_version = 2 WHERE id = 3;
+		UPDATE resources SET liquid_version = 2 WHERE id = 4;
+		UPDATE services SET liquid_version = 2 WHERE id = 2;
 	`)
 
 	// rename a category: this will check that deleting the old category and inserting the new category works without conflict
@@ -190,15 +186,14 @@ func Test_ClusterSaveServiceInfo(t *testing.T) {
 	})
 	generateNewClusterWithPersistingServiceInfo(t, s, true)
 	tr.DBChanges().AssertEqual(`
-		DELETE FROM categories WHERE id = 6 AND name = 'bar_category' AND service_id = 2;
+		DELETE FROM categories WHERE id = 6;
 		INSERT INTO categories (id, name, display_name, service_id) VALUES (7, 'bar_category_renamed', 'Bar Category', 2);
-		UPDATE rates SET liquid_version = 3, category_id = 7 WHERE id = 1 AND service_id = 2 AND name = 'only_usage' AND path = 'unshared/only_usage';
-		UPDATE rates SET liquid_version = 3 WHERE id = 2 AND service_id = 2 AND name = 'with_global_limit' AND path = 'unshared/with_global_limit';
-		UPDATE rates SET liquid_version = 3 WHERE id = 3 AND service_id = 2 AND name = 'with_project_limit' AND path = 'unshared/with_project_limit';
-		UPDATE resources SET liquid_version = 3 WHERE id = 3 AND service_id = 2 AND name = 'capacity' AND path = 'unshared/capacity';
-		UPDATE resources SET liquid_version = 3 WHERE id = 4 AND service_id = 2 AND name = 'things' AND path = 'unshared/things';
-		DELETE FROM services WHERE id = 2 AND type = 'unshared' AND liquid_version = 2;
-		INSERT INTO services (id, type, next_scrape_at, liquid_version, display_name) VALUES (2, 'unshared', 0, 3, 'Unshared');
+		UPDATE rates SET liquid_version = 3, category_id = 7 WHERE id = 1;
+		UPDATE rates SET liquid_version = 3 WHERE id = 2;
+		UPDATE rates SET liquid_version = 3 WHERE id = 3;
+		UPDATE resources SET liquid_version = 3 WHERE id = 3;
+		UPDATE resources SET liquid_version = 3 WHERE id = 4;
+		UPDATE services SET liquid_version = 3 WHERE id = 2;
 	`)
 
 	// When we remove a resource for which commitments exist, we want to fail
@@ -304,12 +299,12 @@ func Test_ClusterServiceInfoUnitsChange(t *testing.T) {
 	errs = generateNewClusterWithPersistingServiceInfo(t, s, false)
 	assert.Equal(t, len(errs), 0)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE az_resources SET raw_capacity = 7, usage = 5, last_nonzero_raw_capacity = 7 WHERE id = 2 AND resource_id = 1 AND az = 'az-one' AND path = 'shared/capacity/az-one';
-		UPDATE az_resources SET raw_capacity = 7, usage = 5, last_nonzero_raw_capacity = 7 WHERE id = 4 AND resource_id = 1 AND az = 'total' AND path = 'shared/capacity/total';
-		UPDATE project_az_resources SET quota = 7, usage = 5, physical_usage = 2, backend_quota = 7 WHERE id = 1 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_commitments SET amount = 3, updated_at = %[1]d WHERE id = 1 AND uuid = '00000000-0000-0000-0000-000000000001' AND transfer_token = NULL;
-		UPDATE project_resources SET max_quota_from_outside_admin = 10, override_quota_from_config = 5 WHERE id = 1 AND project_id = 1 AND resource_id = 1;
-		UPDATE resources SET unit = 'GiB' WHERE id = 1 AND service_id = 1 AND name = 'capacity' AND path = 'shared/capacity';
+		UPDATE az_resources SET raw_capacity = 7, usage = 5, last_nonzero_raw_capacity = 7 WHERE id = 2;
+		UPDATE az_resources SET raw_capacity = 7, usage = 5, last_nonzero_raw_capacity = 7 WHERE id = 4;
+		UPDATE project_az_resources SET quota = 7, usage = 5, physical_usage = 2, backend_quota = 7 WHERE id = 1;
+		UPDATE project_commitments SET amount = 3, updated_at = %[1]d WHERE id = 1;
+		UPDATE project_resources SET max_quota_from_outside_admin = 10, override_quota_from_config = 5 WHERE id = 1;
+		UPDATE resources SET unit = 'GiB' WHERE id = 1;
 	`, s.Clock.Now().Unix())
 
 	// when we convert from GiB to MiB, this also works
@@ -319,12 +314,12 @@ func Test_ClusterServiceInfoUnitsChange(t *testing.T) {
 	errs = generateNewClusterWithPersistingServiceInfo(t, s, false)
 	assert.Equal(t, len(errs), 0)
 	tr.DBChanges().AssertEqual(`
-		UPDATE az_resources SET raw_capacity = 7168, usage = 5120, last_nonzero_raw_capacity = 7168 WHERE id = 2 AND resource_id = 1 AND az = 'az-one' AND path = 'shared/capacity/az-one';
-		UPDATE az_resources SET raw_capacity = 7168, usage = 5120, last_nonzero_raw_capacity = 7168 WHERE id = 4 AND resource_id = 1 AND az = 'total' AND path = 'shared/capacity/total';
-		UPDATE project_az_resources SET quota = 7168, usage = 5120, physical_usage = 2048, backend_quota = 7168 WHERE id = 1 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_commitments SET amount = 3072 WHERE id = 1 AND uuid = '00000000-0000-0000-0000-000000000001' AND transfer_token = NULL;
-		UPDATE project_resources SET max_quota_from_outside_admin = 10240, override_quota_from_config = 5120 WHERE id = 1 AND project_id = 1 AND resource_id = 1;
-		UPDATE resources SET unit = 'MiB' WHERE id = 1 AND service_id = 1 AND name = 'capacity' AND path = 'shared/capacity';
+		UPDATE az_resources SET raw_capacity = 7168, usage = 5120, last_nonzero_raw_capacity = 7168 WHERE id = 2;
+		UPDATE az_resources SET raw_capacity = 7168, usage = 5120, last_nonzero_raw_capacity = 7168 WHERE id = 4;
+		UPDATE project_az_resources SET quota = 7168, usage = 5120, physical_usage = 2048, backend_quota = 7168 WHERE id = 1;
+		UPDATE project_commitments SET amount = 3072 WHERE id = 1;
+		UPDATE project_resources SET max_quota_from_outside_admin = 10240, override_quota_from_config = 5120 WHERE id = 1;
+		UPDATE resources SET unit = 'MiB' WHERE id = 1;
 	`)
 
 	// when we set a value that will be scraped to something not convertible it will be rounded and non-blocking
@@ -337,12 +332,12 @@ func Test_ClusterServiceInfoUnitsChange(t *testing.T) {
 	errs = generateNewClusterWithPersistingServiceInfo(t, s, false)
 	assert.Equal(t, len(errs), 0)
 	tr.DBChanges().AssertEqual(`
-		UPDATE az_resources SET raw_capacity = 7, usage = 5, last_nonzero_raw_capacity = 7 WHERE id = 2 AND resource_id = 1 AND az = 'az-one' AND path = 'shared/capacity/az-one';
-		UPDATE az_resources SET raw_capacity = 7, usage = 5, last_nonzero_raw_capacity = 7 WHERE id = 4 AND resource_id = 1 AND az = 'total' AND path = 'shared/capacity/total';
-		UPDATE project_az_resources SET quota = 7, usage = 5, physical_usage = 2, backend_quota = 6 WHERE id = 1 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_commitments SET amount = 3 WHERE id = 1 AND uuid = '00000000-0000-0000-0000-000000000001' AND transfer_token = NULL;
-		UPDATE project_resources SET max_quota_from_outside_admin = 10, override_quota_from_config = 5 WHERE id = 1 AND project_id = 1 AND resource_id = 1;
-		UPDATE resources SET unit = 'GiB' WHERE id = 1 AND service_id = 1 AND name = 'capacity' AND path = 'shared/capacity';
+		UPDATE az_resources SET raw_capacity = 7, usage = 5, last_nonzero_raw_capacity = 7 WHERE id = 2;
+		UPDATE az_resources SET raw_capacity = 7, usage = 5, last_nonzero_raw_capacity = 7 WHERE id = 4;
+		UPDATE project_az_resources SET quota = 7, usage = 5, physical_usage = 2, backend_quota = 6 WHERE id = 1;
+		UPDATE project_commitments SET amount = 3 WHERE id = 1;
+		UPDATE project_resources SET max_quota_from_outside_admin = 10, override_quota_from_config = 5 WHERE id = 1;
+		UPDATE resources SET unit = 'GiB' WHERE id = 1;
 	`)
 
 	// go back to MiB for next test
@@ -396,8 +391,8 @@ func Test_ClusterServiceInfoUnitsChange(t *testing.T) {
 	errs = generateNewClusterWithPersistingServiceInfo(t, s, false)
 	assert.Equal(t, len(errs), 0)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_rates SET rate_limit = 10, usage_as_bigint = '5' WHERE id = 1 AND project_id = 1 AND rate_id = %[1]d;
-		UPDATE rates SET unit = 'GiB' WHERE id = %[1]d AND service_id = 2 AND name = 'only_usage' AND path = 'unshared/only_usage';
+		UPDATE project_rates SET rate_limit = 10, usage_as_bigint = '5' WHERE id = 1;
+		UPDATE rates SET unit = 'GiB' WHERE id = %[1]d;
 	`, unsharedRateOnlyUsageID)
 
 	// check that rounding is ignored for rates also
@@ -409,8 +404,8 @@ func Test_ClusterServiceInfoUnitsChange(t *testing.T) {
 	errs = generateNewClusterWithPersistingServiceInfo(t, s, false)
 	assert.Equal(t, len(errs), 0)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_rates SET rate_limit = 1, usage_as_bigint = '1' WHERE id = 1 AND project_id = 1 AND rate_id = %[1]d;
-		UPDATE rates SET unit = 'TiB' WHERE id = %[1]d AND service_id = 2 AND name = 'only_usage' AND path = 'unshared/only_usage';
+		UPDATE project_rates SET rate_limit = 1, usage_as_bigint = '1' WHERE id = 1;
+		UPDATE rates SET unit = 'TiB' WHERE id = %[1]d;
 	`, unsharedRateOnlyUsageID)
 }
 

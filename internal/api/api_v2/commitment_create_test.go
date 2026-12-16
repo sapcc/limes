@@ -373,7 +373,7 @@ func TestCommitmentCreateBasic(t *testing.T) {
 			})
 			tr.DBChanges().AssertEqualf(`
 			INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, creation_context_json, updated_at) VALUES (6, '%[1]s', 1, 3, 'confirmed', 3, '1 hour', %[2]d, 'uuid-for-alice', 'alice@Default', %[2]d, %[3]d, '{"reason": "create"}', %[2]d);
-			UPDATE services SET next_scrape_at = %[2]d WHERE id = 1 AND type = 'first' AND liquid_version = 1;
+			UPDATE services SET next_scrape_at = %[2]d WHERE id = 1;
 		`,
 				uuid3,
 				s.Clock.Now().Unix(),
