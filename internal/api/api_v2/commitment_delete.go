@@ -75,7 +75,7 @@ func (p *v2Provider) handleDeleteCommitment(r *http.Request, token *gopherpolicy
 								{
 									UUID:      c.UUID,
 									OldStatus: Some(c.Status),
-									NewStatus: None[liquid.CommitmentStatus](),
+									NewStatus: Some(liquid.CommitmentStatusDeleted),
 									Amount:    c.Amount,
 									ConfirmBy: c.ConfirmBy,
 									ExpiresAt: c.ExpiresAt,
