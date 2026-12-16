@@ -135,8 +135,8 @@ func (p *v2Provider) handleMergeCommitments(r *http.Request, token *gopherpolicy
 						azRes.Path.ResourceName: {
 							TotalConfirmedBefore:  stats.TotalConfirmed,
 							TotalConfirmedAfter:   stats.TotalConfirmed,
-							TotalGuaranteedBefore: stats.TotalGuaranteed,
-							TotalGuaranteedAfter:  stats.TotalGuaranteed,
+							TotalGuaranteedBefore: 0,
+							TotalGuaranteedAfter:  0,
 							Commitments:           commitmentsForCCR,
 						},
 					},

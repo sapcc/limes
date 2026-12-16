@@ -73,7 +73,6 @@ var (
 		// liquid.CommitmentStatus
 		"{{liquid.CommitmentStatusPlanned}}":    enumValueToSQLLiteral(liquid.CommitmentStatusPlanned),
 		"{{liquid.CommitmentStatusPending}}":    enumValueToSQLLiteral(liquid.CommitmentStatusPending),
-		"{{liquid.CommitmentStatusGuaranteed}}": enumValueToSQLLiteral(liquid.CommitmentStatusGuaranteed),
 		"{{liquid.CommitmentStatusConfirmed}}":  enumValueToSQLLiteral(liquid.CommitmentStatusConfirmed),
 		"{{liquid.CommitmentStatusSuperseded}}": enumValueToSQLLiteral(liquid.CommitmentStatusSuperseded),
 		"{{liquid.CommitmentStatusExpired}}":    enumValueToSQLLiteral(liquid.CommitmentStatusExpired),

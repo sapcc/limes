@@ -81,9 +81,8 @@ type CommitmentRequest struct {
 	//   - liquid.CommitmentStatusPlanned
 	//   - liquid.CommitmentStatusPending
 	//   - liquid.CommitmentStatusConfirmed
-	//   - liquid.CommitmentStatusGuaranteed (TODO: coming soon)
 	Status liquid.CommitmentStatus `json:"status"`
-	// ConfirmBy must be set for statuses "planned" and "guaranteed", and may not be set otherwise.
+	// ConfirmBy must be set for status "planned", and may not be set otherwise.
 	// Commitments created in status "pending" will have a ConfirmBy value equal to the current time.
 	ConfirmBy Option[common.RFC3339EncodedTime] `json:"confirm_by,omitzero"`
 	// NotifyOnConfirm may not be set for commitments that are created in status "confirmed".

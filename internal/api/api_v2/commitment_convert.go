@@ -73,7 +73,7 @@ func (p *v2Provider) handleConvertCommitment(r *http.Request, token *gopherpolic
 			return respondwith.CustomStatus(http.StatusUnprocessableEntity, errNoSuchConversion)
 		}
 		confirmBy := now
-		if c.Status == liquid.CommitmentStatusPlanned || c.Status == liquid.CommitmentStatusGuaranteed {
+		if c.Status == liquid.CommitmentStatusPlanned {
 			confirmBy = c.ConfirmBy.UnwrapOr(now)
 		}
 		if targetBehavior.CanConfirmCommitmentsAt(confirmBy) != "" {

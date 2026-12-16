@@ -218,13 +218,11 @@ var commitmentTransferStatuses = []limesresources.CommitmentTransferStatus{
 
 // pazrCommitmentStats contains statistics about existing commitments in a specific ProjectAZResource (pazr) scope.
 type pazrCommitmentStats struct {
-	TotalConfirmed  uint64
-	TotalGuaranteed uint64
+	TotalConfirmed uint64
 }
 
 var pazrCommitmentStatsQuery = sqlext.SimplifyWhitespace(db.ExpandEnumPlaceholders(`
-	SELECT COALESCE(SUM(amount) FILTER (WHERE status = {{liquid.CommitmentStatusConfirmed}}), 0) AS total_confirmed,
-	       COALESCE(SUM(amount) FILTER (WHERE status = {{liquid.CommitmentStatusGuaranteed}}), 0) AS total_guaranteed
+	SELECT COALESCE(SUM(amount) FILTER (WHERE status = {{liquid.CommitmentStatusConfirmed}}), 0) AS total_confirmed
 	  FROM project_commitments
 	 WHERE project_id = $1 AND az_resource_id = $2
 `))
@@ -232,7 +230,7 @@ var pazrCommitmentStatsQuery = sqlext.SimplifyWhitespace(db.ExpandEnumPlaceholde
 // getCommitmentStats collects statistics about existing commitments in a specific ProjectAZResource (pazr) scope.
 func getCommitmentStats(dbi db.Interface, projectID db.ProjectID, azResourceID db.AZResourceID) (stats pazrCommitmentStats, err error) {
 	err = dbi.QueryRow(pazrCommitmentStatsQuery, projectID, azResourceID).
-		Scan(&stats.TotalConfirmed, &stats.TotalGuaranteed)
+		Scan(&stats.TotalConfirmed)
 	return
 }
 
