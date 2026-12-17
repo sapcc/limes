@@ -166,8 +166,8 @@ func TestCommitmentMergeHappyPaths(t *testing.T) {
 				map[string]any{"commitmentUUIDs": []string{string(uuid1), string(uuid2)}},
 				expectedJSON, auditTargetFunc)
 			tr.DBChanges().AssertEqualf(`
-				UPDATE project_commitments SET status = 'superseded', superseded_at = %[4]d, supersede_context_json = '{"reason": "merge", "related_ids": [5], "related_uuids": ["%[3]s"]}', updated_at = %[4]d WHERE id = 1 AND uuid = '%[1]s' AND transfer_token = NULL;
-				UPDATE project_commitments SET status = 'superseded', superseded_at = %[4]d, supersede_context_json = '{"reason": "merge", "related_ids": [5], "related_uuids": ["%[3]s"]}', updated_at = %[4]d WHERE id = 2 AND uuid = '%[2]s' AND transfer_token = NULL;
+				UPDATE project_commitments SET status = 'superseded', superseded_at = %[4]d, supersede_context_json = '{"reason": "merge", "related_ids": [5], "related_uuids": ["%[3]s"]}', updated_at = %[4]d WHERE id = 1;
+				UPDATE project_commitments SET status = 'superseded', superseded_at = %[4]d, supersede_context_json = '{"reason": "merge", "related_ids": [5], "related_uuids": ["%[3]s"]}', updated_at = %[4]d WHERE id = 2;
 				INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, creation_context_json, updated_at) VALUES (5, '%[3]s', 3, 2, 'confirmed', 15, '1 hour', %[4]d, 'uuid-for-alice', 'alice@Default', %[4]d, %[5]d, '{"reason": "merge", "related_ids": [1, 2], "related_uuids": ["%[1]s", "%[2]s"]}', %[4]d);`,
 				uuid1, uuid2, uuidMerged1, mergeTime.Unix(), initialExpiresAt.Unix())
 
@@ -233,9 +233,9 @@ func TestCommitmentMergeHappyPaths(t *testing.T) {
 				map[string]any{"commitmentUUIDs": []string{string(uuidMerged1), string(uuid3), string(uuid4)}},
 				expectedJSON, auditTargetFunc)
 			tr.DBChanges().AssertEqualf(`
-				UPDATE project_commitments SET status = 'superseded', superseded_at = %[5]d, supersede_context_json = '{"reason": "merge", "related_ids": [6], "related_uuids": ["%[4]s"]}', updated_at = %[5]d WHERE id = 3 AND uuid = '%[2]s' AND transfer_token = NULL;
-				UPDATE project_commitments SET status = 'superseded', superseded_at = %[5]d, supersede_context_json = '{"reason": "merge", "related_ids": [6], "related_uuids": ["%[4]s"]}', updated_at = %[5]d WHERE id = 4 AND uuid = '%[3]s' AND transfer_token = NULL;
-				UPDATE project_commitments SET status = 'superseded', superseded_at = %[5]d, supersede_context_json = '{"reason": "merge", "related_ids": [6], "related_uuids": ["%[4]s"]}', updated_at = %[5]d WHERE id = 5 AND uuid = '%[1]s' AND transfer_token = NULL;
+				UPDATE project_commitments SET status = 'superseded', superseded_at = %[5]d, supersede_context_json = '{"reason": "merge", "related_ids": [6], "related_uuids": ["%[4]s"]}', updated_at = %[5]d WHERE id = 3;
+				UPDATE project_commitments SET status = 'superseded', superseded_at = %[5]d, supersede_context_json = '{"reason": "merge", "related_ids": [6], "related_uuids": ["%[4]s"]}', updated_at = %[5]d WHERE id = 4;
+				UPDATE project_commitments SET status = 'superseded', superseded_at = %[5]d, supersede_context_json = '{"reason": "merge", "related_ids": [6], "related_uuids": ["%[4]s"]}', updated_at = %[5]d WHERE id = 5;
 				INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, creation_context_json, updated_at) VALUES (6, '%[4]s', 3, 2, 'confirmed', 24, '2 hours', %[5]d, 'uuid-for-alice', 'alice@Default', %[5]d, %[6]d, '{"reason": "merge", "related_ids": [5, 3, 4], "related_uuids": ["%[1]s", "%[2]s", "%[3]s"]}', %[5]d);`,
 				uuidMerged1, uuid3, uuid4, uuidMerged2, mergeTime2.Unix(), expiresAt3.Unix())
 		})

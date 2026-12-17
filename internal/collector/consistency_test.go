@@ -53,9 +53,9 @@ func Test_Consistency(t *testing.T) {
 	s.Clock.StepBy(time.Hour)
 	must.SucceedT(t, consistencyJob.ProcessOne(s.Ctx))
 	tr.DBChanges().AssertEqualf(`
-		DELETE FROM project_services WHERE id = 7 AND project_id = 1 AND service_id = 3;
+		DELETE FROM project_services WHERE id = 7;
 		INSERT INTO project_services (id, project_id, service_id, stale, next_scrape_at) VALUES (8, 1, 2, TRUE, %d);
-		DELETE FROM services WHERE id = 3 AND type = 'whatever' AND liquid_version = 0;
+		DELETE FROM services WHERE id = 3;
 	`,
 		s.Clock.Now().Unix(),
 	)

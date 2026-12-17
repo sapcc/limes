@@ -136,10 +136,10 @@ func Test_ScanDomains(t *testing.T) {
 	actualNewDomains = must.ReturnT(s.Collector.ScanDomains(s.Ctx, collector.ScanDomainsOpts{ScanAllProjects: true}))(t)
 	assert.Equal(t, actualNewDomains, []string(nil))
 	tr.DBChanges().AssertEqualf(`
-		DELETE FROM project_commitments WHERE id = 1 AND uuid = '00000000-0000-0000-0000-000000000001' AND transfer_token = NULL;
-		DELETE FROM project_services WHERE id = 7 AND project_id = 4 AND service_id = 1;
-		DELETE FROM project_services WHERE id = 8 AND project_id = 4 AND service_id = 2;
-		DELETE FROM projects WHERE id = 4 AND uuid = 'uuid-for-bordeaux';
+		DELETE FROM project_commitments WHERE id = 1;
+		DELETE FROM project_services WHERE id = 7;
+		DELETE FROM project_services WHERE id = 8;
+		DELETE FROM projects WHERE id = 4;
 	`)
 
 	// remove a whole domain
@@ -150,10 +150,10 @@ func Test_ScanDomains(t *testing.T) {
 	actualNewDomains = must.ReturnT(s.Collector.ScanDomains(s.Ctx, collector.ScanDomainsOpts{}))(t)
 	assert.Equal(t, actualNewDomains, []string(nil))
 	tr.DBChanges().AssertEqualf(`
-		DELETE FROM domains WHERE id = 2 AND uuid = 'uuid-for-france';
-		DELETE FROM project_services WHERE id = 5 AND project_id = 3 AND service_id = 1;
-		DELETE FROM project_services WHERE id = 6 AND project_id = 3 AND service_id = 2;
-		DELETE FROM projects WHERE id = 3 AND uuid = 'uuid-for-paris';
+		DELETE FROM domains WHERE id = 2;
+		DELETE FROM project_services WHERE id = 5;
+		DELETE FROM project_services WHERE id = 6;
+		DELETE FROM projects WHERE id = 3;
 	`)
 
 	// rename a domain and a project
@@ -165,7 +165,7 @@ func Test_ScanDomains(t *testing.T) {
 	actualNewDomains = must.ReturnT(s.Collector.ScanDomains(s.Ctx, collector.ScanDomainsOpts{ScanAllProjects: true}))(t)
 	assert.Equal(t, actualNewDomains, []string(nil))
 	tr.DBChanges().AssertEqualf(`
-		UPDATE domains SET name = 'germany-changed' WHERE id = 1 AND uuid = 'uuid-for-germany';
-		UPDATE projects SET name = 'berlin-changed' WHERE id = 1 AND uuid = 'uuid-for-berlin';
+		UPDATE domains SET name = 'germany-changed' WHERE id = 1;
+		UPDATE projects SET name = 'berlin-changed' WHERE id = 1;
 	`)
 }

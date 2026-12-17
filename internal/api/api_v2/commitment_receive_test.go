@@ -187,8 +187,7 @@ func TestCommitmentReceiveHappyPaths(t *testing.T) {
 				},
 			)
 			tr.DBChanges().AssertEqualf(`
-				DELETE FROM project_commitments WHERE id = 1 AND uuid = '%[1]s' AND transfer_token = '%[3]s';
-				INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (1, '%[1]s', 3, 2, 'superseded', 10, '1 hour', %[5]d, 'uuid-for-alice', 'alice@Default', %[5]d, %[6]d, %[4]d, '{"reason": "create"}', '{"reason": "receive", "related_ids": [2], "related_uuids": ["%[2]s"]}', %[4]d);
+				UPDATE project_commitments SET status = 'superseded', superseded_at = %[4]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "receive", "related_ids": [2], "related_uuids": ["%[2]s"]}', transfer_started_at = NULL, updated_at = %[4]d WHERE id = 1;
 				INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, creation_context_json, updated_at) VALUES (2, '%[2]s', 1, 2, 'confirmed', 10, '1 hour', %[5]d, 'uuid-for-alice', 'alice@Default', %[5]d, %[6]d, '{"reason": "receive", "related_ids": [1], "related_uuids": ["%[1]s"]}', %[4]d);
 			`, uuidOriginal, uuidReceived, transferToken, receiveTime1.Unix(), initialCreatedAt.Unix(), initialExpiresAt.Unix())
 
@@ -305,8 +304,7 @@ func TestCommitmentReceiveHappyPaths(t *testing.T) {
 				uuidReceived,
 			).Scan(&uuidLeftover, &leftoverTransferToken))
 			tr.DBChanges().AssertEqualf(`
-				DELETE FROM project_commitments WHERE id = 2 AND uuid = '%[1]s' AND transfer_token = '%[2]s';
-				INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (2, '%[1]s', 1, 2, 'superseded', 10, '1 hour', %[8]d, 'uuid-for-alice', 'alice@Default', %[8]d, %[9]d, %[6]d, '{"reason": "receive", "related_ids": [1], "related_uuids": ["%[10]s"]}', '{"reason": "receive", "related_ids": [3, 4], "related_uuids": ["%[3]s", "%[4]s"]}', %[6]d);
+				UPDATE project_commitments SET status = 'superseded', superseded_at = %[6]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "receive", "related_ids": [3, 4], "related_uuids": ["%[3]s", "%[4]s"]}', transfer_started_at = NULL, updated_at = %[6]d WHERE id = 2;
 				INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, creation_context_json, updated_at) VALUES (3, '%[3]s', 2, 2, 'confirmed', 6, '1 hour', %[8]d, 'uuid-for-alice', 'alice@Default', %[8]d, %[9]d, '{"reason": "receive", "related_ids": [2], "related_uuids": ["%[1]s"]}', %[6]d);
 				INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, transfer_status, transfer_token, creation_context_json, transfer_started_at, updated_at) VALUES (4, '%[4]s', 1, 2, 'confirmed', 4, '1 hour', %[6]d, 'uuid-for-alice', 'alice@Default', %[8]d, %[9]d, 'unlisted', '%[5]s', '{"reason": "split", "related_ids": [2], "related_uuids": ["%[1]s"]}', %[6]d, %[6]d);
 			`, uuidReceived, transferToken, uuidReceived2, uuidLeftover, leftoverTransferToken, s.Clock.Now().UTC().Unix(), receiveTime1.Unix(), initialCreatedAt.Unix(), initialExpiresAt.Unix(), uuidOriginal)

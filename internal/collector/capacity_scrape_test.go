@@ -132,14 +132,14 @@ func Test_ScanCapacity(t *testing.T) {
 	setClusterCapacitorsStale(t, s)
 	must.SucceedT(t, jobloop.ProcessMany(job, s.Ctx, len(s.Cluster.LiquidConnections)))
 	tr.DBChanges().AssertEqualf(`
-		UPDATE az_resources SET raw_capacity = 42, usage = 8, last_nonzero_raw_capacity = 42 WHERE id = 1 AND resource_id = 1 AND az = 'any' AND path = 'shared/things/any';
-		UPDATE az_resources SET raw_capacity = 42, usage = 8 WHERE id = 2 AND resource_id = 1 AND az = 'total' AND path = 'shared/things/total';
-		UPDATE az_resources SET raw_capacity = 42, usage = 8, last_nonzero_raw_capacity = 42 WHERE id = 3 AND resource_id = 2 AND az = 'any' AND path = 'unshared/capacity/any';
-		UPDATE az_resources SET raw_capacity = 42, usage = 8 WHERE id = 4 AND resource_id = 2 AND az = 'total' AND path = 'unshared/capacity/total';
-		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 1 AND service_id = 1 AND name = 'things' AND path = 'shared/things';
-		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 2 AND service_id = 2 AND name = 'capacity' AND path = 'unshared/capacity';
-		UPDATE services SET scraped_at = %[1]d, scrape_duration_secs = 5, serialized_metrics = '{}', next_scrape_at = %[2]d WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
-		UPDATE services SET scraped_at = %[3]d, scrape_duration_secs = 5, serialized_metrics = '{}', next_scrape_at = %[4]d WHERE id = 2 AND type = 'unshared' AND liquid_version = 1;
+		UPDATE az_resources SET raw_capacity = 42, usage = 8, last_nonzero_raw_capacity = 42 WHERE id = 1;
+		UPDATE az_resources SET raw_capacity = 42, usage = 8 WHERE id = 2;
+		UPDATE az_resources SET raw_capacity = 42, usage = 8, last_nonzero_raw_capacity = 42 WHERE id = 3;
+		UPDATE az_resources SET raw_capacity = 42, usage = 8 WHERE id = 4;
+		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 1;
+		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 2;
+		UPDATE services SET scraped_at = %[1]d, scrape_duration_secs = 5, serialized_metrics = '{}', next_scrape_at = %[2]d WHERE id = 1;
+		UPDATE services SET scraped_at = %[3]d, scrape_duration_secs = 5, serialized_metrics = '{}', next_scrape_at = %[4]d WHERE id = 2;
 	`,
 		insertTime.Add(5*time.Second).Unix(), insertTime.Add(5*time.Second+15*time.Minute).Unix(),
 		insertTime.Add(15*time.Second).Unix(), insertTime.Add(15*time.Second+15*time.Minute).Unix(),
@@ -188,8 +188,8 @@ func Test_ScanCapacity(t *testing.T) {
 
 	scrapedAt2 := s.Clock.Now().Add(-5 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE services SET next_scrape_at = %d, scrape_error_message = 'received ServiceCapacityReport is invalid: unexpected value for .Resources["things"] (resource was not declared)' WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
-		UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 2 AND type = 'unshared' AND liquid_version = 1;
+		UPDATE services SET next_scrape_at = %d, scrape_error_message = 'received ServiceCapacityReport is invalid: unexpected value for .Resources["things"] (resource was not declared)' WHERE id = 1;
+		UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 2;
 	`,
 		s.Clock.Now().Add(-10*time.Second).Add(3*time.Minute).Unix(),
 		scrapedAt2.Unix(), scrapedAt2.Add(15*time.Minute).Unix(),
@@ -206,16 +206,14 @@ func Test_ScanCapacity(t *testing.T) {
 	scrapedAt1 := s.Clock.Now().Add(-15 * time.Second)
 	scrapedAt2 = s.Clock.Now().Add(-5 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		DELETE FROM az_resources WHERE id = 5 AND resource_id = 3 AND az = 'any' AND path = 'unshared/unknown/any';
+		DELETE FROM az_resources WHERE id = 5;
 		INSERT INTO az_resources (id, resource_id, az, raw_capacity, usage, last_nonzero_raw_capacity, path) VALUES (6, 4, 'any', 23, 4, 23, 'shared/things/any');
 		INSERT INTO az_resources (id, resource_id, az, raw_capacity, usage, path) VALUES (7, 4, 'total', 23, 4, 'shared/things/total');
-		UPDATE resources SET liquid_version = 2 WHERE id = 2 AND service_id = 2 AND name = 'capacity' AND path = 'unshared/capacity';
-		DELETE FROM resources WHERE id = 3 AND service_id = 2 AND name = 'unknown' AND path = 'unshared/unknown';
+		UPDATE resources SET liquid_version = 2 WHERE id = 2;
+		DELETE FROM resources WHERE id = 3;
 		INSERT INTO resources (id, service_id, name, liquid_version, unit, topology, has_capacity, has_quota, path, display_name, category_id, acpq_duration_secs) VALUES (4, 1, 'things', 2, 'piece', 'flat', TRUE, TRUE, 'shared/things', 'Things', 1, 5);
-		DELETE FROM services WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
-		INSERT INTO services (id, type, scraped_at, scrape_duration_secs, serialized_metrics, next_scrape_at, liquid_version, display_name) VALUES (1, 'shared', %d, 5, '{}', %d, 2, 'Shared');
-		DELETE FROM services WHERE id = 2 AND type = 'unshared' AND liquid_version = 1;
-		INSERT INTO services (id, type, scraped_at, scrape_duration_secs, serialized_metrics, next_scrape_at, liquid_version, display_name) VALUES (2, 'unshared', %d, 5, '{}', %d, 2, 'Unshared');
+		UPDATE services SET scraped_at = %d, next_scrape_at = %d, scrape_error_message = '', liquid_version = 2 WHERE id = 1;
+		UPDATE services SET scraped_at = %d, next_scrape_at = %d, liquid_version = 2 WHERE id = 2;
 	`,
 		scrapedAt1.Unix(), scrapedAt1.Add(15*time.Minute).Unix(),
 		scrapedAt2.Unix(), scrapedAt2.Add(15*time.Minute).Unix(),
@@ -295,10 +293,10 @@ func Test_ScanCapacityWithSubcapacities(t *testing.T) {
 
 	scrapedAt := s.Clock.Now().Add(-5 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE az_resources SET raw_capacity = 42, subcapacities = '[{"name":"smaller_half","capacity":7,"attributes":{"az":"az-one"}},{"name":"larger_half","capacity":14,"attributes":{"az":"az-one"}},{"name":"smaller_half","capacity":7,"attributes":{"az":"az-two"}},{"name":"larger_half","capacity":14,"attributes":{"az":"az-two"}}]', last_nonzero_raw_capacity = 42 WHERE id = 1 AND resource_id = 1 AND az = 'any' AND path = 'shared/things/any';
-		UPDATE az_resources SET raw_capacity = 42 WHERE id = 2 AND resource_id = 1 AND az = 'total' AND path = 'shared/things/total';
-		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 1 AND service_id = 1 AND name = 'things' AND path = 'shared/things';
-		UPDATE services SET scraped_at = %d, scrape_duration_secs = 5, serialized_metrics = '{"limes_unittest_capacity_larger_half":{"lk":null,"m":[{"v":7,"l":null}]},"limes_unittest_capacity_smaller_half":{"lk":null,"m":[{"v":3,"l":null}]}}', next_scrape_at = %d WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
+		UPDATE az_resources SET raw_capacity = 42, subcapacities = '[{"name":"smaller_half","capacity":7,"attributes":{"az":"az-one"}},{"name":"larger_half","capacity":14,"attributes":{"az":"az-one"}},{"name":"smaller_half","capacity":7,"attributes":{"az":"az-two"}},{"name":"larger_half","capacity":14,"attributes":{"az":"az-two"}}]', last_nonzero_raw_capacity = 42 WHERE id = 1;
+		UPDATE az_resources SET raw_capacity = 42 WHERE id = 2;
+		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 1;
+		UPDATE services SET scraped_at = %d, scrape_duration_secs = 5, serialized_metrics = '{"limes_unittest_capacity_larger_half":{"lk":null,"m":[{"v":7,"l":null}]},"limes_unittest_capacity_smaller_half":{"lk":null,"m":[{"v":3,"l":null}]}}', next_scrape_at = %d WHERE id = 1;
 	`,
 		scrapedAt.Unix(), scrapedAt.Add(15*time.Minute).Unix(),
 	)
@@ -318,9 +316,9 @@ func Test_ScanCapacityWithSubcapacities(t *testing.T) {
 
 	scrapedAt = s.Clock.Now().Add(-5 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE az_resources SET raw_capacity = 10, subcapacities = '[{"name":"smaller_half","capacity":1,"attributes":{"az":"az-one"}},{"name":"larger_half","capacity":4,"attributes":{"az":"az-one"}},{"name":"smaller_half","capacity":1,"attributes":{"az":"az-two"}},{"name":"larger_half","capacity":4,"attributes":{"az":"az-two"}}]', last_nonzero_raw_capacity = 10 WHERE id = 1 AND resource_id = 1 AND az = 'any' AND path = 'shared/things/any';
-		UPDATE az_resources SET raw_capacity = 10 WHERE id = 2 AND resource_id = 1 AND az = 'total' AND path = 'shared/things/total';
-		UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
+		UPDATE az_resources SET raw_capacity = 10, subcapacities = '[{"name":"smaller_half","capacity":1,"attributes":{"az":"az-one"}},{"name":"larger_half","capacity":4,"attributes":{"az":"az-one"}},{"name":"smaller_half","capacity":1,"attributes":{"az":"az-two"}},{"name":"larger_half","capacity":4,"attributes":{"az":"az-two"}}]', last_nonzero_raw_capacity = 10 WHERE id = 1;
+		UPDATE az_resources SET raw_capacity = 10 WHERE id = 2;
+		UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1;
 	`,
 		scrapedAt.Unix(), scrapedAt.Add(15*time.Minute).Unix(),
 	)
@@ -397,11 +395,11 @@ func Test_ScanCapacityAZAware(t *testing.T) {
 
 	scrapedAt := s.Clock.Now().Add(-5 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE az_resources SET raw_capacity = 21, usage = 4, last_nonzero_raw_capacity = 21 WHERE id = 2 AND resource_id = 1 AND az = 'az-one' AND path = 'shared/things/az-one';
-		UPDATE az_resources SET raw_capacity = 21, usage = 4, last_nonzero_raw_capacity = 21 WHERE id = 3 AND resource_id = 1 AND az = 'az-two' AND path = 'shared/things/az-two';
-		UPDATE az_resources SET raw_capacity = 42, usage = 8 WHERE id = 4 AND resource_id = 1 AND az = 'total' AND path = 'shared/things/total';
-		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 1 AND service_id = 1 AND name = 'things' AND path = 'shared/things';
-		UPDATE services SET scraped_at = %d, scrape_duration_secs = 5, serialized_metrics = '{}', next_scrape_at = %d WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
+		UPDATE az_resources SET raw_capacity = 21, usage = 4, last_nonzero_raw_capacity = 21 WHERE id = 2;
+		UPDATE az_resources SET raw_capacity = 21, usage = 4, last_nonzero_raw_capacity = 21 WHERE id = 3;
+		UPDATE az_resources SET raw_capacity = 42, usage = 8 WHERE id = 4;
+		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 1;
+		UPDATE services SET scraped_at = %d, scrape_duration_secs = 5, serialized_metrics = '{}', next_scrape_at = %d WHERE id = 1;
 	`,
 		scrapedAt.Unix(), scrapedAt.Add(15*time.Minute).Unix(),
 	)
@@ -418,10 +416,10 @@ func Test_ScanCapacityAZAware(t *testing.T) {
 
 	scrapedAt = s.Clock.Now().Add(-5 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE az_resources SET raw_capacity = 15, usage = 3, last_nonzero_raw_capacity = 15 WHERE id = 2 AND resource_id = 1 AND az = 'az-one' AND path = 'shared/things/az-one';
-		UPDATE az_resources SET raw_capacity = 15, usage = 3, last_nonzero_raw_capacity = 15 WHERE id = 3 AND resource_id = 1 AND az = 'az-two' AND path = 'shared/things/az-two';
-		UPDATE az_resources SET raw_capacity = 30, usage = 6 WHERE id = 4 AND resource_id = 1 AND az = 'total' AND path = 'shared/things/total';
-		UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
+		UPDATE az_resources SET raw_capacity = 15, usage = 3, last_nonzero_raw_capacity = 15 WHERE id = 2;
+		UPDATE az_resources SET raw_capacity = 15, usage = 3, last_nonzero_raw_capacity = 15 WHERE id = 3;
+		UPDATE az_resources SET raw_capacity = 30, usage = 6 WHERE id = 4;
+		UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1;
 	`,
 		scrapedAt.Unix(), scrapedAt.Add(15*time.Minute).Unix(),
 	)
@@ -439,7 +437,7 @@ func Test_ScanCapacityAZAware(t *testing.T) {
 	must.SucceedT(t, jobloop.ProcessMany(job, s.Ctx, len(s.Cluster.LiquidConnections)))
 	scrapedAt = s.Clock.Now().Add(-5 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
+		UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1;
 	`, scrapedAt.Unix(), scrapedAt.Add(15*time.Minute).Unix())
 }
 
@@ -482,14 +480,14 @@ func TestScanCapacityReportsZeroValues(t *testing.T) {
 	setClusterCapacitorsStale(t, s)
 	must.SucceedT(t, job.ProcessOne(s.Ctx))
 	tr.DBChanges().AssertEqualf(`
-		UPDATE az_resources SET usage = 0, quota_overcommit_reduction_percentage = 100 WHERE id = 2 AND resource_id = 1 AND az = 'az-one' AND path = 'shared/capacity/az-one';
-		UPDATE az_resources SET usage = 0, quota_overcommit_reduction_percentage = 100 WHERE id = 3 AND resource_id = 1 AND az = 'az-two' AND path = 'shared/capacity/az-two';
-		UPDATE az_resources SET usage = 0 WHERE id = 4 AND resource_id = 1 AND az = 'total' AND path = 'shared/capacity/total';
-		UPDATE az_resources SET usage = 0, quota_overcommit_reduction_percentage = 100 WHERE id = 6 AND resource_id = 2 AND az = 'any' AND path = 'shared/things/any';
-		UPDATE az_resources SET usage = 0 WHERE id = 7 AND resource_id = 2 AND az = 'total' AND path = 'shared/things/total';
-		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 1 AND service_id = 1 AND name = 'capacity' AND path = 'shared/capacity';
-		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 2 AND service_id = 1 AND name = 'things' AND path = 'shared/things';
-		UPDATE services SET scraped_at = %d, scrape_duration_secs = 5, serialized_metrics = '{}', next_scrape_at = %d WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
+		UPDATE az_resources SET usage = 0, quota_overcommit_reduction_percentage = 100 WHERE id = 2;
+		UPDATE az_resources SET usage = 0, quota_overcommit_reduction_percentage = 100 WHERE id = 3;
+		UPDATE az_resources SET usage = 0 WHERE id = 4;
+		UPDATE az_resources SET usage = 0, quota_overcommit_reduction_percentage = 100 WHERE id = 6;
+		UPDATE az_resources SET usage = 0 WHERE id = 7;
+		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 1;
+		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 2;
+		UPDATE services SET scraped_at = %d, scrape_duration_secs = 5, serialized_metrics = '{}', next_scrape_at = %d WHERE id = 1;
 	`,
 		s.Clock.Now().Add(-10*time.Second).Unix(), s.Clock.Now().Add(-10*time.Second).Add(15*time.Minute).Unix(),
 	)
@@ -505,12 +503,12 @@ func TestScanCapacityReportsZeroValues(t *testing.T) {
 	setClusterCapacitorsStale(t, s)
 	must.SucceedT(t, job.ProcessOne(s.Ctx))
 	tr.DBChanges().AssertEqualf(`
-		UPDATE az_resources SET raw_capacity = 10, usage = 5, last_nonzero_raw_capacity = 10, quota_overcommit_reduction_percentage = 0 WHERE id = 2 AND resource_id = 1 AND az = 'az-one' AND path = 'shared/capacity/az-one';
-		UPDATE az_resources SET raw_capacity = 10, usage = 5, last_nonzero_raw_capacity = 10, quota_overcommit_reduction_percentage = 0 WHERE id = 3 AND resource_id = 1 AND az = 'az-two' AND path = 'shared/capacity/az-two';
-		UPDATE az_resources SET raw_capacity = 20, usage = 10 WHERE id = 4 AND resource_id = 1 AND az = 'total' AND path = 'shared/capacity/total';
-		UPDATE az_resources SET raw_capacity = 20, usage = 10, last_nonzero_raw_capacity = 20, quota_overcommit_reduction_percentage = 0 WHERE id = 6 AND resource_id = 2 AND az = 'any' AND path = 'shared/things/any';
-		UPDATE az_resources SET raw_capacity = 20, usage = 10 WHERE id = 7 AND resource_id = 2 AND az = 'total' AND path = 'shared/things/total';
-		UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
+		UPDATE az_resources SET raw_capacity = 10, usage = 5, last_nonzero_raw_capacity = 10, quota_overcommit_reduction_percentage = 0 WHERE id = 2;
+		UPDATE az_resources SET raw_capacity = 10, usage = 5, last_nonzero_raw_capacity = 10, quota_overcommit_reduction_percentage = 0 WHERE id = 3;
+		UPDATE az_resources SET raw_capacity = 20, usage = 10 WHERE id = 4;
+		UPDATE az_resources SET raw_capacity = 20, usage = 10, last_nonzero_raw_capacity = 20, quota_overcommit_reduction_percentage = 0 WHERE id = 6;
+		UPDATE az_resources SET raw_capacity = 20, usage = 10 WHERE id = 7;
+		UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1;
 	`,
 		s.Clock.Now().Add(-10*time.Second).Unix(), s.Clock.Now().Add(-10*time.Second).Add(15*time.Minute).Unix(),
 	)
@@ -526,12 +524,12 @@ func TestScanCapacityReportsZeroValues(t *testing.T) {
 	setClusterCapacitorsStale(t, s)
 	must.SucceedT(t, job.ProcessOne(s.Ctx))
 	tr.DBChanges().AssertEqualf(`
-		UPDATE az_resources SET raw_capacity = 0, usage = 0, quota_overcommit_reduction_percentage = 100 WHERE id = 2 AND resource_id = 1 AND az = 'az-one' AND path = 'shared/capacity/az-one';
-		UPDATE az_resources SET raw_capacity = 0, usage = 0, quota_overcommit_reduction_percentage = 100 WHERE id = 3 AND resource_id = 1 AND az = 'az-two' AND path = 'shared/capacity/az-two';
-		UPDATE az_resources SET raw_capacity = 0, usage = 0 WHERE id = 4 AND resource_id = 1 AND az = 'total' AND path = 'shared/capacity/total';
-		UPDATE az_resources SET raw_capacity = 0, usage = 0, quota_overcommit_reduction_percentage = 100 WHERE id = 6 AND resource_id = 2 AND az = 'any' AND path = 'shared/things/any';
-		UPDATE az_resources SET raw_capacity = 0, usage = 0 WHERE id = 7 AND resource_id = 2 AND az = 'total' AND path = 'shared/things/total';
-		UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
+		UPDATE az_resources SET raw_capacity = 0, usage = 0, quota_overcommit_reduction_percentage = 100 WHERE id = 2;
+		UPDATE az_resources SET raw_capacity = 0, usage = 0, quota_overcommit_reduction_percentage = 100 WHERE id = 3;
+		UPDATE az_resources SET raw_capacity = 0, usage = 0 WHERE id = 4;
+		UPDATE az_resources SET raw_capacity = 0, usage = 0, quota_overcommit_reduction_percentage = 100 WHERE id = 6;
+		UPDATE az_resources SET raw_capacity = 0, usage = 0 WHERE id = 7;
+		UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1;
 	`,
 		s.Clock.Now().Add(-10*time.Second).Unix(), s.Clock.Now().Add(-10*time.Second).Add(15*time.Minute).Unix(),
 	)
@@ -571,12 +569,12 @@ func Test_ScanCapacityAZVanishes(t *testing.T) {
 	setClusterCapacitorsStale(t, s)
 	must.SucceedT(t, job.ProcessOne(s.Ctx))
 	tr.DBChanges().AssertEqualf(`
-		UPDATE az_resources SET raw_capacity = 4, usage = 0, last_nonzero_raw_capacity = 4 WHERE id = 2 AND resource_id = 1 AND az = 'az-one' AND path = 'shared/capacity/az-one';
-		UPDATE az_resources SET raw_capacity = 5, usage = 0, last_nonzero_raw_capacity = 5 WHERE id = 3 AND resource_id = 1 AND az = 'az-two' AND path = 'shared/capacity/az-two';
-		UPDATE az_resources SET raw_capacity = 15, usage = 0 WHERE id = 4 AND resource_id = 1 AND az = 'total' AND path = 'shared/capacity/total';
-		UPDATE az_resources SET raw_capacity = 6, usage = 0, last_nonzero_raw_capacity = 6 WHERE id = 5 AND resource_id = 1 AND az = 'unknown' AND path = 'shared/capacity/unknown';
-		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 1 AND service_id = 1 AND name = 'capacity' AND path = 'shared/capacity';
-		UPDATE services SET scraped_at = %d, scrape_duration_secs = 5, serialized_metrics = '{}', next_scrape_at = %d WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
+		UPDATE az_resources SET raw_capacity = 4, usage = 0, last_nonzero_raw_capacity = 4 WHERE id = 2;
+		UPDATE az_resources SET raw_capacity = 5, usage = 0, last_nonzero_raw_capacity = 5 WHERE id = 3;
+		UPDATE az_resources SET raw_capacity = 15, usage = 0 WHERE id = 4;
+		UPDATE az_resources SET raw_capacity = 6, usage = 0, last_nonzero_raw_capacity = 6 WHERE id = 5;
+		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 1;
+		UPDATE services SET scraped_at = %d, scrape_duration_secs = 5, serialized_metrics = '{}', next_scrape_at = %d WHERE id = 1;
 	`,
 		s.Clock.Now().Add(-5*time.Second).Unix(), s.Clock.Now().Add(-5*time.Second).Add(15*time.Minute).Unix(),
 	)
@@ -599,11 +597,11 @@ func Test_ScanCapacityAZVanishes(t *testing.T) {
 	setClusterCapacitorsStale(t, s)
 	must.SucceedT(t, job.ProcessOne(s.Ctx))
 	tr.DBChanges().AssertEqualf(`
-		UPDATE az_resources SET raw_capacity = 10, last_nonzero_raw_capacity = 10 WHERE id = 2 AND resource_id = 1 AND az = 'az-one' AND path = 'shared/capacity/az-one';
-		UPDATE az_resources SET raw_capacity = 0, quota_overcommit_reduction_percentage = 100 WHERE id = 3 AND resource_id = 1 AND az = 'az-two' AND path = 'shared/capacity/az-two';
-		UPDATE az_resources SET raw_capacity = 10 WHERE id = 4 AND resource_id = 1 AND az = 'total' AND path = 'shared/capacity/total';
-		UPDATE az_resources SET raw_capacity = 0, usage = NULL WHERE id = 5 AND resource_id = 1 AND az = 'unknown' AND path = 'shared/capacity/unknown';
-		UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
+		UPDATE az_resources SET raw_capacity = 10, last_nonzero_raw_capacity = 10 WHERE id = 2;
+		UPDATE az_resources SET raw_capacity = 0, quota_overcommit_reduction_percentage = 100 WHERE id = 3;
+		UPDATE az_resources SET raw_capacity = 10 WHERE id = 4;
+		UPDATE az_resources SET raw_capacity = 0, usage = NULL WHERE id = 5;
+		UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1;
 	`,
 		s.Clock.Now().Add(-5*time.Second).Unix(), s.Clock.Now().Add(-5*time.Second).Add(15*time.Minute).Unix(),
 	)
@@ -645,7 +643,7 @@ func Test_ScanCapacityButNoResources(t *testing.T) {
 	must.SucceedT(t, job.ProcessOne(s.Ctx))
 
 	tr.DBChanges().AssertEqualf(`
-		UPDATE services SET scraped_at = %d, scrape_duration_secs = 5, serialized_metrics = '{}', next_scrape_at = %d WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
+		UPDATE services SET scraped_at = %d, scrape_duration_secs = 5, serialized_metrics = '{}', next_scrape_at = %d WHERE id = 1;
 	`,
 		s.Clock.Now().Unix(), s.Clock.Now().Add(15*time.Minute).Unix(),
 	)
@@ -655,7 +653,7 @@ func Test_ScanCapacityButNoResources(t *testing.T) {
 	must.SucceedT(t, job.ProcessOne(s.Ctx))
 
 	tr.DBChanges().AssertEqualf(`
-		UPDATE services SET scraped_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
+		UPDATE services SET scraped_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1;
 	`,
 		s.Clock.Now().Unix(), s.Clock.Now().Add(15*time.Minute).Unix(),
 	)
@@ -667,8 +665,7 @@ func Test_ScanCapacityButNoResources(t *testing.T) {
 	must.SucceedT(t, job.ProcessOne(s.Ctx))
 
 	tr.DBChanges().AssertEqualf(`
-		DELETE FROM services WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
-		INSERT INTO services (id, type, scraped_at, scrape_duration_secs, serialized_metrics, next_scrape_at, liquid_version, display_name) VALUES (1, 'shared', %[1]d, 5, '{}', %[2]d, 2, 'Shared');
+		UPDATE services SET scraped_at = %[1]d, next_scrape_at = %[2]d, liquid_version = 2 WHERE id = 1;
 	`,
 		s.Clock.Now().Unix(), s.Clock.Now().Add(15*time.Minute).Unix(),
 	)
@@ -732,14 +729,14 @@ func Test_ScanManualCapacity(t *testing.T) {
 	must.SucceedT(t, job.ProcessOne(s.Ctx))
 
 	tr.DBChanges().AssertEqualf(`
-		UPDATE az_resources SET raw_capacity = 42, usage = 8, last_nonzero_raw_capacity = 42 WHERE id = 2 AND resource_id = 1 AND az = 'az-one' AND path = 'shared/capacity/az-one';
-		UPDATE az_resources SET raw_capacity = 42, usage = 8, last_nonzero_raw_capacity = 42 WHERE id = 3 AND resource_id = 1 AND az = 'az-two' AND path = 'shared/capacity/az-two';
-		UPDATE az_resources SET raw_capacity = 84, usage = 16 WHERE id = 4 AND resource_id = 1 AND az = 'total' AND path = 'shared/capacity/total';
-		UPDATE az_resources SET raw_capacity = 1000000, last_nonzero_raw_capacity = 1000000 WHERE id = 6 AND resource_id = 2 AND az = 'any' AND path = 'shared/things/any';
-		UPDATE az_resources SET raw_capacity = 1000000 WHERE id = 7 AND resource_id = 2 AND az = 'total' AND path = 'shared/things/total';
-		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 1 AND service_id = 1 AND name = 'capacity' AND path = 'shared/capacity';
-		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 2 AND service_id = 1 AND name = 'things' AND path = 'shared/things';
-		UPDATE services SET scraped_at = %d, scrape_duration_secs = 5, serialized_metrics = '{}', next_scrape_at = %d WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
+		UPDATE az_resources SET raw_capacity = 42, usage = 8, last_nonzero_raw_capacity = 42 WHERE id = 2;
+		UPDATE az_resources SET raw_capacity = 42, usage = 8, last_nonzero_raw_capacity = 42 WHERE id = 3;
+		UPDATE az_resources SET raw_capacity = 84, usage = 16 WHERE id = 4;
+		UPDATE az_resources SET raw_capacity = 1000000, last_nonzero_raw_capacity = 1000000 WHERE id = 6;
+		UPDATE az_resources SET raw_capacity = 1000000 WHERE id = 7;
+		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 1;
+		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 2;
+		UPDATE services SET scraped_at = %d, scrape_duration_secs = 5, serialized_metrics = '{}', next_scrape_at = %d WHERE id = 1;
 	`,
 		s.Clock.Now().Add(-10*time.Second).Unix(), s.Clock.Now().Add(-10*time.Second).Add(15*time.Minute).Unix(),
 	)
@@ -1003,16 +1000,16 @@ func Test_ScanCapacityWithCommitments(t *testing.T) {
 		scrapedAt2 := s.Clock.Now().Add(-10 * time.Second)
 		if !initMetrics {
 			return strings.TrimSpace(fmt.Sprintf(`
-				UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1 AND type = 'first' AND liquid_version = 1;
-				UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 2 AND type = 'second' AND liquid_version = 1;
+				UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1;
+				UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 2;
 			`,
 				scrapedAt1.Unix(), scrapedAt1.Add(15*time.Minute).Unix(),
 				scrapedAt2.Unix(), scrapedAt2.Add(15*time.Minute).Unix(),
 			))
 		}
 		return strings.TrimSpace(fmt.Sprintf(`
-				UPDATE services SET scraped_at = %d, serialized_metrics = '{}', next_scrape_at = %d WHERE id = 1 AND type = 'first' AND liquid_version = 1;
-				UPDATE services SET scraped_at = %d, serialized_metrics = '{}', next_scrape_at = %d WHERE id = 2 AND type = 'second' AND liquid_version = 1;
+				UPDATE services SET scraped_at = %d, serialized_metrics = '{}', next_scrape_at = %d WHERE id = 1;
+				UPDATE services SET scraped_at = %d, serialized_metrics = '{}', next_scrape_at = %d WHERE id = 2;
 			`,
 			scrapedAt1.Unix(), scrapedAt1.Add(15*time.Minute).Unix(),
 			scrapedAt2.Unix(), scrapedAt2.Add(15*time.Minute).Unix(),
@@ -1034,40 +1031,40 @@ func Test_ScanCapacityWithCommitments(t *testing.T) {
 	// total project_az_resources: 4, 10, 11
 	// the total az get's a default value of quota=0 so that all reports work, so they are not updated here
 	tr.DBChanges().AssertEqualf(`
-		UPDATE az_resources SET quota_overcommit_reduction_percentage = 100 WHERE id = 1 AND resource_id = 1 AND az = 'any' AND path = 'first/capacity/any';
-		UPDATE az_resources SET quota_overcommit_reduction_percentage = 100 WHERE id = 10 AND resource_id = 3 AND az = 'az-two' AND path = 'second/capacity/az-two';
-		UPDATE az_resources SET quota_overcommit_reduction_percentage = 100 WHERE id = 2 AND resource_id = 1 AND az = 'az-one' AND path = 'first/capacity/az-one';
-		UPDATE az_resources SET quota_overcommit_reduction_percentage = 100 WHERE id = 3 AND resource_id = 1 AND az = 'az-two' AND path = 'first/capacity/az-two';
-		UPDATE az_resources SET quota_overcommit_reduction_percentage = 100 WHERE id = 8 AND resource_id = 3 AND az = 'any' AND path = 'second/capacity/any';
-		UPDATE az_resources SET quota_overcommit_reduction_percentage = 100 WHERE id = 9 AND resource_id = 3 AND az = 'az-one' AND path = 'second/capacity/az-one';
-		UPDATE project_az_resources SET quota = 0 WHERE id = 1 AND project_id = 1 AND az_resource_id = 1;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 10 AND project_id = 1 AND az_resource_id = 10;
-		UPDATE project_az_resources SET quota = 10 WHERE id = 11 AND project_id = 1 AND az_resource_id = 11;
-		UPDATE project_az_resources SET quota = 0 WHERE id = 13 AND project_id = 1 AND az_resource_id = 13;
-		UPDATE project_az_resources SET quota = 8 WHERE id = 15 AND project_id = 2 AND az_resource_id = 1;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 16 AND project_id = 2 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 17 AND project_id = 2 AND az_resource_id = 3;
-		UPDATE project_az_resources SET quota = 10 WHERE id = 18 AND project_id = 2 AND az_resource_id = 4;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 0 WHERE id = 20 AND project_id = 2 AND az_resource_id = 6;
-		UPDATE project_az_resources SET quota = 8 WHERE id = 22 AND project_id = 2 AND az_resource_id = 8;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 23 AND project_id = 2 AND az_resource_id = 9;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 24 AND project_id = 2 AND az_resource_id = 10;
-		UPDATE project_az_resources SET quota = 10 WHERE id = 25 AND project_id = 2 AND az_resource_id = 11;
-		UPDATE project_az_resources SET quota = 0 WHERE id = 27 AND project_id = 2 AND az_resource_id = 13;
-		UPDATE project_az_resources SET quota = 250 WHERE id = 3 AND project_id = 1 AND az_resource_id = 3;
-		UPDATE project_az_resources SET quota = 251 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		UPDATE project_az_resources SET quota = 0 WHERE id = 6 AND project_id = 1 AND az_resource_id = 6;
-		UPDATE project_az_resources SET quota = 8 WHERE id = 8 AND project_id = 1 AND az_resource_id = 8;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 9 AND project_id = 1 AND az_resource_id = 9;
-		UPDATE project_services SET quota_desynced_at = %[1]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET quota_desynced_at = %[2]d WHERE id = 2 AND project_id = 1 AND service_id = 2;
-		UPDATE project_services SET quota_desynced_at = %[1]d WHERE id = 3 AND project_id = 2 AND service_id = 1;
-		UPDATE project_services SET quota_desynced_at = %[2]d WHERE id = 4 AND project_id = 2 AND service_id = 2;
-		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 1 AND service_id = 1 AND name = 'capacity' AND path = 'first/capacity';
-		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 2 AND service_id = 1 AND name = 'things' AND path = 'first/things';
-		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 3 AND service_id = 2 AND name = 'capacity' AND path = 'second/capacity';
-		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 4 AND service_id = 2 AND name = 'things' AND path = 'second/things';
+		UPDATE az_resources SET quota_overcommit_reduction_percentage = 100 WHERE id = 1;
+		UPDATE az_resources SET quota_overcommit_reduction_percentage = 100 WHERE id = 10;
+		UPDATE az_resources SET quota_overcommit_reduction_percentage = 100 WHERE id = 2;
+		UPDATE az_resources SET quota_overcommit_reduction_percentage = 100 WHERE id = 3;
+		UPDATE az_resources SET quota_overcommit_reduction_percentage = 100 WHERE id = 8;
+		UPDATE az_resources SET quota_overcommit_reduction_percentage = 100 WHERE id = 9;
+		UPDATE project_az_resources SET quota = 0 WHERE id = 1;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 10;
+		UPDATE project_az_resources SET quota = 10 WHERE id = 11;
+		UPDATE project_az_resources SET quota = 0 WHERE id = 13;
+		UPDATE project_az_resources SET quota = 8 WHERE id = 15;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 16;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 17;
+		UPDATE project_az_resources SET quota = 10 WHERE id = 18;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 0 WHERE id = 20;
+		UPDATE project_az_resources SET quota = 8 WHERE id = 22;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 23;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 24;
+		UPDATE project_az_resources SET quota = 10 WHERE id = 25;
+		UPDATE project_az_resources SET quota = 0 WHERE id = 27;
+		UPDATE project_az_resources SET quota = 250 WHERE id = 3;
+		UPDATE project_az_resources SET quota = 251 WHERE id = 4;
+		UPDATE project_az_resources SET quota = 0 WHERE id = 6;
+		UPDATE project_az_resources SET quota = 8 WHERE id = 8;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 9;
+		UPDATE project_services SET quota_desynced_at = %[1]d WHERE id = 1;
+		UPDATE project_services SET quota_desynced_at = %[2]d WHERE id = 2;
+		UPDATE project_services SET quota_desynced_at = %[1]d WHERE id = 3;
+		UPDATE project_services SET quota_desynced_at = %[2]d WHERE id = 4;
+		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 1;
+		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 2;
+		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 3;
+		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 4;
 		%s
 	`, desyncedAt1.Unix(), desyncedAt2.Unix(), timestampUpdates(true))
 
@@ -1079,9 +1076,9 @@ func Test_ScanCapacityWithCommitments(t *testing.T) {
 
 	scrapedAt1 := s.Clock.Now().Add(-25 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 10 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 260 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 1 AND uuid = '00000000-0000-0000-0000-000000000001' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 10 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 260 WHERE id = 4;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 1;
 		%[2]s
 	`, scrapedAt1.Unix(), timestampUpdates(false))
 
@@ -1095,10 +1092,10 @@ func Test_ScanCapacityWithCommitments(t *testing.T) {
 	scrapedAt1 = s.Clock.Now().Add(-25 * time.Second)
 	scrapedAt2 := s.Clock.Now().Add(-10 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 110 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 360 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 2 AND uuid = '00000000-0000-0000-0000-000000000002' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'pending', updated_at = %[2]d WHERE id = 3 AND uuid = '00000000-0000-0000-0000-000000000003' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 110 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 360 WHERE id = 4;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 2;
+		UPDATE project_commitments SET status = 'pending', updated_at = %[2]d WHERE id = 3;
 		%[3]s
 	`, scrapedAt1.Unix(), scrapedAt2.Unix(), timestampUpdates(false))
 
@@ -1113,12 +1110,12 @@ func Test_ScanCapacityWithCommitments(t *testing.T) {
 
 	scrapedAt2 = s.Clock.Now().Add(-10 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 0 WHERE id = 22 AND project_id = 2 AND az_resource_id = 8;
-		UPDATE project_az_resources SET quota = 20 WHERE id = 23 AND project_id = 2 AND az_resource_id = 9;
-		UPDATE project_az_resources SET quota = 21 WHERE id = 25 AND project_id = 2 AND az_resource_id = 11;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 4 AND uuid = '00000000-0000-0000-0000-000000000004' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 5 AND uuid = '00000000-0000-0000-0000-000000000005' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'pending', updated_at = %[1]d WHERE id = 6 AND uuid = '00000000-0000-0000-0000-000000000006' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 0 WHERE id = 22;
+		UPDATE project_az_resources SET quota = 20 WHERE id = 23;
+		UPDATE project_az_resources SET quota = 21 WHERE id = 25;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 4;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 5;
+		UPDATE project_commitments SET status = 'pending', updated_at = %[1]d WHERE id = 6;
 		%[2]s
 	`, scrapedAt2.Unix(), timestampUpdates(false))
 
@@ -1131,10 +1128,10 @@ func Test_ScanCapacityWithCommitments(t *testing.T) {
 
 	scrapedAt1 = s.Clock.Now().Add(-25 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 300 WHERE id = 3 AND project_id = 1 AND az_resource_id = 3;
-		UPDATE project_az_resources SET quota = 410 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		UPDATE project_commitments SET status = 'pending', updated_at = %[1]d WHERE id = 7 AND uuid = '00000000-0000-0000-0000-000000000007' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 8 AND uuid = '00000000-0000-0000-0000-000000000008' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 300 WHERE id = 3;
+		UPDATE project_az_resources SET quota = 410 WHERE id = 4;
+		UPDATE project_commitments SET status = 'pending', updated_at = %[1]d WHERE id = 7;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 8;
 		%[2]s
 	`, scrapedAt1.Unix(), timestampUpdates(false))
 
@@ -1148,11 +1145,11 @@ func Test_ScanCapacityWithCommitments(t *testing.T) {
 
 	scrapedAt2 = s.Clock.Now().Add(-10 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 22 WHERE id = 10 AND project_id = 1 AND az_resource_id = 10;
-		UPDATE project_az_resources SET quota = 23 WHERE id = 11 AND project_id = 1 AND az_resource_id = 11;
-		UPDATE project_az_resources SET quota = 0 WHERE id = 8 AND project_id = 1 AND az_resource_id = 8;
-		UPDATE project_commitments SET status = 'pending', updated_at = %[1]d WHERE id = 10 AND uuid = '00000000-0000-0000-0000-000000000010' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 9 AND uuid = '00000000-0000-0000-0000-000000000009' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 22 WHERE id = 10;
+		UPDATE project_az_resources SET quota = 23 WHERE id = 11;
+		UPDATE project_az_resources SET quota = 0 WHERE id = 8;
+		UPDATE project_commitments SET status = 'pending', updated_at = %[1]d WHERE id = 10;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 9;
 		%[2]s
 	`, scrapedAt2.Unix(), timestampUpdates(false))
 
@@ -1162,13 +1159,13 @@ func Test_ScanCapacityWithCommitments(t *testing.T) {
 
 	scrapedAt2 = s.Clock.Now().Add(-10 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 1 WHERE id = 10 AND project_id = 1 AND az_resource_id = 10;
-		UPDATE project_az_resources SET quota = 10 WHERE id = 11 AND project_id = 1 AND az_resource_id = 11;
-		UPDATE project_az_resources SET quota = 2 WHERE id = 24 AND project_id = 2 AND az_resource_id = 10;
-		UPDATE project_az_resources SET quota = 22 WHERE id = 25 AND project_id = 2 AND az_resource_id = 11;
-		UPDATE project_az_resources SET quota = 8 WHERE id = 8 AND project_id = 1 AND az_resource_id = 8;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 10 AND uuid = '00000000-0000-0000-0000-000000000010' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'expired', updated_at = %[1]d WHERE id = 9 AND uuid = '00000000-0000-0000-0000-000000000009' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 10;
+		UPDATE project_az_resources SET quota = 10 WHERE id = 11;
+		UPDATE project_az_resources SET quota = 2 WHERE id = 24;
+		UPDATE project_az_resources SET quota = 22 WHERE id = 25;
+		UPDATE project_az_resources SET quota = 8 WHERE id = 8;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 10;
+		UPDATE project_commitments SET status = 'expired', updated_at = %[1]d WHERE id = 9;
 		%[2]s
 	`, scrapedAt2.Unix(), timestampUpdates(false))
 
@@ -1211,20 +1208,20 @@ func Test_ScanCapacityWithCommitments(t *testing.T) {
 	scrapedAt1 = s.Clock.Now().Add(-25 * time.Second)
 	scrapedAt2 = s.Clock.Now().Add(-10 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 1 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 7 WHERE id = 22 AND project_id = 2 AND az_resource_id = 8;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 23 AND project_id = 2 AND az_resource_id = 9;
-		UPDATE project_az_resources SET quota = 10 WHERE id = 25 AND project_id = 2 AND az_resource_id = 11;
-		UPDATE project_az_resources SET quota = 250 WHERE id = 3 AND project_id = 1 AND az_resource_id = 3;
-		UPDATE project_az_resources SET quota = 251 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		UPDATE project_commitments SET status = 'expired', updated_at = %[1]d WHERE id = 1 AND uuid = '00000000-0000-0000-0000-000000000001' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'expired', updated_at = %[1]d WHERE id = 2 AND uuid = '00000000-0000-0000-0000-000000000002' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'expired', updated_at = %[2]d WHERE id = 3 AND uuid = '00000000-0000-0000-0000-000000000003' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'expired', updated_at = %[2]d WHERE id = 4 AND uuid = '00000000-0000-0000-0000-000000000004' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'expired', updated_at = %[2]d WHERE id = 5 AND uuid = '00000000-0000-0000-0000-000000000005' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'expired', updated_at = %[2]d WHERE id = 6 AND uuid = '00000000-0000-0000-0000-000000000006' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'expired', updated_at = %[1]d WHERE id = 7 AND uuid = '00000000-0000-0000-0000-000000000007' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'expired', updated_at = %[1]d WHERE id = 8 AND uuid = '00000000-0000-0000-0000-000000000008' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 7 WHERE id = 22;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 23;
+		UPDATE project_az_resources SET quota = 10 WHERE id = 25;
+		UPDATE project_az_resources SET quota = 250 WHERE id = 3;
+		UPDATE project_az_resources SET quota = 251 WHERE id = 4;
+		UPDATE project_commitments SET status = 'expired', updated_at = %[1]d WHERE id = 1;
+		UPDATE project_commitments SET status = 'expired', updated_at = %[1]d WHERE id = 2;
+		UPDATE project_commitments SET status = 'expired', updated_at = %[2]d WHERE id = 3;
+		UPDATE project_commitments SET status = 'expired', updated_at = %[2]d WHERE id = 4;
+		UPDATE project_commitments SET status = 'expired', updated_at = %[2]d WHERE id = 5;
+		UPDATE project_commitments SET status = 'expired', updated_at = %[2]d WHERE id = 6;
+		UPDATE project_commitments SET status = 'expired', updated_at = %[1]d WHERE id = 7;
+		UPDATE project_commitments SET status = 'expired', updated_at = %[1]d WHERE id = 8;
 		%[3]s
 	`, scrapedAt1.Unix(), scrapedAt2.Unix(), timestampUpdates(false))
 
@@ -1244,32 +1241,31 @@ func Test_ScanCapacityWithCommitments(t *testing.T) {
 	scrapedAt1 = s.Clock.Now().Add(-20 * time.Second)
 	scrapedAt2 = s.Clock.Now().Add(-10 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		DELETE FROM az_resources WHERE id = 1 AND resource_id = 1 AND az = 'any' AND path = 'first/capacity/any';
-		DELETE FROM az_resources WHERE id = 2 AND resource_id = 1 AND az = 'az-one' AND path = 'first/capacity/az-one';
-		DELETE FROM az_resources WHERE id = 3 AND resource_id = 1 AND az = 'az-two' AND path = 'first/capacity/az-two';
-		DELETE FROM az_resources WHERE id = 4 AND resource_id = 1 AND az = 'total' AND path = 'first/capacity/total';
-		DELETE FROM az_resources WHERE id = 5 AND resource_id = 1 AND az = 'unknown' AND path = 'first/capacity/unknown';
-		DELETE FROM project_az_resources WHERE id = 1 AND project_id = 1 AND az_resource_id = 1;
-		DELETE FROM project_az_resources WHERE id = 15 AND project_id = 2 AND az_resource_id = 1;
-		DELETE FROM project_az_resources WHERE id = 16 AND project_id = 2 AND az_resource_id = 2;
-		DELETE FROM project_az_resources WHERE id = 17 AND project_id = 2 AND az_resource_id = 3;
-		DELETE FROM project_az_resources WHERE id = 18 AND project_id = 2 AND az_resource_id = 4;
-		DELETE FROM project_az_resources WHERE id = 19 AND project_id = 2 AND az_resource_id = 5;
-		DELETE FROM project_az_resources WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		DELETE FROM project_az_resources WHERE id = 3 AND project_id = 1 AND az_resource_id = 3;
-		DELETE FROM project_az_resources WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		DELETE FROM project_az_resources WHERE id = 5 AND project_id = 1 AND az_resource_id = 5;
-		DELETE FROM project_commitments WHERE id = 1 AND uuid = '00000000-0000-0000-0000-000000000001' AND transfer_token = NULL;
-		DELETE FROM project_commitments WHERE id = 2 AND uuid = '00000000-0000-0000-0000-000000000002' AND transfer_token = NULL;
-		DELETE FROM project_commitments WHERE id = 7 AND uuid = '00000000-0000-0000-0000-000000000007' AND transfer_token = NULL;
-		DELETE FROM project_commitments WHERE id = 8 AND uuid = '00000000-0000-0000-0000-000000000008' AND transfer_token = NULL;
-		DELETE FROM project_resources WHERE id = 1 AND project_id = 1 AND resource_id = 1;
-		DELETE FROM project_resources WHERE id = 5 AND project_id = 2 AND resource_id = 1;
-		DELETE FROM resources WHERE id = 1 AND service_id = 1 AND name = 'capacity' AND path = 'first/capacity';
-		UPDATE resources SET liquid_version = 2 WHERE id = 2 AND service_id = 1 AND name = 'things' AND path = 'first/things';
-		DELETE FROM services WHERE id = 1 AND type = 'first' AND liquid_version = 1;
-		INSERT INTO services (id, type, scraped_at, scrape_duration_secs, serialized_metrics, next_scrape_at, liquid_version, display_name, commitment_handling_needs_project_metadata) VALUES (1, 'first', %[1]d, 5, '{}', %[2]d, 2, 'First', TRUE);
-		UPDATE services SET scraped_at = %[3]d, next_scrape_at = %[4]d WHERE id = 2 AND type = 'second' AND liquid_version = 1;
+		DELETE FROM az_resources WHERE id = 1;
+		DELETE FROM az_resources WHERE id = 2;
+		DELETE FROM az_resources WHERE id = 3;
+		DELETE FROM az_resources WHERE id = 4;
+		DELETE FROM az_resources WHERE id = 5;
+		DELETE FROM project_az_resources WHERE id = 1;
+		DELETE FROM project_az_resources WHERE id = 15;
+		DELETE FROM project_az_resources WHERE id = 16;
+		DELETE FROM project_az_resources WHERE id = 17;
+		DELETE FROM project_az_resources WHERE id = 18;
+		DELETE FROM project_az_resources WHERE id = 19;
+		DELETE FROM project_az_resources WHERE id = 2;
+		DELETE FROM project_az_resources WHERE id = 3;
+		DELETE FROM project_az_resources WHERE id = 4;
+		DELETE FROM project_az_resources WHERE id = 5;
+		DELETE FROM project_commitments WHERE id = 1;
+		DELETE FROM project_commitments WHERE id = 2;
+		DELETE FROM project_commitments WHERE id = 7;
+		DELETE FROM project_commitments WHERE id = 8;
+		DELETE FROM project_resources WHERE id = 1;
+		DELETE FROM project_resources WHERE id = 5;
+		DELETE FROM resources WHERE id = 1;
+		UPDATE resources SET liquid_version = 2 WHERE id = 2;
+		UPDATE services SET scraped_at = %[1]d, next_scrape_at = %[2]d, liquid_version = 2 WHERE id = 1;
+		UPDATE services SET scraped_at = %[3]d, next_scrape_at = %[4]d WHERE id = 2;
 	`,
 		scrapedAt1.Unix(), scrapedAt1.Add(15*time.Minute).Unix(),
 		scrapedAt2.Unix(), scrapedAt2.Add(15*time.Minute).Unix(),
@@ -1335,8 +1331,8 @@ func Test_ScanCapacityWithCommitmentTakeover(t *testing.T) {
 		scrapedAt1 := s.Clock.Now().Add(-25 * time.Second)
 		scrapedAt2 := s.Clock.Now().Add(-10 * time.Second)
 		return strings.TrimSpace(fmt.Sprintf(`
-					UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1 AND type = 'first' AND liquid_version = 1;
-					UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 2 AND type = 'second' AND liquid_version = 1;
+					UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1;
+					UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 2;
 				`,
 			scrapedAt1.Unix(), scrapedAt1.Add(15*time.Minute).Unix(),
 			scrapedAt2.Unix(), scrapedAt2.Add(15*time.Minute).Unix(),
@@ -1382,14 +1378,14 @@ func Test_ScanCapacityWithCommitmentTakeover(t *testing.T) {
 	now := s.Clock.Now().Add(-25 * time.Second)
 	confirmation := now
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 1 WHERE id = 17 AND project_id = 2 AND az_resource_id = 3;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 18 AND project_id = 2 AND az_resource_id = 4;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 1 AND uuid = '00000000-0000-0000-0000-000000000001' AND transfer_token = 'dummyToken-1';
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 2 AND uuid = '00000000-0000-0000-0000-000000000002' AND transfer_token = NULL;
-		UPDATE project_services SET quota_desynced_at = %[1]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET quota_desynced_at = %[1]d WHERE id = 3 AND project_id = 2 AND service_id = 1;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 17;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 18;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 4;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 1;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 2;
+		UPDATE project_services SET quota_desynced_at = %[1]d WHERE id = 1;
+		UPDATE project_services SET quota_desynced_at = %[1]d WHERE id = 3;
 		%[2]s
 	`, now.Unix(), timestampUpdates())
 
@@ -1413,9 +1409,9 @@ func Test_ScanCapacityWithCommitmentTakeover(t *testing.T) {
 	// no change to transfer commitment, other one confirmed
 	now = s.Clock.Now().Add(-25 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 3 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 3 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 3 AND uuid = '00000000-0000-0000-0000-000000000003' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 3 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 3 WHERE id = 4;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 3;
 		%[2]s
 	`, now.Unix(), timestampUpdates())
 
@@ -1435,9 +1431,9 @@ func Test_ScanCapacityWithCommitmentTakeover(t *testing.T) {
 	// no change to transfer commitment, other one confirmed
 	now = s.Clock.Now().Add(-25 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 4 WHERE id = 16 AND project_id = 2 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 5 WHERE id = 18 AND project_id = 2 AND az_resource_id = 4;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 4 AND uuid = '00000000-0000-0000-0000-000000000004' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 4 WHERE id = 16;
+		UPDATE project_az_resources SET quota = 5 WHERE id = 18;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 4;
 		%[2]s
 	`, now.Unix(), timestampUpdates())
 
@@ -1457,13 +1453,12 @@ func Test_ScanCapacityWithCommitmentTakeover(t *testing.T) {
 	// complete takeover, so transfer commitment is marked as superseded - the quota for the taken over commitment is reduced
 	now = s.Clock.Now().Add(-25 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 5 WHERE id = 16 AND project_id = 2 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 6 WHERE id = 18 AND project_id = 2 AND az_resource_id = 4;
-		UPDATE project_az_resources SET quota = 2 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 2 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		DELETE FROM project_commitments WHERE id = 1 AND uuid = '00000000-0000-0000-0000-000000000001' AND transfer_token = 'dummyToken-1';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (1, '00000000-0000-0000-0000-000000000001', 1, 2, 'superseded', 1, '10 days', %[2]d, 'dummy-1', 'dummy-1', %[3]d, %[4]d, %[1]d, '{}', '{"reason": "consume", "related_ids": [5], "related_uuids": ["00000000-0000-0000-0000-000000000005"]}', %[1]d);
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 5 AND uuid = '00000000-0000-0000-0000-000000000005' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 5 WHERE id = 16;
+		UPDATE project_az_resources SET quota = 6 WHERE id = 18;
+		UPDATE project_az_resources SET quota = 2 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 2 WHERE id = 4;
+		UPDATE project_commitments SET status = 'superseded', superseded_at = %[1]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [5], "related_uuids": ["00000000-0000-0000-0000-000000000005"]}', transfer_started_at = NULL, updated_at = %[1]d WHERE id = 1;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 5;
 		%[5]s
 	`, now.Unix(), creation.Unix(), confirmation.Unix(), expiry.Unix(), timestampUpdates())
 
@@ -1505,15 +1500,14 @@ func Test_ScanCapacityWithCommitmentTakeover(t *testing.T) {
 	now = s.Clock.Now().Add(-25 * time.Second)
 	confirmation = now
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 11 WHERE id = 16 AND project_id = 2 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 12 WHERE id = 18 AND project_id = 2 AND az_resource_id = 4;
-		UPDATE project_az_resources SET quota = 3 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 3 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
+		UPDATE project_az_resources SET quota = 11 WHERE id = 16;
+		UPDATE project_az_resources SET quota = 12 WHERE id = 18;
+		UPDATE project_az_resources SET quota = 3 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 3 WHERE id = 4;
 		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, transfer_status, transfer_token, creation_context_json, transfer_started_at, updated_at) VALUES (10, '00000000-0000-0000-0000-000000000010', 1, 2, 'confirmed', 1, '10 days', %[1]d, 'dummy-6', 'dummy-6', %[1]d, %[3]d, 'public', 'dummyToken-4', '{"reason": "split", "related_ids": [9], "related_uuids": ["00000000-0000-0000-0000-000000000009"]}', %[2]d, %[1]d);
-		DELETE FROM project_commitments WHERE id = 6 AND uuid = '00000000-0000-0000-0000-000000000006' AND transfer_token = 'dummyToken-2';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (6, '00000000-0000-0000-0000-000000000006', 1, 2, 'superseded', 7, '10 days', %[2]d, 'dummy-6', 'dummy-6', %[1]d, %[3]d, %[1]d, '{}', '{"reason": "consume", "related_ids": [7], "related_uuids": ["00000000-0000-0000-0000-000000000007"]}', %[1]d);
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 7 AND uuid = '00000000-0000-0000-0000-000000000007' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 8 AND uuid = '00000000-0000-0000-0000-000000000008' AND transfer_token = NULL;
+		UPDATE project_commitments SET status = 'superseded', confirmed_at = %[1]d, superseded_at = %[1]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [7], "related_uuids": ["00000000-0000-0000-0000-000000000007"]}', transfer_started_at = NULL, updated_at = %[1]d WHERE id = 6;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 7;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 8;
 		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (9, '00000000-0000-0000-0000-000000000009', 1, 2, 'superseded', 5, '10 days', %[1]d, 'dummy-6', 'dummy-6', %[1]d, %[3]d, %[1]d, '{"reason": "split", "related_ids": [6], "related_uuids": ["00000000-0000-0000-0000-000000000006"]}', '{"reason": "consume", "related_ids": [8], "related_uuids": ["00000000-0000-0000-0000-000000000008"]}', %[1]d);
 		%[4]s
 	`, now.Unix(), creation.Unix(), expiry.Unix(), timestampUpdates())
@@ -1534,13 +1528,12 @@ func Test_ScanCapacityWithCommitmentTakeover(t *testing.T) {
 	// the takeover to the new commitment shifts the quota's by 1
 	now = s.Clock.Now().Add(-25 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 12 WHERE id = 16 AND project_id = 2 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 13 WHERE id = 18 AND project_id = 2 AND az_resource_id = 4;
-		UPDATE project_az_resources SET quota = 2 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 2 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		DELETE FROM project_commitments WHERE id = 10 AND uuid = '00000000-0000-0000-0000-000000000010' AND transfer_token = 'dummyToken-4';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (10, '00000000-0000-0000-0000-000000000010', 1, 2, 'superseded', 1, '10 days', %[3]d, 'dummy-6', 'dummy-6', %[3]d, %[4]d, %[1]d, '{"reason": "split", "related_ids": [9], "related_uuids": ["00000000-0000-0000-0000-000000000009"]}', '{"reason": "consume", "related_ids": [11], "related_uuids": ["00000000-0000-0000-0000-000000000011"]}', %[1]d);
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 11 AND uuid = '00000000-0000-0000-0000-000000000011' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 12 WHERE id = 16;
+		UPDATE project_az_resources SET quota = 13 WHERE id = 18;
+		UPDATE project_az_resources SET quota = 2 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 2 WHERE id = 4;
+		UPDATE project_commitments SET status = 'superseded', superseded_at = %[1]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [11], "related_uuids": ["00000000-0000-0000-0000-000000000011"]}', transfer_started_at = NULL, updated_at = %[1]d WHERE id = 10;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 11;
 		%[5]s
 	`, now.Unix(), creation.Unix(), confirmation.Unix(), expiry.Unix(), timestampUpdates())
 
@@ -1571,11 +1564,10 @@ func Test_ScanCapacityWithCommitmentTakeover(t *testing.T) {
 
 	now = s.Clock.Now().Add(-25 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 15 WHERE id = 16 AND project_id = 2 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 16 WHERE id = 18 AND project_id = 2 AND az_resource_id = 4;
-		DELETE FROM project_commitments WHERE id = 12 AND uuid = '00000000-0000-0000-0000-000000000012' AND transfer_token = 'dummyToken-5';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (12, '00000000-0000-0000-0000-000000000012', 1, 2, 'superseded', 3, '10 days', %[2]d, 'dummy-12', 'dummy-12', %[4]d, %[1]d, '{}', '{"reason": "consume", "related_ids": [13], "related_uuids": ["00000000-0000-0000-0000-000000000013"]}', %[1]d);
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 13 AND uuid = '00000000-0000-0000-0000-000000000013' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 15 WHERE id = 16;
+		UPDATE project_az_resources SET quota = 16 WHERE id = 18;
+		UPDATE project_commitments SET status = 'superseded', superseded_at = %[1]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [13], "related_uuids": ["00000000-0000-0000-0000-000000000013"]}', transfer_started_at = NULL, updated_at = %[1]d WHERE id = 12;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 13;
 		%[5]s
 	`, now.Unix(), creation.Unix(), confirmation.Unix(), expiry.Unix(), timestampUpdates())
 
@@ -1606,11 +1598,10 @@ func Test_ScanCapacityWithCommitmentTakeover(t *testing.T) {
 
 	now = s.Clock.Now().Add(-25 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 16 WHERE id = 16 AND project_id = 2 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 17 WHERE id = 18 AND project_id = 2 AND az_resource_id = 4;
-		DELETE FROM project_commitments WHERE id = 14 AND uuid = '00000000-0000-0000-0000-000000000014' AND transfer_token = 'dummyToken-6';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (14, '00000000-0000-0000-0000-000000000014', 1, 2, 'superseded', 1, '20 days', %[2]d, 'dummy-14', 'dummy-14', %[1]d, %[4]d, %[1]d, '{}', '{"reason": "consume", "related_ids": [15], "related_uuids": ["00000000-0000-0000-0000-000000000015"]}', %[1]d);
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 15 AND uuid = '00000000-0000-0000-0000-000000000015' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 16 WHERE id = 16;
+		UPDATE project_az_resources SET quota = 17 WHERE id = 18;
+		UPDATE project_commitments SET status = 'superseded', confirmed_at = %[1]d, superseded_at = %[1]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [15], "related_uuids": ["00000000-0000-0000-0000-000000000015"]}', transfer_started_at = NULL, updated_at = %[1]d WHERE id = 14;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 15;
 		%[5]s
 	`, now.Unix(), creation.Unix(), confirmation.Unix(), expiry.Unix(), timestampUpdates())
 
@@ -1672,9 +1663,9 @@ func Test_ScanCapacityWithCommitmentTakeover(t *testing.T) {
 	now = s.Clock.Now().Add(-25 * time.Second)
 	confirmation = now
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 5 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 5 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 16 AND uuid = '00000000-0000-0000-0000-000000000016' AND transfer_token = 'dummyToken-7';
+		UPDATE project_az_resources SET quota = 5 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 5 WHERE id = 4;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 16;
 		%[2]s
 	`, now.Unix(), timestampUpdates())
 
@@ -1688,13 +1679,12 @@ func Test_ScanCapacityWithCommitmentTakeover(t *testing.T) {
 	creation3 := now
 
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 18 WHERE id = 16 AND project_id = 2 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 19 WHERE id = 18 AND project_id = 2 AND az_resource_id = 4;
-		UPDATE project_az_resources SET quota = 3 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 3 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		DELETE FROM project_commitments WHERE id = 16 AND uuid = '00000000-0000-0000-0000-000000000016' AND transfer_token = 'dummyToken-7';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirm_by, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (16, '00000000-0000-0000-0000-000000000016', 1, 2, 'superseded', 3, '10 days', %[2]d, 'dummy-16', 'dummy-16', %[4]d, %[5]d, %[6]d, %[1]d, '{}', '{"reason": "consume", "related_ids": [17], "related_uuids": ["00000000-0000-0000-0000-000000000017"]}', %[1]d);
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 17 AND uuid = '00000000-0000-0000-0000-000000000017' AND transfer_token = 'dummyToken-8';
+		UPDATE project_az_resources SET quota = 18 WHERE id = 16;
+		UPDATE project_az_resources SET quota = 19 WHERE id = 18;
+		UPDATE project_az_resources SET quota = 3 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 3 WHERE id = 4;
+		UPDATE project_commitments SET status = 'superseded', superseded_at = %[1]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [17], "related_uuids": ["00000000-0000-0000-0000-000000000017"]}', transfer_started_at = NULL, updated_at = %[1]d WHERE id = 16;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 17;
 		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirm_by, confirmed_at, expires_at, transfer_status, transfer_token, creation_context_json, transfer_started_at, updated_at) VALUES (19, '00000000-0000-0000-0000-000000000019', 1, 2, 'confirmed', 1, '10 days', %[1]d, 'dummy-16', 'dummy-16', %[4]d, %[5]d, %[6]d, 'public', 'dummyToken-9', '{"reason": "split", "related_ids": [16], "related_uuids": ["00000000-0000-0000-0000-000000000016"]}', %[3]d, %[1]d);
 		%[7]s
 	`, now.Unix(), creation.Unix(), transferStartedAt.Unix(), confirmBy.Unix(), confirmation.Unix(), expiry.Unix(), timestampUpdates())
@@ -1708,15 +1698,14 @@ func Test_ScanCapacityWithCommitmentTakeover(t *testing.T) {
 	creation2 := now
 
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 17 WHERE id = 16 AND project_id = 2 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 18 WHERE id = 18 AND project_id = 2 AND az_resource_id = 4;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 30 AND project_id = 3 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 32 AND project_id = 3 AND az_resource_id = 4;
-		DELETE FROM project_commitments WHERE id = 17 AND uuid = '00000000-0000-0000-0000-000000000017' AND transfer_token = 'dummyToken-8';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirm_by, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (17, '00000000-0000-0000-0000-000000000017', 2, 2, 'superseded', 2, '10 days', %[2]d, 'dummy-17', 'dummy-17', %[4]d, %[5]d, %[6]d, %[1]d, '{}', '{"reason": "consume", "related_ids": [18], "related_uuids": ["00000000-0000-0000-0000-000000000018"]}', %[1]d);
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 18 AND uuid = '00000000-0000-0000-0000-000000000018' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 17 WHERE id = 16;
+		UPDATE project_az_resources SET quota = 18 WHERE id = 18;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 30;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 32;
+		UPDATE project_commitments SET status = 'superseded', superseded_at = %[1]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [18], "related_uuids": ["00000000-0000-0000-0000-000000000018"]}', transfer_started_at = NULL, updated_at = %[1]d WHERE id = 17;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 18;
 		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirm_by, confirmed_at, expires_at, transfer_status, transfer_token, creation_context_json, transfer_started_at, updated_at) VALUES (20, '00000000-0000-0000-0000-000000000020', 2, 2, 'confirmed', 1, '10 days', %[1]d, 'dummy-17', 'dummy-17', %[4]d, %[5]d, %[6]d, 'public', 'dummyToken-10', '{"reason": "split", "related_ids": [17], "related_uuids": ["00000000-0000-0000-0000-000000000017"]}', %[3]d, %[1]d);
-		UPDATE project_services SET quota_desynced_at = %[1]d WHERE id = 5 AND project_id = 3 AND service_id = 1;
+		UPDATE project_services SET quota_desynced_at = %[1]d WHERE id = 5;
 		%[7]s
 	`, now.Unix(), creation.Unix(), transferStartedAt2.Unix(), confirmBy2.Unix(), confirmation2.Unix(), expiry2.Unix(), timestampUpdates())
 
@@ -1743,13 +1732,12 @@ func Test_ScanCapacityWithCommitmentTakeover(t *testing.T) {
 
 	now = s.Clock.Now().Add(-25 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 16 WHERE id = 16 AND project_id = 2 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 17 WHERE id = 18 AND project_id = 2 AND az_resource_id = 4;
-		UPDATE project_az_resources SET quota = 2 WHERE id = 30 AND project_id = 3 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 2 WHERE id = 32 AND project_id = 3 AND az_resource_id = 4;
-		DELETE FROM project_commitments WHERE id = 20 AND uuid = '00000000-0000-0000-0000-000000000020' AND transfer_token = 'dummyToken-10';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirm_by, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (20, '00000000-0000-0000-0000-000000000020', 2, 2, 'superseded', 1, '10 days', %[2]d, 'dummy-17', 'dummy-17', %[4]d, %[5]d, %[6]d, %[1]d, '{"reason": "split", "related_ids": [17], "related_uuids": ["00000000-0000-0000-0000-000000000017"]}', '{"reason": "consume", "related_ids": [21], "related_uuids": ["00000000-0000-0000-0000-000000000021"]}', %[1]d);
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 21 AND uuid = '00000000-0000-0000-0000-000000000021' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 16 WHERE id = 16;
+		UPDATE project_az_resources SET quota = 17 WHERE id = 18;
+		UPDATE project_az_resources SET quota = 2 WHERE id = 30;
+		UPDATE project_az_resources SET quota = 2 WHERE id = 32;
+		UPDATE project_commitments SET status = 'superseded', superseded_at = %[1]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [21], "related_uuids": ["00000000-0000-0000-0000-000000000021"]}', transfer_started_at = NULL, updated_at = %[1]d WHERE id = 20;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 21;
 		%[7]s
 	`, now.Unix(), creation2.Unix(), transferStartedAt2.Unix(), confirmBy2.Unix(), confirmation2.Unix(), expiry2.Unix(), timestampUpdates())
 
@@ -1768,13 +1756,12 @@ func Test_ScanCapacityWithCommitmentTakeover(t *testing.T) {
 
 	now = s.Clock.Now().Add(-25 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 2 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 4 WHERE id = 30 AND project_id = 3 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 4 WHERE id = 32 AND project_id = 3 AND az_resource_id = 4;
-		UPDATE project_az_resources SET quota = 2 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		DELETE FROM project_commitments WHERE id = 19 AND uuid = '00000000-0000-0000-0000-000000000019' AND transfer_token = 'dummyToken-9';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirm_by, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (19, '00000000-0000-0000-0000-000000000019', 1, 2, 'superseded', 1, '10 days', %[2]d, 'dummy-16', 'dummy-16', %[4]d, %[5]d, %[6]d, %[1]d, '{"reason": "split", "related_ids": [16], "related_uuids": ["00000000-0000-0000-0000-000000000016"]}', '{"reason": "consume", "related_ids": [22], "related_uuids": ["00000000-0000-0000-0000-000000000022"]}', %[1]d);
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 22 AND uuid = '00000000-0000-0000-0000-000000000022' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 2 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 4 WHERE id = 30;
+		UPDATE project_az_resources SET quota = 4 WHERE id = 32;
+		UPDATE project_az_resources SET quota = 2 WHERE id = 4;
+		UPDATE project_commitments SET status = 'superseded', superseded_at = %[1]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [22], "related_uuids": ["00000000-0000-0000-0000-000000000022"]}', transfer_started_at = NULL, updated_at = %[1]d WHERE id = 19;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 22;
 		%[7]s
 	`, now.Unix(), creation3.Unix(), transferStartedAt.Unix(), confirmBy.Unix(), confirmation.Unix(), expiry.Unix(), timestampUpdates())
 
@@ -1836,16 +1823,14 @@ func Test_ScanCapacityWithCommitmentTakeover(t *testing.T) {
 
 	now = s.Clock.Now().Add(-25 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 2 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 24 WHERE id = 30 AND project_id = 3 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 24 WHERE id = 32 AND project_id = 3 AND az_resource_id = 4;
-		UPDATE project_az_resources SET quota = 2 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		DELETE FROM project_commitments WHERE id = 23 AND uuid = '00000000-0000-0000-0000-000000000023' AND transfer_token = 'dummyToken-11';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (23, '00000000-0000-0000-0000-000000000023', 1, 2, 'superseded', 19, '10 days', %[2]d, 'dummy-23', 'dummy-23', %[6]d, %[4]d, %[1]d, '{}', '{"reason": "consume", "related_ids": [24], "related_uuids": ["00000000-0000-0000-0000-000000000024"]}', %[1]d);
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 24 AND uuid = '00000000-0000-0000-0000-000000000024' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 25 AND uuid = '00000000-0000-0000-0000-000000000025' AND transfer_token = NULL;
-		DELETE FROM project_commitments WHERE id = 26 AND uuid = '00000000-0000-0000-0000-000000000026' AND transfer_token = 'dummyToken-12';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (26, '00000000-0000-0000-0000-000000000026', 1, 2, 'superseded', 10, '10 days', %[3]d, 'dummy-26', 'dummy-26', %[5]d, %[1]d, '{}', '{"reason": "consume", "related_ids": [25], "related_uuids": ["00000000-0000-0000-0000-000000000025"]}', %[1]d);
+		UPDATE project_az_resources SET quota = 2 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 24 WHERE id = 30;
+		UPDATE project_az_resources SET quota = 24 WHERE id = 32;
+		UPDATE project_az_resources SET quota = 2 WHERE id = 4;
+		UPDATE project_commitments SET status = 'superseded', superseded_at = %[1]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [24], "related_uuids": ["00000000-0000-0000-0000-000000000024"]}', transfer_started_at = NULL, updated_at = %[1]d WHERE id = 23;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 24;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 25;
+		UPDATE project_commitments SET status = 'superseded', superseded_at = %[1]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [25], "related_uuids": ["00000000-0000-0000-0000-000000000025"]}', transfer_started_at = NULL, updated_at = %[1]d WHERE id = 26;
 		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (27, '00000000-0000-0000-0000-000000000027', 1, 2, 'superseded', 15, '10 days', %[1]d, 'dummy-23', 'dummy-23', %[6]d, %[4]d, %[1]d, '{"reason": "split", "related_ids": [23], "related_uuids": ["00000000-0000-0000-0000-000000000023"]}', '{"reason": "consume", "related_ids": [25], "related_uuids": ["00000000-0000-0000-0000-000000000025"]}', %[1]d);
 		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, expires_at, transfer_status, transfer_token, creation_context_json, transfer_started_at, updated_at) VALUES (28, '00000000-0000-0000-0000-000000000028', 1, 2, 'pending', 9, '10 days', %[1]d, 'dummy-26', 'dummy-26', %[5]d, 'public', 'dummyToken-14', '{"reason": "split", "related_ids": [26], "related_uuids": ["00000000-0000-0000-0000-000000000026"]}', %[3]d, %[1]d);
 		%[7]s
@@ -1880,12 +1865,12 @@ func Test_ScanCapacityWithCommitmentTakeover(t *testing.T) {
 	// we expect both commitments to be confirmed, but the first one to be still in transfer (no change)
 	now = s.Clock.Now().Add(-25 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 1 WHERE id = 3 AND project_id = 1 AND az_resource_id = 3;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 31 AND project_id = 3 AND az_resource_id = 3;
-		UPDATE project_az_resources SET quota = 25 WHERE id = 32 AND project_id = 3 AND az_resource_id = 4;
-		UPDATE project_az_resources SET quota = 3 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 29 AND uuid = '00000000-0000-0000-0000-000000000029' AND transfer_token = 'dummyToken-15';
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 30 AND uuid = '00000000-0000-0000-0000-000000000030' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 3;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 31;
+		UPDATE project_az_resources SET quota = 25 WHERE id = 32;
+		UPDATE project_az_resources SET quota = 3 WHERE id = 4;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 29;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 30;
 		%[2]s
 	`, now.Unix(), timestampUpdates())
 }
@@ -1905,8 +1890,8 @@ func TestScanCapacityWithCommitmentsChecksLiquidForCapacity(t *testing.T) {
 		scrapedAt1 := s.Clock.Now().Add(-25 * time.Second)
 		scrapedAt2 := s.Clock.Now().Add(-10 * time.Second)
 		return strings.TrimSpace(fmt.Sprintf(`
-					UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1 AND type = 'first' AND liquid_version = 1;
-					UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 2 AND type = 'second' AND liquid_version = 1;
+					UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1;
+					UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 2;
 				`,
 			scrapedAt1.Unix(), scrapedAt1.Add(15*time.Minute).Unix(),
 			scrapedAt2.Unix(), scrapedAt2.Add(15*time.Minute).Unix(),
@@ -1961,10 +1946,10 @@ func TestScanCapacityWithCommitmentsChecksLiquidForCapacity(t *testing.T) {
 	assert.Equal(t, ccr.ByProject[berlinUUID].ByResource["capacity"].TotalConfirmedBefore, 0)
 	assert.Equal(t, ccr.ByProject[berlinUUID].ByResource["capacity"].TotalConfirmedAfter, 10)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 10 WHERE id = 11 AND project_id = 1 AND az_resource_id = 11;
-		UPDATE project_az_resources SET quota = 10 WHERE id = 9 AND project_id = 1 AND az_resource_id = 9;
+		UPDATE project_az_resources SET quota = 10 WHERE id = 11;
+		UPDATE project_az_resources SET quota = 10 WHERE id = 9;
 		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, creation_context_json, updated_at) VALUES (1, '00000000-0000-0000-0000-000000000001', 1, 9, 'confirmed', 10, '10 days', %[1]d, 'dummy-1', 'dummy-1', %[2]d, %[3]d, '{}', %[2]d);
-		UPDATE project_services SET quota_desynced_at = %[2]d WHERE id = 2 AND project_id = 1 AND service_id = 2;
+		UPDATE project_services SET quota_desynced_at = %[2]d WHERE id = 2;
 		%[4]s
 	`, now.Unix(), now.Add(20*time.Second).Unix(), now.Add(10*24*time.Hour).Unix(), timestampUpdates())
 
@@ -2014,14 +1999,14 @@ func TestScanCapacityWithCommitmentsChecksLiquidForCapacity(t *testing.T) {
 	assert.Equal(t, ccr.ByProject[berlinUUID].ByResource["capacity"].TotalConfirmedAfter, 13)
 
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 13 WHERE id = 11 AND project_id = 1 AND az_resource_id = 11;
-		UPDATE project_az_resources SET quota = 3 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 3 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		UPDATE project_az_resources SET quota = 13 WHERE id = 9 AND project_id = 1 AND az_resource_id = 9;
+		UPDATE project_az_resources SET quota = 13 WHERE id = 11;
+		UPDATE project_az_resources SET quota = 3 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 3 WHERE id = 4;
+		UPDATE project_az_resources SET quota = 13 WHERE id = 9;
 		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, creation_context_json, updated_at) VALUES (2, '00000000-0000-0000-0000-000000000002', 1, 2, 'confirmed', 3, '10 days', %[1]d, 'dummy-2', 'dummy-2', %[2]d, %[4]d, '{}', %[2]d);
 		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, creation_context_json, updated_at) VALUES (3, '00000000-0000-0000-0000-000000000003', 1, 9, 'confirmed', 1, '10 days', %[1]d, 'dummy-3', 'dummy-3', %[3]d, %[4]d, '{}', %[3]d);
 		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, creation_context_json, updated_at) VALUES (4, '00000000-0000-0000-0000-000000000004', 1, 9, 'confirmed', 2, '10 days', %[1]d, 'dummy-4', 'dummy-4', %[3]d, %[4]d, '{}', %[3]d);
-		UPDATE project_services SET quota_desynced_at = %[2]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
+		UPDATE project_services SET quota_desynced_at = %[2]d WHERE id = 1;
 		%[5]s
 	`, now.Unix(), now.Add(5*time.Second).Unix(), now.Add(20*time.Second).Unix(), now.Add(10*24*time.Hour).Unix(), timestampUpdates())
 }
@@ -2056,8 +2041,8 @@ func TestScanCapacityWithMailNotification(t *testing.T) {
 		scrapedAt1 := s.Clock.Now().Add(-25 * time.Second)
 		scrapedAt2 := s.Clock.Now().Add(-10 * time.Second)
 		return strings.TrimSpace(fmt.Sprintf(`
-					UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1 AND type = 'first' AND liquid_version = 1;
-					UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 2 AND type = 'second' AND liquid_version = 1;
+					UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1;
+					UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 2;
 				`,
 			scrapedAt1.Unix(), scrapedAt1.Add(15*time.Minute).Unix(),
 			scrapedAt2.Unix(), scrapedAt2.Add(15*time.Minute).Unix(),
@@ -2098,16 +2083,16 @@ func TestScanCapacityWithMailNotification(t *testing.T) {
 	scrapedAt1 := s.Clock.Now().Add(-25 * time.Second)
 	scrapedAt2 := s.Clock.Now().Add(-10 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 10 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 23 AND project_id = 2 AND az_resource_id = 9;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 25 AND project_id = 2 AND az_resource_id = 11;
-		UPDATE project_az_resources SET quota = 10 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 1 AND uuid = '00000000-0000-0000-0000-000000000001' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[2]d, updated_at = %[2]d WHERE id = 2 AND uuid = '00000000-0000-0000-0000-000000000002' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 10 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 23;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 25;
+		UPDATE project_az_resources SET quota = 10 WHERE id = 4;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 1;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[2]d, updated_at = %[2]d WHERE id = 2;
 		INSERT INTO project_mail_notifications (id, project_id, subject, body, next_submission_at) VALUES (1, 1, 'Your recent commitment confirmations', 'Domain:germany Project:berlin Creator:dummy-1 Amount:10 Duration:10 days Date:1970-01-02 Service:first Resource:capacity AZ:az-one', %[1]d);
 		INSERT INTO project_mail_notifications (id, project_id, subject, body, next_submission_at) VALUES (2, 2, 'Your recent commitment confirmations', 'Domain:germany Project:dresden Creator:dummy-2 Amount:1 Duration:2 days Date:1970-01-02 Service:service Resource:resource AZ:az-one', %[2]d);
-		UPDATE project_services SET quota_desynced_at = %[1]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET quota_desynced_at = %[2]d WHERE id = 4 AND project_id = 2 AND service_id = 2;
+		UPDATE project_services SET quota_desynced_at = %[1]d WHERE id = 1;
+		UPDATE project_services SET quota_desynced_at = %[2]d WHERE id = 4;
 		%[3]s
 	`, scrapedAt1.Unix(), scrapedAt2.Unix(), timestampUpdates())
 	events := s.Auditor.RecordedEvents()
@@ -2140,11 +2125,11 @@ func TestScanCapacityWithMailNotification(t *testing.T) {
 
 	scrapedAt2 = s.Clock.Now().Add(-10 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 2 WHERE id = 23 AND project_id = 2 AND az_resource_id = 9;
-		UPDATE project_az_resources SET quota = 2 WHERE id = 25 AND project_id = 2 AND az_resource_id = 11;
-		UPDATE project_commitments SET status = 'expired', updated_at = %[1]d WHERE id = 2 AND uuid = '00000000-0000-0000-0000-000000000002' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 3 AND uuid = '00000000-0000-0000-0000-000000000003' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 4 AND uuid = '00000000-0000-0000-0000-000000000004' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 2 WHERE id = 23;
+		UPDATE project_az_resources SET quota = 2 WHERE id = 25;
+		UPDATE project_commitments SET status = 'expired', updated_at = %[1]d WHERE id = 2;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 3;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 4;
 		INSERT INTO project_mail_notifications (id, project_id, subject, body, next_submission_at) VALUES (3, 2, 'Your recent commitment confirmations', 'Domain:germany Project:dresden Creator:dummy-3 Amount:1 Duration:10 days Date:1970-01-03 Service:service Resource:resource AZ:az-one Creator:dummy-4 Amount:1 Duration:10 days Date:1970-01-03 Service:service Resource:resource AZ:az-one', %[1]d);
 		%[2]s
 	`, scrapedAt2.Unix(), timestampUpdates())
@@ -2179,14 +2164,13 @@ func TestScanCapacityWithMailNotification(t *testing.T) {
 
 	scrapedAt2 = s.Clock.Now().Add(-10 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 1 WHERE id = 11 AND project_id = 1 AND az_resource_id = 11;
-		UPDATE project_az_resources SET quota = 1 WHERE id = 9 AND project_id = 1 AND az_resource_id = 9;
-		DELETE FROM project_commitments WHERE id = 5 AND uuid = '00000000-0000-0000-0000-000000000005' AND transfer_token = 'dummyToken-1';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, notify_on_confirm, creation_context_json, supersede_context_json, updated_at) VALUES (5, '00000000-0000-0000-0000-000000000005', 2, 9, 'superseded', 1, '10 days', %[2]d, 'dummy-5', 'dummy-5', %[1]d, %[3]d, %[1]d, TRUE, '{}', '{"reason": "consume", "related_ids": [6], "related_uuids": ["00000000-0000-0000-0000-000000000006"]}', %[1]d);
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 6 AND uuid = '00000000-0000-0000-0000-000000000006' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 11;
+		UPDATE project_az_resources SET quota = 1 WHERE id = 9;
+		UPDATE project_commitments SET status = 'superseded', confirmed_at = %[1]d, superseded_at = %[1]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [6], "related_uuids": ["00000000-0000-0000-0000-000000000006"]}', transfer_started_at = NULL, updated_at = %[1]d WHERE id = 5;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 6;
 		INSERT INTO project_mail_notifications (id, project_id, subject, body, next_submission_at) VALUES (4, 2, 'Your recent commitment transfers', 'Domain:germany Project:dresden Creator:dummy-5 Amount:1 Duration:10 days Date:1970-01-04 Service:service Resource:resource AZ:az-one Leftover:0', %[1]d);
 		INSERT INTO project_mail_notifications (id, project_id, subject, body, next_submission_at) VALUES (5, 1, 'Your recent commitment confirmations', 'Domain:germany Project:berlin Creator:dummy-6 Amount:1 Duration:10 days Date:1970-01-04 Service:service Resource:resource AZ:az-one', %[1]d);
-		UPDATE project_services SET quota_desynced_at = %[1]d WHERE id = 2 AND project_id = 1 AND service_id = 2;
+		UPDATE project_services SET quota_desynced_at = %[1]d WHERE id = 2;
 		%[4]s
 	`, scrapedAt2.Unix(), c5.CreatedAt.Unix(), c5.ExpiresAt.Unix(), timestampUpdates())
 	events = s.Auditor.RecordedEvents()
@@ -2222,13 +2206,12 @@ func TestScanCapacityWithMailNotification(t *testing.T) {
 
 	scrapedAt2 = s.Clock.Now().Add(-10 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 2 WHERE id = 11 AND project_id = 1 AND az_resource_id = 11;
-		UPDATE project_az_resources SET quota = 11 WHERE id = 23 AND project_id = 2 AND az_resource_id = 9;
-		UPDATE project_az_resources SET quota = 11 WHERE id = 25 AND project_id = 2 AND az_resource_id = 11;
-		UPDATE project_az_resources SET quota = 2 WHERE id = 9 AND project_id = 1 AND az_resource_id = 9;
-		DELETE FROM project_commitments WHERE id = 7 AND uuid = '00000000-0000-0000-0000-000000000007' AND transfer_token = 'dummyToken-2';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (7, '00000000-0000-0000-0000-000000000007', 2, 9, 'superseded', 10, '10 days', %[2]d, 'dummy-7', 'dummy-7', %[1]d, %[3]d, %[1]d, '{}', '{"reason": "consume", "related_ids": [8], "related_uuids": ["00000000-0000-0000-0000-000000000008"]}', %[1]d);
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 8 AND uuid = '00000000-0000-0000-0000-000000000008' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 2 WHERE id = 11;
+		UPDATE project_az_resources SET quota = 11 WHERE id = 23;
+		UPDATE project_az_resources SET quota = 11 WHERE id = 25;
+		UPDATE project_az_resources SET quota = 2 WHERE id = 9;
+		UPDATE project_commitments SET status = 'superseded', confirmed_at = %[1]d, superseded_at = %[1]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [8], "related_uuids": ["00000000-0000-0000-0000-000000000008"]}', transfer_started_at = NULL, updated_at = %[1]d WHERE id = 7;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 8;
 		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, transfer_status, transfer_token, creation_context_json, transfer_started_at, updated_at) VALUES (9, '00000000-0000-0000-0000-000000000009', 2, 9, 'confirmed', 9, '10 days', %[1]d, 'dummy-7', 'dummy-7', %[1]d, %[3]d, 'public', 'dummyToken-3', '{"reason": "split", "related_ids": [7], "related_uuids": ["00000000-0000-0000-0000-000000000007"]}', %[2]d, %[1]d);
 		INSERT INTO project_mail_notifications (id, project_id, subject, body, next_submission_at) VALUES (6, 2, 'Your recent commitment transfers', 'Domain:germany Project:dresden Creator:dummy-7 Amount:10 Duration:10 days Date:1970-01-05 Service:service Resource:resource AZ:az-one Leftover:9', %[1]d);
 		INSERT INTO project_mail_notifications (id, project_id, subject, body, next_submission_at) VALUES (7, 1, 'Your recent commitment confirmations', 'Domain:germany Project:berlin Creator:dummy-8 Amount:1 Duration:10 days Date:1970-01-05 Service:service Resource:resource AZ:az-one', %[1]d);
@@ -2260,18 +2243,17 @@ func TestScanCapacityWithMailNotification(t *testing.T) {
 	prevScrapedAt2 := scrapedAt2
 	scrapedAt2 = s.Clock.Now().Add(-10 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 5 WHERE id = 11 AND project_id = 1 AND az_resource_id = 11;
-		UPDATE project_az_resources SET quota = 8 WHERE id = 23 AND project_id = 2 AND az_resource_id = 9;
-		UPDATE project_az_resources SET quota = 8 WHERE id = 25 AND project_id = 2 AND az_resource_id = 11;
-		UPDATE project_az_resources SET quota = 5 WHERE id = 9 AND project_id = 1 AND az_resource_id = 9;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 10 AND uuid = '00000000-0000-0000-0000-000000000010' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 11 AND uuid = '00000000-0000-0000-0000-000000000011' AND transfer_token = NULL;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 12 AND uuid = '00000000-0000-0000-0000-000000000012' AND transfer_token = NULL;
+		UPDATE project_az_resources SET quota = 5 WHERE id = 11;
+		UPDATE project_az_resources SET quota = 8 WHERE id = 23;
+		UPDATE project_az_resources SET quota = 8 WHERE id = 25;
+		UPDATE project_az_resources SET quota = 5 WHERE id = 9;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 10;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 11;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 12;
 		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (13, '00000000-0000-0000-0000-000000000013', 2, 9, 'superseded', 8, '10 days', %[1]d, 'dummy-7', 'dummy-7', %[2]d, %[4]d, %[1]d, '{"reason": "split", "related_ids": [9], "related_uuids": ["00000000-0000-0000-0000-000000000009"]}', '{"reason": "consume", "related_ids": [11], "related_uuids": ["00000000-0000-0000-0000-000000000011"]}', %[1]d);
 		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (14, '00000000-0000-0000-0000-000000000014', 2, 9, 'superseded', 7, '10 days', %[1]d, 'dummy-7', 'dummy-7', %[2]d, %[4]d, %[1]d, '{"reason": "split", "related_ids": [13], "related_uuids": ["00000000-0000-0000-0000-000000000013"]}', '{"reason": "consume", "related_ids": [12], "related_uuids": ["00000000-0000-0000-0000-000000000012"]}', %[1]d);
 		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, transfer_status, transfer_token, creation_context_json, transfer_started_at, updated_at) VALUES (15, '00000000-0000-0000-0000-000000000015', 2, 9, 'confirmed', 6, '10 days', %[1]d, 'dummy-7', 'dummy-7', %[2]d, %[4]d, 'public', 'dummyToken-6', '{"reason": "split", "related_ids": [14], "related_uuids": ["00000000-0000-0000-0000-000000000014"]}', %[3]d, %[1]d);
-		DELETE FROM project_commitments WHERE id = 9 AND uuid = '00000000-0000-0000-0000-000000000009' AND transfer_token = 'dummyToken-3';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (9, '00000000-0000-0000-0000-000000000009', 2, 9, 'superseded', 9, '10 days', %[2]d, 'dummy-7', 'dummy-7', %[2]d, %[4]d, %[1]d, '{"reason": "split", "related_ids": [7], "related_uuids": ["00000000-0000-0000-0000-000000000007"]}', '{"reason": "consume", "related_ids": [10], "related_uuids": ["00000000-0000-0000-0000-000000000010"]}', %[1]d);
+		UPDATE project_commitments SET status = 'superseded', superseded_at = %[1]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [10], "related_uuids": ["00000000-0000-0000-0000-000000000010"]}', transfer_started_at = NULL, updated_at = %[1]d WHERE id = 9;
 		INSERT INTO project_mail_notifications (id, project_id, subject, body, next_submission_at) VALUES (8, 2, 'Your recent commitment transfers', 'Domain:germany Project:dresden Creator:dummy-7 Amount:9 Duration:10 days Date:1970-01-06 Service:service Resource:resource AZ:az-one Leftover:6', %[1]d);
 		%[5]s
 	`, scrapedAt2.Unix(), prevScrapedAt2.Unix(), c7.CreatedAt.Unix(), c7.ExpiresAt.Unix(), timestampUpdates())
@@ -2329,8 +2311,8 @@ func TestCommitmentConfirmationTakesOverMultipleSmallCommitments(t *testing.T) {
 		scrapedAt1 := s.Clock.Now().Add(-25 * time.Second)
 		scrapedAt2 := s.Clock.Now().Add(-10 * time.Second)
 		return strings.TrimSpace(fmt.Sprintf(`
-					UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1 AND type = 'first' AND liquid_version = 1;
-					UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 2 AND type = 'second' AND liquid_version = 1;
+					UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 1;
+					UPDATE services SET scraped_at = %d, next_scrape_at = %d WHERE id = 2;
 				`,
 			scrapedAt1.Unix(), scrapedAt1.Add(15*time.Minute).Unix(),
 			scrapedAt2.Unix(), scrapedAt2.Add(15*time.Minute).Unix(),
@@ -2377,12 +2359,12 @@ func TestCommitmentConfirmationTakesOverMultipleSmallCommitments(t *testing.T) {
 	// all three commitments get confirmed
 	confirmedAt1 := s.Clock.Now().Add(-25 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 6 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 6 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 1 AND uuid = '00000000-0000-0000-0000-000000000001' AND transfer_token = 'dummyToken-1';
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 2 AND uuid = '00000000-0000-0000-0000-000000000002' AND transfer_token = 'dummyToken-2';
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 3 AND uuid = '00000000-0000-0000-0000-000000000003' AND transfer_token = 'dummyToken-3';
-		UPDATE project_services SET quota_desynced_at = %[1]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
+		UPDATE project_az_resources SET quota = 6 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 6 WHERE id = 4;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 1;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 2;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[1]d, updated_at = %[1]d WHERE id = 3;
+		UPDATE project_services SET quota_desynced_at = %[1]d WHERE id = 1;
 		%[2]s
 	`, confirmedAt1.Unix(), timestampUpdates())
 
@@ -2401,18 +2383,15 @@ func TestCommitmentConfirmationTakesOverMultipleSmallCommitments(t *testing.T) {
 
 	confirmedAt2 := s.Clock.Now().Add(-25 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 0 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 40 WHERE id = 30 AND project_id = 3 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 40 WHERE id = 32 AND project_id = 3 AND az_resource_id = 4;
-		UPDATE project_az_resources SET quota = 0 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		DELETE FROM project_commitments WHERE id = 1 AND uuid = '00000000-0000-0000-0000-000000000001' AND transfer_token = 'dummyToken-1';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (1, '00000000-0000-0000-0000-000000000001', 1, 2, 'superseded', 3, '10 days', %[1]d, 'dummy-1', 'dummy-1', %[7]d, %[4]d, %[8]d, '{}', '{"reason": "consume", "related_ids": [4], "related_uuids": ["00000000-0000-0000-0000-000000000004"]}', %[8]d);
-		DELETE FROM project_commitments WHERE id = 2 AND uuid = '00000000-0000-0000-0000-000000000002' AND transfer_token = 'dummyToken-2';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (2, '00000000-0000-0000-0000-000000000002', 1, 2, 'superseded', 2, '10 days', %[2]d, 'dummy-2', 'dummy-2', %[7]d, %[5]d, %[8]d, '{}', '{"reason": "consume", "related_ids": [4], "related_uuids": ["00000000-0000-0000-0000-000000000004"]}', %[8]d);
-		DELETE FROM project_commitments WHERE id = 3 AND uuid = '00000000-0000-0000-0000-000000000003' AND transfer_token = 'dummyToken-3';
-		INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, superseded_at, creation_context_json, supersede_context_json, updated_at) VALUES (3, '00000000-0000-0000-0000-000000000003', 1, 2, 'superseded', 1, '10 days', %[3]d, 'dummy-3', 'dummy-3', %[7]d, %[6]d, %[8]d, '{}', '{"reason": "consume", "related_ids": [4], "related_uuids": ["00000000-0000-0000-0000-000000000004"]}', %[8]d);
-		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[8]d, updated_at = %[8]d WHERE id = 4 AND uuid = '00000000-0000-0000-0000-000000000004' AND transfer_token = NULL;
-		UPDATE project_services SET quota_desynced_at = %[8]d WHERE id = 5 AND project_id = 3 AND service_id = 1;
+		UPDATE project_az_resources SET quota = 0 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 40 WHERE id = 30;
+		UPDATE project_az_resources SET quota = 40 WHERE id = 32;
+		UPDATE project_az_resources SET quota = 0 WHERE id = 4;
+		UPDATE project_commitments SET status = 'superseded', superseded_at = %[8]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [4], "related_uuids": ["00000000-0000-0000-0000-000000000004"]}', transfer_started_at = NULL, updated_at = %[8]d WHERE id = 1;
+		UPDATE project_commitments SET status = 'superseded', superseded_at = %[8]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [4], "related_uuids": ["00000000-0000-0000-0000-000000000004"]}', transfer_started_at = NULL, updated_at = %[8]d WHERE id = 2;
+		UPDATE project_commitments SET status = 'superseded', superseded_at = %[8]d, transfer_status = '', transfer_token = NULL, supersede_context_json = '{"reason": "consume", "related_ids": [4], "related_uuids": ["00000000-0000-0000-0000-000000000004"]}', transfer_started_at = NULL, updated_at = %[8]d WHERE id = 3;
+		UPDATE project_commitments SET status = 'confirmed', confirmed_at = %[8]d, updated_at = %[8]d WHERE id = 4;
+		UPDATE project_services SET quota_desynced_at = %[8]d WHERE id = 5;
 		%[9]s
 	`, createdAt[0].Unix(), createdAt[1].Unix(), createdAt[2].Unix(), expiresAt[0].Unix(), expiresAt[1].Unix(), expiresAt[2].Unix(), confirmedAt1.Unix(), confirmedAt2.Unix(), timestampUpdates())
 }
@@ -2508,10 +2487,10 @@ func Test_ScanCapacityWithAutogrowQuota(t *testing.T) {
 
 	scrapedAt := s.Clock.Now().Add(-5 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE az_resources SET raw_capacity = 100, usage = 15, last_nonzero_raw_capacity = 100, quota_overcommit_reduction_percentage = 100 WHERE id = 1 AND resource_id = 1 AND az = 'any' AND path = 'shared/things/any';
-		UPDATE az_resources SET raw_capacity = 100, usage = 15 WHERE id = 2 AND resource_id = 1 AND az = 'total' AND path = 'shared/things/total';
-		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 1 AND service_id = 1 AND name = 'things' AND path = 'shared/things';
-		UPDATE services SET scraped_at = %[1]d, scrape_duration_secs = 5, serialized_metrics = '{}', next_scrape_at = %[2]d WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
+		UPDATE az_resources SET raw_capacity = 100, usage = 15, last_nonzero_raw_capacity = 100, quota_overcommit_reduction_percentage = 100 WHERE id = 1;
+		UPDATE az_resources SET raw_capacity = 100, usage = 15 WHERE id = 2;
+		UPDATE resources SET acpq_duration_secs = 5 WHERE id = 1;
+		UPDATE services SET scraped_at = %[1]d, scrape_duration_secs = 5, serialized_metrics = '{}', next_scrape_at = %[2]d WHERE id = 1;
 	`, scrapedAt.Unix(), scrapedAt.Add(15*time.Minute).Unix())
 
 	// Step 2: project scrape
@@ -2535,9 +2514,9 @@ func Test_ScanCapacityWithAutogrowQuota(t *testing.T) {
 		INSERT INTO project_resources (id, project_id, resource_id) VALUES (1, 1, 1);
 		INSERT INTO project_resources (id, project_id, resource_id) VALUES (2, 2, 1);
 		INSERT INTO project_resources (id, project_id, resource_id) VALUES (3, 3, 1);
-		UPDATE project_services SET scraped_at = %[1]d, stale = FALSE, scrape_duration_secs = 5, serialized_metrics = '{}', checked_at = %[1]d, next_scrape_at = %[4]d, quota_desynced_at = %[1]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET scraped_at = %[2]d, stale = FALSE, scrape_duration_secs = 5, serialized_metrics = '{}', checked_at = %[2]d, next_scrape_at = %[5]d, quota_desynced_at = %[2]d WHERE id = 2 AND project_id = 2 AND service_id = 1;
-		UPDATE project_services SET scraped_at = %[3]d, stale = FALSE, scrape_duration_secs = 5, serialized_metrics = '{}', checked_at = %[3]d, next_scrape_at = %[6]d, quota_desynced_at = %[3]d WHERE id = 3 AND project_id = 3 AND service_id = 1;
+		UPDATE project_services SET scraped_at = %[1]d, stale = FALSE, scrape_duration_secs = 5, serialized_metrics = '{}', checked_at = %[1]d, next_scrape_at = %[4]d, quota_desynced_at = %[1]d WHERE id = 1;
+		UPDATE project_services SET scraped_at = %[2]d, stale = FALSE, scrape_duration_secs = 5, serialized_metrics = '{}', checked_at = %[2]d, next_scrape_at = %[5]d, quota_desynced_at = %[2]d WHERE id = 2;
+		UPDATE project_services SET scraped_at = %[3]d, stale = FALSE, scrape_duration_secs = 5, serialized_metrics = '{}', checked_at = %[3]d, next_scrape_at = %[6]d, quota_desynced_at = %[3]d WHERE id = 3;
 	`,
 		scrapedAt1.Unix(), scrapedAt2.Unix(), scrapedAt3.Unix(),
 		scrapedAt1.Add(collector.ScrapeInterval).Unix(),
@@ -2559,12 +2538,12 @@ func Test_ScanCapacityWithAutogrowQuota(t *testing.T) {
 
 	acpqTime := s.Clock.Now().Add(-5 * time.Second)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET quota = 20 WHERE id = 1 AND project_id = 1 AND az_resource_id = 1;
-		UPDATE project_az_resources SET quota = 20 WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 10 WHERE id = 3 AND project_id = 2 AND az_resource_id = 1;
-		UPDATE project_az_resources SET quota = 10 WHERE id = 4 AND project_id = 2 AND az_resource_id = 2;
-		UPDATE project_az_resources SET quota = 10 WHERE id = 5 AND project_id = 3 AND az_resource_id = 1;
-		UPDATE project_az_resources SET quota = 10 WHERE id = 6 AND project_id = 3 AND az_resource_id = 2;
-		UPDATE services SET scraped_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1 AND type = 'shared' AND liquid_version = 1;
+		UPDATE project_az_resources SET quota = 20 WHERE id = 1;
+		UPDATE project_az_resources SET quota = 20 WHERE id = 2;
+		UPDATE project_az_resources SET quota = 10 WHERE id = 3;
+		UPDATE project_az_resources SET quota = 10 WHERE id = 4;
+		UPDATE project_az_resources SET quota = 10 WHERE id = 5;
+		UPDATE project_az_resources SET quota = 10 WHERE id = 6;
+		UPDATE services SET scraped_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1;
 	`, acpqTime.Unix(), acpqTime.Add(15*time.Minute).Unix())
 }

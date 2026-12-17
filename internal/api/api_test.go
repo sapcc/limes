@@ -1089,7 +1089,7 @@ func Test_PutMaxQuotaOnProject(t *testing.T) {
 			ExpectStatus: http.StatusAccepted,
 		}.Check(t, s.Handler)
 		tr.DBChanges().AssertEqualf(`
-			UPDATE project_resources SET max_quota_from_outside_admin = %d WHERE id = 2 AND project_id = 1 AND resource_id = 2;
+			UPDATE project_resources SET max_quota_from_outside_admin = %d WHERE id = 2;
 		`, value)
 	}
 
@@ -1104,7 +1104,7 @@ func Test_PutMaxQuotaOnProject(t *testing.T) {
 		ExpectStatus: http.StatusAccepted,
 	}.Check(t, s.Handler)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_resources SET max_quota_from_outside_admin = NULL WHERE id = 2 AND project_id = 1 AND resource_id = 2;
+		UPDATE project_resources SET max_quota_from_outside_admin = NULL WHERE id = 2;
 	`)
 
 	// happy case: set value with unit conversion
@@ -1115,7 +1115,7 @@ func Test_PutMaxQuotaOnProject(t *testing.T) {
 		ExpectStatus: http.StatusAccepted,
 	}.Check(t, s.Handler)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_resources SET max_quota_from_outside_admin = 10240 WHERE id = 1 AND project_id = 1 AND resource_id = 1;
+		UPDATE project_resources SET max_quota_from_outside_admin = 10240 WHERE id = 1;
 	`)
 
 	s.TokenValidator.Enforcer.AllowEditMaxQuota = false
@@ -1217,7 +1217,7 @@ func Test_PutQuotaAutogrowth(t *testing.T) {
 			ExpectStatus: http.StatusAccepted,
 		}.Check(t, s.Handler)
 	}
-	tr.DBChanges().AssertEqualf(`UPDATE project_resources SET forbid_autogrowth = TRUE WHERE id = 2 AND project_id = 1 AND resource_id = 2;`)
+	tr.DBChanges().AssertEqualf(`UPDATE project_resources SET forbid_autogrowth = TRUE WHERE id = 2;`)
 
 	// happy case: disable autogrowth
 	oldassert.HTTPRequest{
@@ -1226,7 +1226,7 @@ func Test_PutQuotaAutogrowth(t *testing.T) {
 		Body:         makeRequest("shared", oldassert.JSONObject{"name": "things", "forbid_autogrowth": false}),
 		ExpectStatus: http.StatusAccepted,
 	}.Check(t, s.Handler)
-	tr.DBChanges().AssertEqualf(`UPDATE project_resources SET forbid_autogrowth = FALSE WHERE id = 2 AND project_id = 1 AND resource_id = 2;`)
+	tr.DBChanges().AssertEqualf(`UPDATE project_resources SET forbid_autogrowth = FALSE WHERE id = 2;`)
 
 	// happy case: multiple resources.
 	oldassert.HTTPRequest{
@@ -1239,8 +1239,8 @@ func Test_PutQuotaAutogrowth(t *testing.T) {
 		ExpectStatus: http.StatusAccepted,
 	}.Check(t, s.Handler)
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_resources SET forbid_autogrowth = TRUE WHERE id = 1 AND project_id = 1 AND resource_id = 1;
-		UPDATE project_resources SET forbid_autogrowth = TRUE WHERE id = 2 AND project_id = 1 AND resource_id = 2;
+		UPDATE project_resources SET forbid_autogrowth = TRUE WHERE id = 1;
+		UPDATE project_resources SET forbid_autogrowth = TRUE WHERE id = 2;
 	`)
 
 	// error case: missing the appropriate edit permission

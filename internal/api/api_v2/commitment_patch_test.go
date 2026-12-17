@@ -129,8 +129,7 @@ func TestCommitmentPatchHappyPaths(t *testing.T) {
 			}
 			patchCommitmentAndExpectSuccess(t, s, false, manager == "liquid", uuid, map[string]any{"transferStatus": "public"}, expectedJSON, expectedAuditEvent)
 			tr.DBChanges().AssertEqualf(`
-				INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, transfer_status, transfer_token, creation_context_json, transfer_started_at, updated_at) VALUES (1, '%[1]s', 3, 2, 'confirmed', 10, '1 hour', 0, 'uuid-for-alice', 'alice@Default', 0, 3600, 'public', '%[3]s', '{"reason": "create"}', %[2]d, %[2]d);
-				DELETE FROM project_commitments WHERE id = 1 AND uuid = '%[1]s' AND transfer_token = NULL;
+				UPDATE project_commitments SET transfer_status = 'public', transfer_token = '%[3]s', transfer_started_at = %[2]d, updated_at = %[2]d WHERE id = 1;
 			`, uuid, s.Clock.Now().UTC().Unix(), transferToken)
 
 			// patch with the same input does nothing, no updates to timestamps
@@ -143,7 +142,6 @@ func TestCommitmentPatchHappyPaths(t *testing.T) {
 			for _, newStatus := range []limesresources.CommitmentTransferStatus{"unlisted", "public", "", "public", "unlisted", "", "unlisted", ""} {
 				t.Run(fmt.Sprintf("iteration=%q->%q", oldStatus, newStatus), func(t *testing.T) {
 					s.Clock.StepBy(time.Minute)
-					oldTransferToken := transferToken
 					if newStatus != "" {
 						expectedJSON["transferStatus"] = newStatus
 						expectedJSON["transferToken"] = jsonmatch.CaptureField(&transferToken)
@@ -163,33 +161,17 @@ func TestCommitmentPatchHappyPaths(t *testing.T) {
 					}))
 					patchCommitmentAndExpectSuccess(t, s, false, manager == "liquid", uuid, map[string]any{"transferStatus": newStatus}, expectedJSON, expectedAuditEvent)
 
-					// build the DELETE and INSERT statements, then sort them by their easypg key
-					oldTokenSQL := fmt.Sprintf("'%s'", oldTransferToken)
-					if oldTokenSQL == "''" {
-						oldTokenSQL = "NULL"
-					}
-					newTokenSQL := fmt.Sprintf("'%s'", transferToken)
-					if newTokenSQL == "''" {
-						newTokenSQL = "NULL"
-					}
-					assert.Equal(t, oldTransferToken != transferToken, true)
-
-					deleteStmt := fmt.Sprintf("DELETE FROM project_commitments WHERE id = 1 AND uuid = '%s' AND transfer_token = %s;\n", uuid, oldTokenSQL)
-					var insertStmt string
+					// build the UPDATE statement for the new key behavior
+					var updateStmt string
 					if newStatus == "" {
-						insertStmt = fmt.Sprintf(`INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, creation_context_json, updated_at) VALUES (1, '%[1]s', 3, 2, 'confirmed', 10, '1 hour', 0, 'uuid-for-alice', 'alice@Default', 0, 3600, '{"reason": "create"}', %[2]d);
-						`, uuid, s.Clock.Now().UTC().Unix())
+						updateStmt = fmt.Sprintf("UPDATE project_commitments SET transfer_status = '', transfer_token = NULL, transfer_started_at = NULL, updated_at = %[1]d WHERE id = 1;\n",
+							s.Clock.Now().UTC().Unix())
 					} else {
-						insertStmt = fmt.Sprintf(`INSERT INTO project_commitments (id, uuid, project_id, az_resource_id, status, amount, duration, created_at, creator_uuid, creator_name, confirmed_at, expires_at, transfer_status, transfer_token, creation_context_json, transfer_started_at, updated_at) VALUES (1, '%[1]s', 3, 2, 'confirmed', 10, '1 hour', 0, 'uuid-for-alice', 'alice@Default', 0, 3600, '%[3]s', '%[4]s', '{"reason": "create"}', %[2]d, %[2]d);
-						`, uuid, s.Clock.Now().UTC().Unix(), newStatus, transferToken)
+						updateStmt = fmt.Sprintf("UPDATE project_commitments SET transfer_status = '%[2]s', transfer_token = '%[3]s', transfer_started_at = %[1]d, updated_at = %[1]d WHERE id = 1;\n",
+							s.Clock.Now().UTC().Unix(), newStatus, transferToken)
 					}
 
-					// easypg sorts by key string: "id = 1 AND uuid = '...' AND transfer_token = <val>"
-					if oldTokenSQL < newTokenSQL {
-						tr.DBChanges().AssertEqual(deleteStmt + insertStmt)
-					} else {
-						tr.DBChanges().AssertEqual(insertStmt + deleteStmt)
-					}
+					tr.DBChanges().AssertEqual(updateStmt)
 
 					// patch with the same input does nothing
 					s.Clock.StepBy(time.Minute)

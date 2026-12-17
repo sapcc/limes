@@ -134,7 +134,7 @@ func TestCleanupOldCommitmentsJob(t *testing.T) {
 	s.Clock.StepBy(1 * time.Minute)
 	must.SucceedT(t, job.ProcessOne(s.Ctx))
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_commitments SET status = 'expired', updated_at = %d WHERE id = 2 AND uuid = '00000000-0000-0000-0000-000000000002' AND transfer_token = NULL;
+		UPDATE project_commitments SET status = 'expired', updated_at = %d WHERE id = 2;
 	`, s.Clock.Now().Unix())
 
 	// one month later, the commitment should be deleted
@@ -144,7 +144,7 @@ func TestCleanupOldCommitmentsJob(t *testing.T) {
 	s.Clock.StepBy(30 * oneDay)
 	must.SucceedT(t, job.ProcessOne(s.Ctx))
 	tr.DBChanges().AssertEqualf(`
-		DELETE FROM project_commitments WHERE id = 2 AND uuid = '00000000-0000-0000-0000-000000000002' AND transfer_token = NULL;
+		DELETE FROM project_commitments WHERE id = 2;
 	`)
 
 	// test 2: simulate a commitment that was created yesterday,
@@ -200,15 +200,15 @@ func TestCleanupOldCommitmentsJob(t *testing.T) {
 	s.Clock.StepBy(1 * time.Minute)
 	must.SucceedT(t, job.ProcessOne(s.Ctx))
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_commitments SET status = 'expired', updated_at = %d WHERE id = 4 AND uuid = '00000000-0000-0000-0000-000000000004' AND transfer_token = NULL;
+		UPDATE project_commitments SET status = 'expired', updated_at = %d WHERE id = 4;
 	`, s.Clock.Now().Unix())
 
 	// when cleaning up, both commitments should be deleted simultaneously
 	s.Clock.StepBy(40 * oneDay)
 	must.SucceedT(t, job.ProcessOne(s.Ctx))
 	tr.DBChanges().AssertEqualf(`
-		DELETE FROM project_commitments WHERE id = 3 AND uuid = '00000000-0000-0000-0000-000000000003' AND transfer_token = NULL;
-		DELETE FROM project_commitments WHERE id = 4 AND uuid = '00000000-0000-0000-0000-000000000004' AND transfer_token = NULL;
+		DELETE FROM project_commitments WHERE id = 3;
+		DELETE FROM project_commitments WHERE id = 4;
 	`)
 
 	// test 3: simulate two commitments with different expiration dates that were merged
@@ -276,16 +276,16 @@ func TestCleanupOldCommitmentsJob(t *testing.T) {
 	s.Clock.StepBy(5 * time.Minute)
 	must.SucceedT(t, job.ProcessOne(s.Ctx))
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_commitments SET status = 'expired', updated_at = %d WHERE id = 7 AND uuid = '00000000-0000-0000-0000-000000000007' AND transfer_token = NULL;
+		UPDATE project_commitments SET status = 'expired', updated_at = %d WHERE id = 7;
 	`, s.Clock.Now().Unix())
 
 	// when cleaning up, all commitments related to the merge should be deleted simultaneously
 	s.Clock.StepBy(40 * oneDay)
 	must.SucceedT(t, job.ProcessOne(s.Ctx))
 	tr.DBChanges().AssertEqualf(`
-		DELETE FROM project_commitments WHERE id = 5 AND uuid = '00000000-0000-0000-0000-000000000005' AND transfer_token = NULL;
-		DELETE FROM project_commitments WHERE id = 6 AND uuid = '00000000-0000-0000-0000-000000000006' AND transfer_token = NULL;
-		DELETE FROM project_commitments WHERE id = 7 AND uuid = '00000000-0000-0000-0000-000000000007' AND transfer_token = NULL;
+		DELETE FROM project_commitments WHERE id = 5;
+		DELETE FROM project_commitments WHERE id = 6;
+		DELETE FROM project_commitments WHERE id = 7;
 	`)
 
 	// lastly, we test the hard-delete of soft deleted commitments after 6 months
@@ -314,6 +314,6 @@ func TestCleanupOldCommitmentsJob(t *testing.T) {
 	s.Clock.StepBy(33 * oneDay)
 	must.SucceedT(t, job.ProcessOne(s.Ctx))
 	tr.DBChanges().AssertEqualf(`
-		DELETE FROM project_commitments WHERE id = 8 AND uuid = '00000000-0000-0000-0000-000000000008' AND transfer_token = NULL;
+		DELETE FROM project_commitments WHERE id = 8;
 	`)
 }

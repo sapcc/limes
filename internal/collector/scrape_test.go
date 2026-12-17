@@ -242,8 +242,8 @@ func Test_ScrapeSuccess(t *testing.T) {
 		INSERT INTO project_resources (id, project_id, resource_id) VALUES (2, 1, 2);
 		INSERT INTO project_resources (id, project_id, resource_id) VALUES (3, 2, 1);
 		INSERT INTO project_resources (id, project_id, resource_id) VALUES (4, 2, 2);
-		UPDATE project_services SET scraped_at = %[1]d, stale = FALSE, scrape_duration_secs = 5, serialized_scrape_state = '{"firstrate":1024,"secondrate":2048}', serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":0,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":4,"l":null}]}}', checked_at = %[1]d, next_scrape_at = %[2]d, quota_desynced_at = %[1]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET scraped_at = %[3]d, stale = FALSE, scrape_duration_secs = 5, serialized_scrape_state = '{"firstrate":1024,"secondrate":2048}', serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":0,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":4,"l":null}]}}', checked_at = %[3]d, next_scrape_at = %[4]d, quota_desynced_at = %[3]d WHERE id = 2 AND project_id = 2 AND service_id = 1;
+		UPDATE project_services SET scraped_at = %[1]d, stale = FALSE, scrape_duration_secs = 5, serialized_scrape_state = '{"firstrate":1024,"secondrate":2048}', serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":0,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":4,"l":null}]}}', checked_at = %[1]d, next_scrape_at = %[2]d, quota_desynced_at = %[1]d WHERE id = 1;
+		UPDATE project_services SET scraped_at = %[3]d, stale = FALSE, scrape_duration_secs = 5, serialized_scrape_state = '{"firstrate":1024,"secondrate":2048}', serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":0,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":4,"l":null}]}}', checked_at = %[3]d, next_scrape_at = %[4]d, quota_desynced_at = %[3]d WHERE id = 2;
 	`,
 		scrapedAt1.Unix(), scrapedAt1.Add(collector.ScrapeInterval).Unix(),
 		scrapedAt2.Unix(), scrapedAt2.Add(collector.ScrapeInterval).Unix(),
@@ -273,14 +273,14 @@ func Test_ScrapeSuccess(t *testing.T) {
 	scrapedAt2 = s.Clock.Now()
 	// az_resource_ids and their "total" az_resource_id: 1/2/3/5 -> 4; 6/7/8/10 -> 9
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET backend_quota = 110 WHERE id = 12 AND project_id = 2 AND az_resource_id = 4;
-		UPDATE project_az_resources SET usage = 3, subresources = '[{"name":"index","usage":2},{"name":"index","usage":3},{"name":"index","usage":4}]', historical_usage = '{"t":[%[6]d,%[3]d],"v":[2,3]}' WHERE id = 15 AND project_id = 2 AND az_resource_id = 8;
-		UPDATE project_az_resources SET usage = 5, historical_usage = '{"t":[%[6]d,%[3]d],"v":[4,5]}' WHERE id = 16 AND project_id = 2 AND az_resource_id = 9;
-		UPDATE project_az_resources SET backend_quota = 110 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		UPDATE project_az_resources SET usage = 3, subresources = '[{"name":"index","usage":2},{"name":"index","usage":3},{"name":"index","usage":4}]', historical_usage = '{"t":[%[5]d,%[1]d],"v":[2,3]}' WHERE id = 7 AND project_id = 1 AND az_resource_id = 8;
-		UPDATE project_az_resources SET usage = 5, historical_usage = '{"t":[%[5]d,%[1]d],"v":[4,5]}' WHERE id = 8 AND project_id = 1 AND az_resource_id = 9;
-		UPDATE project_services SET scraped_at = %[1]d, serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":0,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":3,"l":null}]}}', checked_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET scraped_at = %[3]d, serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":0,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":3,"l":null}]}}', checked_at = %[3]d, next_scrape_at = %[4]d WHERE id = 2 AND project_id = 2 AND service_id = 1;
+		UPDATE project_az_resources SET backend_quota = 110 WHERE id = 12;
+		UPDATE project_az_resources SET usage = 3, subresources = '[{"name":"index","usage":2},{"name":"index","usage":3},{"name":"index","usage":4}]', historical_usage = '{"t":[%[6]d,%[3]d],"v":[2,3]}' WHERE id = 15;
+		UPDATE project_az_resources SET usage = 5, historical_usage = '{"t":[%[6]d,%[3]d],"v":[4,5]}' WHERE id = 16;
+		UPDATE project_az_resources SET backend_quota = 110 WHERE id = 4;
+		UPDATE project_az_resources SET usage = 3, subresources = '[{"name":"index","usage":2},{"name":"index","usage":3},{"name":"index","usage":4}]', historical_usage = '{"t":[%[5]d,%[1]d],"v":[2,3]}' WHERE id = 7;
+		UPDATE project_az_resources SET usage = 5, historical_usage = '{"t":[%[5]d,%[1]d],"v":[4,5]}' WHERE id = 8;
+		UPDATE project_services SET scraped_at = %[1]d, serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":0,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":3,"l":null}]}}', checked_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1;
+		UPDATE project_services SET scraped_at = %[3]d, serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":0,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":3,"l":null}]}}', checked_at = %[3]d, next_scrape_at = %[4]d WHERE id = 2;
 	`,
 		scrapedAt1.Unix(), scrapedAt1.Add(collector.ScrapeInterval).Unix(),
 		scrapedAt2.Unix(), scrapedAt2.Add(collector.ScrapeInterval).Unix(),
@@ -298,10 +298,10 @@ func Test_ScrapeSuccess(t *testing.T) {
 	scrapedAt1 = s.Clock.Now().Add(-5 * time.Second)
 	scrapedAt2 = s.Clock.Now()
 	tr.DBChanges().AssertEqualf(`
-			UPDATE project_resources SET forbidden = TRUE WHERE id = 1 AND project_id = 1 AND resource_id = 1;
-			UPDATE project_resources SET forbidden = TRUE WHERE id = 3 AND project_id = 2 AND resource_id = 1;
-			UPDATE project_services SET scraped_at = %[1]d, checked_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-			UPDATE project_services SET scraped_at = %[3]d, checked_at = %[3]d, next_scrape_at = %[4]d WHERE id = 2 AND project_id = 2 AND service_id = 1;
+			UPDATE project_resources SET forbidden = TRUE WHERE id = 1;
+			UPDATE project_resources SET forbidden = TRUE WHERE id = 3;
+			UPDATE project_services SET scraped_at = %[1]d, checked_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1;
+			UPDATE project_services SET scraped_at = %[3]d, checked_at = %[3]d, next_scrape_at = %[4]d WHERE id = 2;
 		`,
 		scrapedAt1.Unix(), scrapedAt1.Add(collector.ScrapeInterval).Unix(),
 		scrapedAt2.Unix(), scrapedAt2.Add(collector.ScrapeInterval).Unix(),
@@ -317,10 +317,10 @@ func Test_ScrapeSuccess(t *testing.T) {
 	scrapedAt1 = s.Clock.Now().Add(-5 * time.Second)
 	scrapedAt2 = s.Clock.Now()
 	tr.DBChanges().AssertEqualf(`
-			UPDATE project_resources SET forbidden = FALSE WHERE id = 1 AND project_id = 1 AND resource_id = 1;
-			UPDATE project_resources SET forbidden = FALSE WHERE id = 3 AND project_id = 2 AND resource_id = 1;
-			UPDATE project_services SET scraped_at = %[1]d, checked_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-			UPDATE project_services SET scraped_at = %[3]d, checked_at = %[3]d, next_scrape_at = %[4]d WHERE id = 2 AND project_id = 2 AND service_id = 1;
+			UPDATE project_resources SET forbidden = FALSE WHERE id = 1;
+			UPDATE project_resources SET forbidden = FALSE WHERE id = 3;
+			UPDATE project_services SET scraped_at = %[1]d, checked_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1;
+			UPDATE project_services SET scraped_at = %[3]d, checked_at = %[3]d, next_scrape_at = %[4]d WHERE id = 2;
 		`,
 		scrapedAt1.Unix(), scrapedAt1.Add(collector.ScrapeInterval).Unix(),
 		scrapedAt2.Unix(), scrapedAt2.Add(collector.ScrapeInterval).Unix(),
@@ -345,8 +345,8 @@ func Test_ScrapeSuccess(t *testing.T) {
 	failedAt1 := s.Clock.Now().Add(-5 * time.Second)
 	failedAt2 := s.Clock.Now()
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_services SET quota_desynced_at = %[1]d, quota_sync_duration_secs = 5 WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET quota_desynced_at = %[2]d, quota_sync_duration_secs = 5 WHERE id = 2 AND project_id = 2 AND service_id = 1;
+		UPDATE project_services SET quota_desynced_at = %[1]d, quota_sync_duration_secs = 5 WHERE id = 1;
+		UPDATE project_services SET quota_desynced_at = %[2]d, quota_sync_duration_secs = 5 WHERE id = 2;
 	`,
 		failedAt1.Add(30*time.Second).Unix(),
 		failedAt2.Add(30*time.Second).Unix(),
@@ -357,12 +357,12 @@ func Test_ScrapeSuccess(t *testing.T) {
 	must.SucceedT(t, syncJob.ProcessOne(s.Ctx, withLabel))
 	must.SucceedT(t, syncJob.ProcessOne(s.Ctx, withLabel))
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET backend_quota = 20 WHERE id = 12 AND project_id = 2 AND az_resource_id = 4;
-		UPDATE project_az_resources SET backend_quota = 13 WHERE id = 16 AND project_id = 2 AND az_resource_id = 9;
-		UPDATE project_az_resources SET backend_quota = 20 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		UPDATE project_az_resources SET backend_quota = 13 WHERE id = 8 AND project_id = 1 AND az_resource_id = 9;
-		UPDATE project_services SET quota_desynced_at = NULL WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET quota_desynced_at = NULL WHERE id = 2 AND project_id = 2 AND service_id = 1;
+		UPDATE project_az_resources SET backend_quota = 20 WHERE id = 12;
+		UPDATE project_az_resources SET backend_quota = 13 WHERE id = 16;
+		UPDATE project_az_resources SET backend_quota = 20 WHERE id = 4;
+		UPDATE project_az_resources SET backend_quota = 13 WHERE id = 8;
+		UPDATE project_services SET quota_desynced_at = NULL WHERE id = 1;
+		UPDATE project_services SET quota_desynced_at = NULL WHERE id = 2;
 	`)
 
 	// test SyncQuotaToBackendJob not having anything to do
@@ -377,8 +377,8 @@ func Test_ScrapeSuccess(t *testing.T) {
 	scrapedAt1 = s.Clock.Now().Add(-5 * time.Second)
 	scrapedAt2 = s.Clock.Now()
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_services SET scraped_at = %[1]d, checked_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET scraped_at = %[3]d, checked_at = %[3]d, next_scrape_at = %[4]d WHERE id = 2 AND project_id = 2 AND service_id = 1;
+		UPDATE project_services SET scraped_at = %[1]d, checked_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1;
+		UPDATE project_services SET scraped_at = %[3]d, checked_at = %[3]d, next_scrape_at = %[4]d WHERE id = 2;
 	`,
 		scrapedAt1.Unix(), scrapedAt1.Add(collector.ScrapeInterval).Unix(),
 		scrapedAt2.Unix(), scrapedAt2.Add(collector.ScrapeInterval).Unix(),
@@ -400,12 +400,12 @@ func Test_ScrapeSuccess(t *testing.T) {
 	scrapedAt2 = s.Clock.Now()
 	// line 2 and 4 are the "total" az
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET usage = 20, physical_usage = 10, historical_usage = '{"t":[%[6]d,%[3]d],"v":[0,20]}' WHERE id = 10 AND project_id = 2 AND az_resource_id = 2;
-		UPDATE project_az_resources SET usage = 20, physical_usage = 10, historical_usage = '{"t":[%[6]d,%[3]d],"v":[0,20]}' WHERE id = 12 AND project_id = 2 AND az_resource_id = 4;
-		UPDATE project_az_resources SET usage = 20, physical_usage = 10, historical_usage = '{"t":[%[5]d,%[1]d],"v":[0,20]}' WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET usage = 20, physical_usage = 10, historical_usage = '{"t":[%[5]d,%[1]d],"v":[0,20]}' WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		UPDATE project_services SET scraped_at = %[1]d, serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":20,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":3,"l":null}]}}', checked_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET scraped_at = %[3]d, serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":20,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":3,"l":null}]}}', checked_at = %[3]d, next_scrape_at = %[4]d WHERE id = 2 AND project_id = 2 AND service_id = 1;
+		UPDATE project_az_resources SET usage = 20, physical_usage = 10, historical_usage = '{"t":[%[6]d,%[3]d],"v":[0,20]}' WHERE id = 10;
+		UPDATE project_az_resources SET usage = 20, physical_usage = 10, historical_usage = '{"t":[%[6]d,%[3]d],"v":[0,20]}' WHERE id = 12;
+		UPDATE project_az_resources SET usage = 20, physical_usage = 10, historical_usage = '{"t":[%[5]d,%[1]d],"v":[0,20]}' WHERE id = 2;
+		UPDATE project_az_resources SET usage = 20, physical_usage = 10, historical_usage = '{"t":[%[5]d,%[1]d],"v":[0,20]}' WHERE id = 4;
+		UPDATE project_services SET scraped_at = %[1]d, serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":20,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":3,"l":null}]}}', checked_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1;
+		UPDATE project_services SET scraped_at = %[3]d, serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":20,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":3,"l":null}]}}', checked_at = %[3]d, next_scrape_at = %[4]d WHERE id = 2;
 	`,
 		scrapedAt1.Unix(), scrapedAt1.Add(collector.ScrapeInterval).Unix(),
 		scrapedAt2.Unix(), scrapedAt2.Add(collector.ScrapeInterval).Unix(),
@@ -489,12 +489,12 @@ func Test_ScrapeSuccess(t *testing.T) {
 	scrapedAt1 = s.Clock.Now().Add(-5 * time.Second)
 	scrapedAt2 = s.Clock.Now()
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_rates SET usage_as_bigint = '2048' WHERE id = 3 AND project_id = 1 AND rate_id = 1;
-		UPDATE project_rates SET usage_as_bigint = '4096' WHERE id = 6 AND project_id = 1 AND rate_id = 4;
-		UPDATE project_rates SET usage_as_bigint = '4096' WHERE id = 7 AND project_id = 2 AND rate_id = 1;
-		UPDATE project_rates SET usage_as_bigint = '8192' WHERE id = 9 AND project_id = 2 AND rate_id = 4;
-		UPDATE project_services SET scraped_at = %[1]d, serialized_scrape_state = '{"firstrate":2048,"secondrate":4096}', checked_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET scraped_at = %[3]d, serialized_scrape_state = '{"firstrate":4096,"secondrate":8192}', checked_at = %[3]d, next_scrape_at = %[4]d WHERE id = 2 AND project_id = 2 AND service_id = 1;
+		UPDATE project_rates SET usage_as_bigint = '2048' WHERE id = 3;
+		UPDATE project_rates SET usage_as_bigint = '4096' WHERE id = 6;
+		UPDATE project_rates SET usage_as_bigint = '4096' WHERE id = 7;
+		UPDATE project_rates SET usage_as_bigint = '8192' WHERE id = 9;
+		UPDATE project_services SET scraped_at = %[1]d, serialized_scrape_state = '{"firstrate":2048,"secondrate":4096}', checked_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1;
+		UPDATE project_services SET scraped_at = %[3]d, serialized_scrape_state = '{"firstrate":4096,"secondrate":8192}', checked_at = %[3]d, next_scrape_at = %[4]d WHERE id = 2;
 	`,
 		scrapedAt1.Unix(), scrapedAt1.Add(collector.ScrapeInterval).Unix(),
 		scrapedAt2.Unix(), scrapedAt2.Add(collector.ScrapeInterval).Unix(),
@@ -591,8 +591,8 @@ func Test_ScrapeFailure(t *testing.T) {
 		INSERT INTO project_resources (id, project_id, resource_id, forbidden) VALUES (2, 1, 2, TRUE);
 		INSERT INTO project_resources (id, project_id, resource_id, forbidden) VALUES (3, 2, 1, TRUE);
 		INSERT INTO project_resources (id, project_id, resource_id, forbidden) VALUES (4, 2, 2, TRUE);
-		UPDATE project_services SET scraped_at = 0, stale = FALSE, checked_at = %[1]d, scrape_error_message = 'GetUsageReport failed as requested', next_scrape_at = %[2]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET scraped_at = 0, stale = FALSE, checked_at = %[3]d, scrape_error_message = 'GetUsageReport failed as requested', next_scrape_at = %[4]d WHERE id = 2 AND project_id = 2 AND service_id = 1;
+		UPDATE project_services SET scraped_at = 0, stale = FALSE, checked_at = %[1]d, scrape_error_message = 'GetUsageReport failed as requested', next_scrape_at = %[2]d WHERE id = 1;
+		UPDATE project_services SET scraped_at = 0, stale = FALSE, checked_at = %[3]d, scrape_error_message = 'GetUsageReport failed as requested', next_scrape_at = %[4]d WHERE id = 2;
 	`,
 		checkedAt1.Unix(), checkedAt1.Add(collector.RecheckInterval).Unix(),
 		checkedAt2.Unix(), checkedAt2.Add(collector.RecheckInterval).Unix(),
@@ -606,8 +606,8 @@ func Test_ScrapeFailure(t *testing.T) {
 	checkedAt1 = s.Clock.Now().Add(-5 * time.Second)
 	checkedAt2 = s.Clock.Now()
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_services SET checked_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET checked_at = %[3]d, next_scrape_at = %[4]d WHERE id = 2 AND project_id = 2 AND service_id = 1;
+		UPDATE project_services SET checked_at = %[1]d, next_scrape_at = %[2]d WHERE id = 1;
+		UPDATE project_services SET checked_at = %[3]d, next_scrape_at = %[4]d WHERE id = 2;
 	`,
 		checkedAt1.Unix(), checkedAt1.Add(collector.RecheckInterval).Unix(),
 		checkedAt2.Unix(), checkedAt2.Add(collector.RecheckInterval).Unix(),
@@ -624,22 +624,22 @@ func Test_ScrapeFailure(t *testing.T) {
 	scrapedAt2 := s.Clock.Now()
 	// basically, this is the same result as in the normal success case - with updates for "any" and "total" instead of inserts
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET historical_usage = '{"t":[5425],"v":[0]}' WHERE id = 1 AND project_id = 1 AND az_resource_id = 1;
-		UPDATE project_az_resources SET physical_usage = 0, historical_usage = '{"t":[5430],"v":[0]}' WHERE id = 10 AND project_id = 2 AND az_resource_id = 2;
-		UPDATE project_az_resources SET physical_usage = 0, historical_usage = '{"t":[5430],"v":[0]}' WHERE id = 11 AND project_id = 2 AND az_resource_id = 3;
-		UPDATE project_az_resources SET historical_usage = '{"t":[5430],"v":[0]}', backend_quota = 100 WHERE id = 12 AND project_id = 2 AND az_resource_id = 4;
-		UPDATE project_az_resources SET historical_usage = '{"t":[5430],"v":[0]}' WHERE id = 13 AND project_id = 2 AND az_resource_id = 6;
-		UPDATE project_az_resources SET usage = 2, subresources = '[{"name":"index","usage":0},{"name":"index","usage":1}]', historical_usage = '{"t":[5430],"v":[2]}' WHERE id = 14 AND project_id = 2 AND az_resource_id = 7;
-		UPDATE project_az_resources SET usage = 2, subresources = '[{"name":"index","usage":2},{"name":"index","usage":3}]', historical_usage = '{"t":[5430],"v":[2]}' WHERE id = 15 AND project_id = 2 AND az_resource_id = 8;
-		UPDATE project_az_resources SET usage = 4, historical_usage = '{"t":[5430],"v":[4]}', backend_quota = 42 WHERE id = 16 AND project_id = 2 AND az_resource_id = 9;
-		UPDATE project_az_resources SET physical_usage = 0, historical_usage = '{"t":[5425],"v":[0]}' WHERE id = 2 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET physical_usage = 0, historical_usage = '{"t":[5425],"v":[0]}' WHERE id = 3 AND project_id = 1 AND az_resource_id = 3;
-		UPDATE project_az_resources SET historical_usage = '{"t":[5425],"v":[0]}', backend_quota = 100 WHERE id = 4 AND project_id = 1 AND az_resource_id = 4;
-		UPDATE project_az_resources SET historical_usage = '{"t":[5425],"v":[0]}' WHERE id = 5 AND project_id = 1 AND az_resource_id = 6;
-		UPDATE project_az_resources SET usage = 2, subresources = '[{"name":"index","usage":0},{"name":"index","usage":1}]', historical_usage = '{"t":[5425],"v":[2]}' WHERE id = 6 AND project_id = 1 AND az_resource_id = 7;
-		UPDATE project_az_resources SET usage = 2, subresources = '[{"name":"index","usage":2},{"name":"index","usage":3}]', historical_usage = '{"t":[5425],"v":[2]}' WHERE id = 7 AND project_id = 1 AND az_resource_id = 8;
-		UPDATE project_az_resources SET usage = 4, historical_usage = '{"t":[5425],"v":[4]}', backend_quota = 42 WHERE id = 8 AND project_id = 1 AND az_resource_id = 9;
-		UPDATE project_az_resources SET historical_usage = '{"t":[5430],"v":[0]}' WHERE id = 9 AND project_id = 2 AND az_resource_id = 1;
+		UPDATE project_az_resources SET historical_usage = '{"t":[5425],"v":[0]}' WHERE id = 1;
+		UPDATE project_az_resources SET physical_usage = 0, historical_usage = '{"t":[5430],"v":[0]}' WHERE id = 10;
+		UPDATE project_az_resources SET physical_usage = 0, historical_usage = '{"t":[5430],"v":[0]}' WHERE id = 11;
+		UPDATE project_az_resources SET historical_usage = '{"t":[5430],"v":[0]}', backend_quota = 100 WHERE id = 12;
+		UPDATE project_az_resources SET historical_usage = '{"t":[5430],"v":[0]}' WHERE id = 13;
+		UPDATE project_az_resources SET usage = 2, subresources = '[{"name":"index","usage":0},{"name":"index","usage":1}]', historical_usage = '{"t":[5430],"v":[2]}' WHERE id = 14;
+		UPDATE project_az_resources SET usage = 2, subresources = '[{"name":"index","usage":2},{"name":"index","usage":3}]', historical_usage = '{"t":[5430],"v":[2]}' WHERE id = 15;
+		UPDATE project_az_resources SET usage = 4, historical_usage = '{"t":[5430],"v":[4]}', backend_quota = 42 WHERE id = 16;
+		UPDATE project_az_resources SET physical_usage = 0, historical_usage = '{"t":[5425],"v":[0]}' WHERE id = 2;
+		UPDATE project_az_resources SET physical_usage = 0, historical_usage = '{"t":[5425],"v":[0]}' WHERE id = 3;
+		UPDATE project_az_resources SET historical_usage = '{"t":[5425],"v":[0]}', backend_quota = 100 WHERE id = 4;
+		UPDATE project_az_resources SET historical_usage = '{"t":[5425],"v":[0]}' WHERE id = 5;
+		UPDATE project_az_resources SET usage = 2, subresources = '[{"name":"index","usage":0},{"name":"index","usage":1}]', historical_usage = '{"t":[5425],"v":[2]}' WHERE id = 6;
+		UPDATE project_az_resources SET usage = 2, subresources = '[{"name":"index","usage":2},{"name":"index","usage":3}]', historical_usage = '{"t":[5425],"v":[2]}' WHERE id = 7;
+		UPDATE project_az_resources SET usage = 4, historical_usage = '{"t":[5425],"v":[4]}', backend_quota = 42 WHERE id = 8;
+		UPDATE project_az_resources SET historical_usage = '{"t":[5430],"v":[0]}' WHERE id = 9;
 		INSERT INTO project_rates (id, project_id, rate_id, usage_as_bigint) VALUES (10, 2, 5, '');
 		INSERT INTO project_rates (id, project_id, rate_id, usage_as_bigint) VALUES (3, 1, 1, '1024');
 		INSERT INTO project_rates (id, project_id, rate_id, usage_as_bigint) VALUES (4, 1, 2, '');
@@ -648,12 +648,12 @@ func Test_ScrapeFailure(t *testing.T) {
 		INSERT INTO project_rates (id, project_id, rate_id, usage_as_bigint) VALUES (7, 2, 1, '1024');
 		INSERT INTO project_rates (id, project_id, rate_id, usage_as_bigint) VALUES (8, 2, 3, '');
 		INSERT INTO project_rates (id, project_id, rate_id, usage_as_bigint) VALUES (9, 2, 4, '2048');
-		UPDATE project_resources SET forbidden = FALSE WHERE id = 1 AND project_id = 1 AND resource_id = 1;
-		UPDATE project_resources SET forbidden = FALSE WHERE id = 2 AND project_id = 1 AND resource_id = 2;
-		UPDATE project_resources SET forbidden = FALSE WHERE id = 3 AND project_id = 2 AND resource_id = 1;
-		UPDATE project_resources SET forbidden = FALSE WHERE id = 4 AND project_id = 2 AND resource_id = 2;
-		UPDATE project_services SET scraped_at = %[1]d, scrape_duration_secs = 5, serialized_scrape_state = '{"firstrate":1024,"secondrate":2048}', serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":0,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":4,"l":null}]}}', checked_at = %[1]d, scrape_error_message = '', next_scrape_at = %[2]d, quota_desynced_at = %[1]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET scraped_at = %[3]d, scrape_duration_secs = 5, serialized_scrape_state = '{"firstrate":1024,"secondrate":2048}', serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":0,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":4,"l":null}]}}', checked_at = %[3]d, scrape_error_message = '', next_scrape_at = %[4]d, quota_desynced_at = %[3]d WHERE id = 2 AND project_id = 2 AND service_id = 1;
+		UPDATE project_resources SET forbidden = FALSE WHERE id = 1;
+		UPDATE project_resources SET forbidden = FALSE WHERE id = 2;
+		UPDATE project_resources SET forbidden = FALSE WHERE id = 3;
+		UPDATE project_resources SET forbidden = FALSE WHERE id = 4;
+		UPDATE project_services SET scraped_at = %[1]d, scrape_duration_secs = 5, serialized_scrape_state = '{"firstrate":1024,"secondrate":2048}', serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":0,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":4,"l":null}]}}', checked_at = %[1]d, scrape_error_message = '', next_scrape_at = %[2]d, quota_desynced_at = %[1]d WHERE id = 1;
+		UPDATE project_services SET scraped_at = %[3]d, scrape_duration_secs = 5, serialized_scrape_state = '{"firstrate":1024,"secondrate":2048}', serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":0,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":4,"l":null}]}}', checked_at = %[3]d, scrape_error_message = '', next_scrape_at = %[4]d, quota_desynced_at = %[3]d WHERE id = 2;
 	`,
 		scrapedAt1.Unix(), scrapedAt1.Add(collector.ScrapeInterval).Unix(),
 		scrapedAt2.Unix(), scrapedAt2.Add(collector.ScrapeInterval).Unix(),
@@ -670,8 +670,8 @@ func Test_ScrapeFailure(t *testing.T) {
 	checkedAt1 = s.Clock.Now().Add(-5 * time.Second)
 	checkedAt2 = s.Clock.Now()
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_services SET checked_at = %[1]d, scrape_error_message = 'GetUsageReport failed as requested', next_scrape_at = %[2]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET checked_at = %[3]d, scrape_error_message = 'GetUsageReport failed as requested', next_scrape_at = %[4]d WHERE id = 2 AND project_id = 2 AND service_id = 1;
+		UPDATE project_services SET checked_at = %[1]d, scrape_error_message = 'GetUsageReport failed as requested', next_scrape_at = %[2]d WHERE id = 1;
+		UPDATE project_services SET checked_at = %[3]d, scrape_error_message = 'GetUsageReport failed as requested', next_scrape_at = %[4]d WHERE id = 2;
 	`,
 		checkedAt1.Unix(), checkedAt1.Add(collector.RecheckInterval).Unix(),
 		checkedAt2.Unix(), checkedAt2.Add(collector.RecheckInterval).Unix(),
@@ -830,8 +830,8 @@ func Test_TopologyScrapes(t *testing.T) {
 	scrapedAt2 := s.Clock.Now()
 	// note: rate "unittest/xAnotherRate" is orphaned - it is in the DB but not in the ServiceInfo and rate_limits, so the update now deletes it (incl. project references)
 	tr.DBChanges().AssertEqualf(`
-		DELETE FROM az_resources WHERE id = 1 AND resource_id = 1 AND az = 'any' AND path = 'unittest/capacity/any';
-		DELETE FROM az_resources WHERE id = 6 AND resource_id = 2 AND az = 'any' AND path = 'unittest/things/any';
+		DELETE FROM az_resources WHERE id = 1;
+		DELETE FROM az_resources WHERE id = 6;
 		INSERT INTO project_az_resources (id, project_id, az_resource_id, quota, usage, physical_usage, historical_usage, backend_quota) VALUES (1, 1, 2, 0, 0, 0, '{"t":[%[1]d],"v":[0]}', 50);
 		INSERT INTO project_az_resources (id, project_id, az_resource_id, quota, usage, subresources, historical_usage, backend_quota) VALUES (10, 2, 7, 2, 2, '[{"name":"index","usage":0},{"name":"index","usage":1}]', '{"t":[%[3]d],"v":[2]}', 21);
 		INSERT INTO project_az_resources (id, project_id, az_resource_id, quota, usage, subresources, historical_usage, backend_quota) VALUES (11, 2, 8, 2, 2, '[{"name":"index","usage":2},{"name":"index","usage":3}]', '{"t":[%[3]d],"v":[2]}', 21);
@@ -844,7 +844,7 @@ func Test_TopologyScrapes(t *testing.T) {
 		INSERT INTO project_az_resources (id, project_id, az_resource_id, quota, usage, physical_usage, historical_usage, backend_quota) VALUES (7, 2, 2, 0, 0, 0, '{"t":[%[3]d],"v":[0]}', 50);
 		INSERT INTO project_az_resources (id, project_id, az_resource_id, quota, usage, physical_usage, historical_usage, backend_quota) VALUES (8, 2, 3, 0, 0, 0, '{"t":[%[3]d],"v":[0]}', 50);
 		INSERT INTO project_az_resources (id, project_id, az_resource_id, usage, historical_usage) VALUES (9, 2, 4, 0, '{"t":[%[3]d],"v":[0]}');
-		DELETE FROM project_rates WHERE id = 2 AND project_id = 1 AND rate_id = 5;
+		DELETE FROM project_rates WHERE id = 2;
 		INSERT INTO project_rates (id, project_id, rate_id, usage_as_bigint) VALUES (3, 1, 1, '1024');
 		INSERT INTO project_rates (id, project_id, rate_id, usage_as_bigint) VALUES (4, 1, 2, '');
 		INSERT INTO project_rates (id, project_id, rate_id, usage_as_bigint) VALUES (5, 1, 3, '');
@@ -856,17 +856,16 @@ func Test_TopologyScrapes(t *testing.T) {
 		INSERT INTO project_resources (id, project_id, resource_id) VALUES (2, 1, 2);
 		INSERT INTO project_resources (id, project_id, resource_id) VALUES (3, 2, 1);
 		INSERT INTO project_resources (id, project_id, resource_id) VALUES (4, 2, 2);
-		UPDATE project_services SET scraped_at = %[1]d, stale = FALSE, scrape_duration_secs = 5, serialized_scrape_state = '{"firstrate":1024,"secondrate":2048}', serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":0,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":4,"l":null}]}}', checked_at = %[1]d, next_scrape_at = %[2]d, quota_desynced_at = %[1]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET scraped_at = %[3]d, stale = FALSE, scrape_duration_secs = 5, serialized_scrape_state = '{"firstrate":1024,"secondrate":2048}', serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":0,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":4,"l":null}]}}', checked_at = %[3]d, next_scrape_at = %[4]d, quota_desynced_at = %[3]d WHERE id = 2 AND project_id = 2 AND service_id = 1;
-		UPDATE rates SET liquid_version = 2 WHERE id = 1 AND service_id = 1 AND name = 'firstrate' AND path = 'unittest/firstrate';
-		UPDATE rates SET liquid_version = 2 WHERE id = 2 AND service_id = 1 AND name = 'rateWithClusterLimit' AND path = 'unittest/rateWithClusterLimit';
-		UPDATE rates SET liquid_version = 2 WHERE id = 3 AND service_id = 1 AND name = 'rateWithProjectLimit' AND path = 'unittest/rateWithProjectLimit';
-		UPDATE rates SET liquid_version = 2 WHERE id = 4 AND service_id = 1 AND name = 'secondrate' AND path = 'unittest/secondrate';
-		DELETE FROM rates WHERE id = 5 AND service_id = 1 AND name = 'xAnotherRate' AND path = 'unittest/xAnotherRate';
-		UPDATE resources SET liquid_version = 2, topology = 'az-separated' WHERE id = 1 AND service_id = 1 AND name = 'capacity' AND path = 'unittest/capacity';
-		UPDATE resources SET liquid_version = 2, topology = 'az-separated' WHERE id = 2 AND service_id = 1 AND name = 'things' AND path = 'unittest/things';
-		DELETE FROM services WHERE id = 1 AND type = 'unittest' AND liquid_version = 1;
-		INSERT INTO services (id, type, next_scrape_at, liquid_version, usage_metric_families_json, display_name) VALUES (1, 'unittest', 0, 2, '{"limes_unittest_capacity_usage":{"type":"gauge","help":"","labelKeys":null},"limes_unittest_things_usage":{"type":"gauge","help":"","labelKeys":null}}', 'Unit Test');
+		UPDATE project_services SET scraped_at = %[1]d, stale = FALSE, scrape_duration_secs = 5, serialized_scrape_state = '{"firstrate":1024,"secondrate":2048}', serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":0,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":4,"l":null}]}}', checked_at = %[1]d, next_scrape_at = %[2]d, quota_desynced_at = %[1]d WHERE id = 1;
+		UPDATE project_services SET scraped_at = %[3]d, stale = FALSE, scrape_duration_secs = 5, serialized_scrape_state = '{"firstrate":1024,"secondrate":2048}', serialized_metrics = '{"limes_unittest_capacity_usage":{"lk":null,"m":[{"v":0,"l":null}]},"limes_unittest_things_usage":{"lk":null,"m":[{"v":4,"l":null}]}}', checked_at = %[3]d, next_scrape_at = %[4]d, quota_desynced_at = %[3]d WHERE id = 2;
+		UPDATE rates SET liquid_version = 2 WHERE id = 1;
+		UPDATE rates SET liquid_version = 2 WHERE id = 2;
+		UPDATE rates SET liquid_version = 2 WHERE id = 3;
+		UPDATE rates SET liquid_version = 2 WHERE id = 4;
+		DELETE FROM rates WHERE id = 5;
+		UPDATE resources SET liquid_version = 2, topology = 'az-separated' WHERE id = 1;
+		UPDATE resources SET liquid_version = 2, topology = 'az-separated' WHERE id = 2;
+		UPDATE services SET liquid_version = 2 WHERE id = 1;
 		`,
 		scrapedAt1.Unix(), scrapedAt1.Add(collector.ScrapeInterval).Unix(),
 		scrapedAt2.Unix(), scrapedAt2.Add(collector.ScrapeInterval).Unix(),
@@ -897,16 +896,16 @@ func Test_TopologyScrapes(t *testing.T) {
 	must.SucceedT(t, syncJob.ProcessOne(s.Ctx, withLabel))
 
 	tr.DBChanges().AssertEqualf(`
-		UPDATE project_az_resources SET backend_quota = 20 WHERE id = 1 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET backend_quota = 13 WHERE id = 10 AND project_id = 2 AND az_resource_id = 7;
-		UPDATE project_az_resources SET backend_quota = 13 WHERE id = 11 AND project_id = 2 AND az_resource_id = 8;
-		UPDATE project_az_resources SET backend_quota = 20 WHERE id = 2 AND project_id = 1 AND az_resource_id = 3;
-		UPDATE project_az_resources SET backend_quota = 13 WHERE id = 4 AND project_id = 1 AND az_resource_id = 7;
-		UPDATE project_az_resources SET backend_quota = 13 WHERE id = 5 AND project_id = 1 AND az_resource_id = 8;
-		UPDATE project_az_resources SET backend_quota = 20 WHERE id = 7 AND project_id = 2 AND az_resource_id = 2;
-		UPDATE project_az_resources SET backend_quota = 20 WHERE id = 8 AND project_id = 2 AND az_resource_id = 3;
-		UPDATE project_services SET quota_desynced_at = NULL, quota_sync_duration_secs = 5 WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET quota_desynced_at = NULL, quota_sync_duration_secs = 5 WHERE id = 2 AND project_id = 2 AND service_id = 1;
+		UPDATE project_az_resources SET backend_quota = 20 WHERE id = 1;
+		UPDATE project_az_resources SET backend_quota = 13 WHERE id = 10;
+		UPDATE project_az_resources SET backend_quota = 13 WHERE id = 11;
+		UPDATE project_az_resources SET backend_quota = 20 WHERE id = 2;
+		UPDATE project_az_resources SET backend_quota = 13 WHERE id = 4;
+		UPDATE project_az_resources SET backend_quota = 13 WHERE id = 5;
+		UPDATE project_az_resources SET backend_quota = 20 WHERE id = 7;
+		UPDATE project_az_resources SET backend_quota = 20 WHERE id = 8;
+		UPDATE project_services SET quota_desynced_at = NULL, quota_sync_duration_secs = 5 WHERE id = 1;
+		UPDATE project_services SET quota_desynced_at = NULL, quota_sync_duration_secs = 5 WHERE id = 2;
 	`)
 
 	s.Clock.StepBy(collector.ScrapeInterval)
@@ -934,28 +933,27 @@ func Test_TopologyScrapes(t *testing.T) {
 	checkedAt2 := s.Clock.Now()
 	tr.DBChanges().AssertEqualf(`
 		INSERT INTO az_resources (id, resource_id, az, raw_capacity, path) VALUES (11, 2, 'any', 0, 'unittest/things/any');
-		UPDATE project_az_resources SET backend_quota = 50 WHERE id = 1 AND project_id = 1 AND az_resource_id = 2;
-		UPDATE project_az_resources SET backend_quota = NULL WHERE id = 10 AND project_id = 2 AND az_resource_id = 7;
-		UPDATE project_az_resources SET backend_quota = NULL WHERE id = 11 AND project_id = 2 AND az_resource_id = 8;
-		UPDATE project_az_resources SET backend_quota = 42 WHERE id = 12 AND project_id = 2 AND az_resource_id = 9;
+		UPDATE project_az_resources SET backend_quota = 50 WHERE id = 1;
+		UPDATE project_az_resources SET backend_quota = NULL WHERE id = 10;
+		UPDATE project_az_resources SET backend_quota = NULL WHERE id = 11;
+		UPDATE project_az_resources SET backend_quota = 42 WHERE id = 12;
 		INSERT INTO project_az_resources (id, project_id, az_resource_id, quota, usage, historical_usage) VALUES (13, 1, 11, 0, 0, '{"t":[%[1]d],"v":[0]}');
 		INSERT INTO project_az_resources (id, project_id, az_resource_id, quota, usage, historical_usage) VALUES (14, 2, 11, 0, 0, '{"t":[%[3]d],"v":[0]}');
-		UPDATE project_az_resources SET backend_quota = 50 WHERE id = 2 AND project_id = 1 AND az_resource_id = 3;
-		UPDATE project_az_resources SET backend_quota = NULL WHERE id = 4 AND project_id = 1 AND az_resource_id = 7;
-		UPDATE project_az_resources SET backend_quota = NULL WHERE id = 5 AND project_id = 1 AND az_resource_id = 8;
-		UPDATE project_az_resources SET backend_quota = 42 WHERE id = 6 AND project_id = 1 AND az_resource_id = 9;
-		UPDATE project_az_resources SET backend_quota = 50 WHERE id = 7 AND project_id = 2 AND az_resource_id = 2;
-		UPDATE project_az_resources SET backend_quota = 50 WHERE id = 8 AND project_id = 2 AND az_resource_id = 3;
-		UPDATE project_services SET scraped_at = %[1]d, checked_at = %[1]d, next_scrape_at = %[2]d, quota_desynced_at = %[1]d WHERE id = 1 AND project_id = 1 AND service_id = 1;
-		UPDATE project_services SET scraped_at = %[3]d, checked_at = %[3]d, next_scrape_at = %[4]d, quota_desynced_at = %[3]d WHERE id = 2 AND project_id = 2 AND service_id = 1;
-		UPDATE rates SET liquid_version = 3 WHERE id = 1 AND service_id = 1 AND name = 'firstrate' AND path = 'unittest/firstrate';
-		UPDATE rates SET liquid_version = 3 WHERE id = 2 AND service_id = 1 AND name = 'rateWithClusterLimit' AND path = 'unittest/rateWithClusterLimit';
-		UPDATE rates SET liquid_version = 3 WHERE id = 3 AND service_id = 1 AND name = 'rateWithProjectLimit' AND path = 'unittest/rateWithProjectLimit';
-		UPDATE rates SET liquid_version = 3 WHERE id = 4 AND service_id = 1 AND name = 'secondrate' AND path = 'unittest/secondrate';
-		UPDATE resources SET liquid_version = 3 WHERE id = 1 AND service_id = 1 AND name = 'capacity' AND path = 'unittest/capacity';
-		UPDATE resources SET liquid_version = 3, topology = 'az-aware' WHERE id = 2 AND service_id = 1 AND name = 'things' AND path = 'unittest/things';
-		DELETE FROM services WHERE id = 1 AND type = 'unittest' AND liquid_version = 2;
-		INSERT INTO services (id, type, next_scrape_at, liquid_version, usage_metric_families_json, display_name) VALUES (1, 'unittest', 0, 3, '{"limes_unittest_capacity_usage":{"type":"gauge","help":"","labelKeys":null},"limes_unittest_things_usage":{"type":"gauge","help":"","labelKeys":null}}', 'Unit Test');
+		UPDATE project_az_resources SET backend_quota = 50 WHERE id = 2;
+		UPDATE project_az_resources SET backend_quota = NULL WHERE id = 4;
+		UPDATE project_az_resources SET backend_quota = NULL WHERE id = 5;
+		UPDATE project_az_resources SET backend_quota = 42 WHERE id = 6;
+		UPDATE project_az_resources SET backend_quota = 50 WHERE id = 7;
+		UPDATE project_az_resources SET backend_quota = 50 WHERE id = 8;
+		UPDATE project_services SET scraped_at = %[1]d, checked_at = %[1]d, next_scrape_at = %[2]d, quota_desynced_at = %[1]d WHERE id = 1;
+		UPDATE project_services SET scraped_at = %[3]d, checked_at = %[3]d, next_scrape_at = %[4]d, quota_desynced_at = %[3]d WHERE id = 2;
+		UPDATE rates SET liquid_version = 3 WHERE id = 1;
+		UPDATE rates SET liquid_version = 3 WHERE id = 2;
+		UPDATE rates SET liquid_version = 3 WHERE id = 3;
+		UPDATE rates SET liquid_version = 3 WHERE id = 4;
+		UPDATE resources SET liquid_version = 3 WHERE id = 1;
+		UPDATE resources SET liquid_version = 3, topology = 'az-aware' WHERE id = 2;
+		UPDATE services SET liquid_version = 3 WHERE id = 1;
 	`,
 		checkedAt1.Unix(), checkedAt1.Add(collector.ScrapeInterval).Unix(),
 		checkedAt2.Unix(), checkedAt2.Add(collector.ScrapeInterval).Unix(),
