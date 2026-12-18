@@ -17,7 +17,7 @@
     "project:discover": "rule:domain_editor",
     "project:uncommit": "rule:cluster_admin",
 
-    "domain:list": "rule:cluster_admin",
+    "domain:list": "rule:cluster_viewer",
     "domain:show": "rule:domain_viewer",
     "domain:discover": "rule:cluster_admin",
 
@@ -25,7 +25,7 @@
     "cluster:show": "rule:cluster_admin",
     "cluster:show_basic": "role:admin or role:member or role:resource_admin or role:resource_viewer",
     "cluster:show_subcapacity": "compute:%(service)s and ram:%(resource)s",
-    "cluster:show_errors": "rule:cluster_admin",
+    "cluster:show_errors": "rule:cluster_viewer",
     "cluster:edit": "rule:cluster_admin",
 
     "v2_project_scope":  "project_domain_id:%(domainUUID)s and project_id:%(projectUUID)s",
@@ -43,7 +43,7 @@
     "v2:cluster:report_availability": "rule:v2_cluster_viewer",
     "v2:cluster:report_single": "rule:v2_cluster_viewer",
     "v2:cluster:scrape_errors": "rule:v2_cluster_admin",
-    "v2:cluster:validation": "rule:v2_validation_user",
+    "v2:cluster:validation": "rule:v2_cluster_viewer or rule:v2_validation_user",
 
     "v2:domain:report_availability": "rule:v2_domain_viewer",
     "v2:domain:report_multiple": "rule:v2_cluster_viewer",
