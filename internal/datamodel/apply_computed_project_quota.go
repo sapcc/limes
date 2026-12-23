@@ -383,7 +383,9 @@ func acpqComputeQuotas(stats map[limes.AvailabilityZone]clusterAZAllocationStats
 	target.EnforceConstraints(stats, constraints, allAZsInOrder, isProjectID, isAZAware)
 	target.TryFulfillDesired(stats, quotaOvercommitReduction)
 
-	// phase 4: try granting additional "any" quota until sum of all quotas is ProjectBaseQuota
+	// phase 4: try granting the configured base quota.
+	// AZ-separated resources target it independently in each AZ.
+	// Other topologies receive additional "any" quota until the project's total quota reaches the base.
 	if cfg.ProjectBaseQuota > 0 {
 		for projectID := range isProjectID {
 			sumOfLocalizedAllocations := uint64(0)
@@ -394,15 +396,18 @@ func acpqComputeQuotas(stats map[limes.AvailabilityZone]clusterAZAllocationStats
 				}
 				sumOfCapacities += stats[az].Capacity
 			}
-			// we don't want to hand out the base quota in full, if the total capacity is lower than it
-			realisticBaseQuota := min(cfg.ProjectBaseQuota, sumOfCapacities)
-			if sumOfLocalizedAllocations < realisticBaseQuota {
-				// AZ separated topology receives the basequota to all available AZs
-				if topology == liquid.AZSeparatedTopology {
-					for az := range isRelevantAZ {
-						target[az][projectID].Desired = min(cfg.ProjectBaseQuota, stats[az].Capacity)
+
+			// we don't hand out the base quota in full, if the total capacity is lower than it
+			if topology == liquid.AZSeparatedTopology {
+				for az := range isRelevantAZ {
+					azRealisticBaseQuota := min(cfg.ProjectBaseQuota, stats[az].Capacity)
+					if target[az][projectID].Allocated < azRealisticBaseQuota {
+						target[az][projectID].Desired = azRealisticBaseQuota
 					}
-				} else {
+				}
+			} else {
+				realisticBaseQuota := min(cfg.ProjectBaseQuota, sumOfCapacities)
+				if sumOfLocalizedAllocations < realisticBaseQuota {
 					target[limes.AvailabilityZoneAny][projectID].Desired = realisticBaseQuota - sumOfLocalizedAllocations
 				}
 			}

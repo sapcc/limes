@@ -256,7 +256,7 @@ func TestACPQBasicWithAZSeparated(t *testing.T) {
 		expectACPQResult(t, input, cfg, nil, acpqGlobalTarget{
 			"az-one": {
 				401: {Allocated: 24},
-				402: {Allocated: 24},
+				402: {Allocated: 24}, // 20 * 1.2 = 24 - exceeds the total basequota of 20. az-two still receives its basequota
 				403: {Allocated: 33}, // 28 * 1.2 = 33.6
 				404: {Allocated: 20},
 				405: {Allocated: 72}, // 60 * 1.2 = 72
@@ -265,7 +265,7 @@ func TestACPQBasicWithAZSeparated(t *testing.T) {
 			},
 			"az-two": {
 				401: {Allocated: 24},
-				402: {Allocated: 0},
+				402: {Allocated: 10}, // despite az-one exceeding the total basequota, az-two still receives its configured basequota
 				403: {Allocated: 22}, // 19 * 1.2 = 22.8
 				404: {Allocated: 15},
 				405: {Allocated: 48}, // 40 * 1.2 = 48
@@ -274,7 +274,7 @@ func TestACPQBasicWithAZSeparated(t *testing.T) {
 			},
 			liquid.AvailabilityZoneTotal: {
 				401: {Allocated: 48}, // 24 + 24
-				402: {Allocated: 24},
+				402: {Allocated: 34},
 				403: {Allocated: 55},  // 33 + 22
 				404: {Allocated: 35},  // 20 + 15
 				405: {Allocated: 120}, // 72 + 48
@@ -285,6 +285,88 @@ func TestACPQBasicWithAZSeparated(t *testing.T) {
 			db.Resource{Topology: liquid.AZSeparatedTopology},
 			ocCfg.expectedReductions)
 	}
+}
+
+// Regression test: AZ-separated resources must receive their base quota in each AZ,
+// even when the project's combined allocation already exceeds the configured base quota.
+func TestACPQAZSeparatedBaseQuotaIsEnforcedPerAZ(t *testing.T) {
+	cfg := core.AutogrowQuotaDistributionConfiguration{
+		GrowthMultiplier: 1.2,
+		ProjectBaseQuota: 10,
+	}
+
+	input := map[limes.AvailabilityZone]clusterAZAllocationStats{
+		"az-one": {
+			Capacity: 100,
+			ProjectStats: map[db.ProjectID]projectAZAllocationStats{
+				// 5 usage grows to 6 in az-one, so the base-quota step raises both AZs to 10.
+				401: constantUsage(5),
+				// 10 committed grows to 12 in az-one, but az-two should still receive its base.
+				402: constantUsage(10),
+				// 20 committed grows to 24 in az-one (more than the total basequota of 20), but az-two should still receive its base.
+				403: constantUsage(20),
+			},
+		},
+		"az-two": {
+			Capacity: 100,
+			ProjectStats: map[db.ProjectID]projectAZAllocationStats{
+				401: {},
+				402: {},
+				403: {},
+			},
+		},
+		"az-three": {
+			Capacity: 6,
+			ProjectStats: map[db.ProjectID]projectAZAllocationStats{
+				401: {},
+				402: {},
+				403: {},
+			},
+		},
+	}
+
+	expectACPQResult(t, input, cfg, nil, acpqGlobalTarget{
+		"az-one": {
+			401: {Allocated: 10}, // Basequota
+			402: {Allocated: 12}, // 10 * 1.2
+			403: {Allocated: 24}, // 20 * 1.2
+		},
+		"az-two": {
+			401: {Allocated: 10},
+			402: {Allocated: 10},
+			403: {Allocated: 10},
+		},
+		"az-three": {
+			401: {Allocated: 6},
+			402: {Allocated: 6},
+			403: {Allocated: 6},
+		},
+		liquid.AvailabilityZoneTotal: {
+			401: {Allocated: 26},
+			402: {Allocated: 28},
+			403: {Allocated: 40},
+		},
+	}, db.Resource{Topology: liquid.AZSeparatedTopology}, getZeroOvercommitReduction("az-one", "az-two", "az-three"))
+}
+
+func TestACPQAZSeparatedBaseQuotaIsLimitedByCapacity(t *testing.T) {
+	input := map[limes.AvailabilityZone]clusterAZAllocationStats{
+		"az-three": {
+			Capacity:     6,
+			ProjectStats: map[db.ProjectID]projectAZAllocationStats{401: {}, 402: {}, 403: {}},
+		},
+	}
+	cfg := core.AutogrowQuotaDistributionConfiguration{
+		AllowQuotaOvercommitUntilAllocatedPercent: Some(0.0),
+		GrowthMultiplier: 1.2,
+		ProjectBaseQuota: 10,
+	}
+
+	// Full overcommit reduction limits three equal base-quota requests to the AZ capacity of 6.
+	expectACPQResult(t, input, cfg, nil, acpqGlobalTarget{
+		"az-three":                   {401: {Allocated: 2}, 402: {Allocated: 2}, 403: {Allocated: 2}},
+		liquid.AvailabilityZoneTotal: {401: {Allocated: 2}, 402: {Allocated: 2}, 403: {Allocated: 2}},
+	}, db.Resource{Topology: liquid.AZSeparatedTopology}, map[limes.AvailabilityZone]uint8{"az-three": 100})
 }
 
 func TestACPQCapacityLimitsQuotaAllocation(t *testing.T) {
