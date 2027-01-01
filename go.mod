@@ -9,12 +9,12 @@ require (
 	github.com/gorilla/mux v1.8.1
 	github.com/lib/pq v1.12.3
 	github.com/prometheus/client_golang v1.25.0
-	github.com/prometheus/common v0.74.0
+	github.com/prometheus/common v0.75.0
 	github.com/rs/cors v1.11.1
 	github.com/sapcc/go-api-declarations v1.26.0
 	github.com/sapcc/go-bits v0.0.0-20261217094930-27aad442566d
 	github.com/sergi/go-diff v1.4.5
-	go.xyrillian.de/gg v1.22.0
+	go.xyrillian.de/gg v1.23.0
 	go.xyrillian.de/schwift/v2 v2.2.3
 )
 
